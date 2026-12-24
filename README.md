@@ -13,6 +13,7 @@ To install the command-line tool from a checkout:
     pip install -e .
     chordc input.txt -o out.pdf                 # writes out.pdf
     chordc a.txt b.txt -o book.pdf               # one PDF, each chart on a new page
+    chordc setlist a.txt b.txt -o list.pdf       # one-page stage set list (--title)
     chordc input.txt -o out.pdf --transpose 2    # +2 semitones
     chordc input.txt -o out.pdf --html           # optional HTML preview
     chordc input.txt -o out.pdf --font-size S    # M / S / XS preset
@@ -256,7 +257,9 @@ or deletes the chart. Editing a song from a compilation asks whether to edit the
 original, which changes it everywhere, or to make a copy for this compilation
 only; the copy is a new chart at the top of the library. Compilations are stored
 in `chordc-compilations.json` in the library folder. Renames and moves made in
-the editor are followed; ones made outside it are not.
+the editor are followed; ones made outside it are not. **Print set list** in a
+compilation's menu (right-click, or ⋯ on touch) saves a one-page PDF in large
+type: number, title, key, capo and tempo, in the order the songs were added.
 
 The same folder is browsed from the editor sidebar, with tabs, rename and
 delete. Tabs live in the top bar next to Compile and the single Export menu. Autosave has three modes in

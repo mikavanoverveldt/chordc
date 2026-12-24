@@ -267,6 +267,8 @@ export class ApiClient {
         body: { id },
       }),
     );
+  setlistPdf = (id: string) =>
+    this.blob("/api/compilations/setlist?id=" + encodeURIComponent(id), { method: "GET" });
   /** Writes a copy of `path` and puts it in the compilation in its place. */
   copyIntoCompilation = (id: string, path: string, source: string) =>
     this.inOrder(() =>

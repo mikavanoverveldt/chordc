@@ -639,6 +639,18 @@ class EditorService:
         self._save_compilations(data)
         return {"ok": True, "id": book["id"], "name": name}
 
+    def setlist_pdf(self, compilation_id: Any) -> bytes:
+        """The compilation's songs, in its own order, as a stage set list."""
+        from ..setlist import setlist_pdf
+        book = _find_compilation(self._load_compilations(), compilation_id)
+        songs = []
+        for chart in book["charts"]:
+            try:
+                songs.append(self.read_revision(chart["path"])[:2])
+            except FileNotFoundError:
+                continue  # deleted outside the editor: the library hides it too
+        return setlist_pdf(songs, book["name"], self.base_settings)
+
     @_locked
     def update_compilation(self, compilation_id: Any, name: Any = None,
                            add: Any = None, remove: Any = None) -> dict:

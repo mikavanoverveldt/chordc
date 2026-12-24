@@ -23,6 +23,7 @@ import {
   type SortField,
   type SortState,
 } from "../lib/libraryOps";
+import { printSetList } from "../lib/setlist";
 import {
   hasLibraryDrag,
   readLibraryDrag,
@@ -1485,6 +1486,12 @@ export function HomeScreen({
             y={bookMenu.y}
             label={`Actions for ${bookMenu.book.name}`}
             items={[
+              {
+                id: "setlist",
+                label: "Print set list",
+                disabled: !bookMenu.book.charts.length,
+                run: () => void printSetList(bookMenu.book, toast),
+              },
               { id: "rename", label: "Rename", run: () => void renameBook(bookMenu.book) },
               { id: "delete", label: "Delete", run: () => void deleteBook(bookMenu.book) },
             ]}

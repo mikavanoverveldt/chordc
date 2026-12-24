@@ -293,6 +293,37 @@ def _build_serve_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _setlist(argv: list[str]) -> int:
+    p = argparse.ArgumentParser(
+        prog="chordc setlist",
+        description="Print a one-page stage set list of charts, in order.")
+    p.add_argument("files", nargs="+", metavar="FILE",
+                   help="chart files in playing order")
+    p.add_argument("-o", "--output", default="setlist.pdf",
+                   help="output PDF file (default: setlist.pdf)")
+    p.add_argument("--title", default="Set list",
+                   help="heading (default: Set list)")
+    p.add_argument("--config", default=None, metavar="FILE",
+                   help="YAML configuration file")
+    args = p.parse_args(argv)
+    from .setlist import setlist_pdf
+    try:
+        songs = [(os.path.basename(path), _read_input(path))
+                 for path in args.files]
+        data = setlist_pdf(songs, args.title, load_config(args.config))
+        if args.output == "-":
+            sys.stdout.buffer.write(data)
+            sys.stdout.buffer.flush()
+            return 0
+        with open(args.output, "wb") as fh:
+            fh.write(data)
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"wrote {args.output}")
+    return 0
+
+
 def _lint(argv: list[str]) -> int:
     args = _build_lint_parser().parse_args(argv)
     settings = load_config(args.config)
@@ -439,6 +470,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "lint":
         return _lint(argv[1:])
+    if argv and argv[0] == "setlist":
+        return _setlist(argv[1:])
     if argv and argv[0] == "watch":
         return _watch(argv[1:])
     if argv and argv[0] == "transpose":
