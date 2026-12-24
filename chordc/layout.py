@@ -87,6 +87,8 @@ class RowInfo:
     src: dict = field(default_factory=dict)
     #: one source span per entry of ``bars`` (parallel list)
     bar_sources: list = field(default_factory=list)
+    #: 0 or 1 on a two-column page, else ``None``
+    column: Optional[int] = None
 
 
 @dataclass
@@ -403,6 +405,7 @@ class Layout:
         blocks = self.doc.blocks
         groups = self._repeat_groups(blocks)
         for idx, b in enumerate(blocks):
+            self._before_block(blocks, idx)
             if isinstance(b, PageBreak):
                 # a break at the top of an empty page (first line, or two
                 # consecutive breaks) is redundant: never emit blank pages
@@ -448,6 +451,9 @@ class Layout:
             elif isinstance(b, DiagramLine):
                 self._diagram_line(b)
                 self._above = "other"
+
+    def _before_block(self, blocks, idx: int) -> None:
+        """Hook for :class:`~chordc.columns.TwoColumnLayout`."""
 
     def _fill_source_spans(self) -> None:
         """Ensure every primitive carries ``meta['src']``.
@@ -675,6 +681,7 @@ class Layout:
     #: string spacing of inline diagrams and of ``//`` diagram rows
     INLINE_GAP = 6.0
     ROW_GAP = 10.0
+    DIAGRAMS_PER_ROW = 5
 
     def _diagram_lift(self, row_shift: float) -> float:
         """How far inline diagrams move up to clear the row's volta,
@@ -1519,6 +1526,9 @@ class Layout:
                  for start in range(0, n, bpr)]
         return [self._row_slice(row, a, b) for a, b in spans]
 
+    #: chords shrink rather than leave a spacer narrower than this
+    MIN_GAP = 5.0
+
     def _place_bar(self, bar: Bar, width: float,
                    first: bool) -> tuple[float, list[float]]:
         """``(scale, xs)``: the size factor of a bar's chords and the left
@@ -1550,8 +1560,8 @@ class Layout:
             scale = 1.0
             used = ceil(total + sum(pads))
             gap = (cell - used) / spacers
-            if total > 0 and used > cell - 5 * spacers - 1:
-                gap = 5.0
+            if total > 0 and used > cell - self.MIN_GAP * spacers - 1:
+                gap = self.MIN_GAP
                 scale = (cell - gap * spacers - 1 - sum(pads)) / total
                 if scale < 0.5:          # absurdly narrow: give up the gaps
                     gap = 1.0
@@ -1881,7 +1891,7 @@ class Layout:
             if by != base:
                 x = left_edge
             else:
-                x = self.staff_left - 2.84 if self.s.offset_left > 0 else 4.0
+                x = self.staff_left - 2.84 if self._floats_by_row() else 4.0
                 x = max(PAGE_INSET, min(x, limit - w - pad))
                 if not boxed:
                     x += 2.84
@@ -1908,6 +1918,10 @@ class Layout:
             self._float_text(right - w - pad, by, w, txt, font, s, style,
                              boxed, row.line)
             self._mark(6, start)
+
+    def _floats_by_row(self) -> bool:
+        """Left floats start beside the staff, not at the page edge."""
+        return self.s.offset_left > 0
 
     def _float_text(self, x: float, y: float, width: float, txt: str,
                     font: str, size: float, style: str, boxed: bool,
@@ -2476,12 +2490,13 @@ class Layout:
                     line_width=0))
 
     def _diagram_line(self, b: DiagramLine) -> None:
-        """A ``//`` row: up to five diagrams per row, titled with the
+        """A ``//`` row: up to ``DIAGRAMS_PER_ROW`` per row, titled with the
         literal name in bold sans, drawn where the line stands."""
         if not self.show_diagrams:
             return
         gap = self.ROW_GAP
-        pitch = min(114.0, (self.staff_width - 72.0) / 4.0)
+        per_row = self.DIAGRAMS_PER_ROW
+        pitch = min(114.0, (self.staff_width - 72.0) / (per_row - 1))
         title = 15.0
         drawn = []
         for name, d in b.entries:
@@ -2497,8 +2512,8 @@ class Layout:
             if d is not None and d.frets:
                 drawn.append((name, d))
         self._cur_line = b.line
-        for k in range(0, len(drawn), 5):
-            chunk = drawn[k:k + 5]
+        for k in range(0, len(drawn), per_row):
+            chunk = drawn[k:k + per_row]
             # 85 pt per row; deep shapes need more to clear the next title
             row_h = max(85.0, max(
                 diagram_extent(d, gap)[1] + (16.5 if d.fingering else 12.0)

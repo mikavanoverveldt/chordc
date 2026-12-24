@@ -104,6 +104,7 @@ def _row_json(index: int, row: Any) -> dict:
     return {
         "index": index,
         "page": row.page,
+        "column": row.column,
         "edges": row.edges,
         "bars": bars,
         "volta_spans": row.volta_spans,
@@ -580,6 +581,9 @@ _OPTION_SPECS: list[dict] = [
     _entry("orientation", "Orientation", "Page", "enum",
            enum=["portrait", "landscape"], default="portrait",
            help="page orientation", cli=["--orientation"]),
+    _entry("columns", "Columns", "Page", "integer", minimum=1, maximum=2,
+           default=None, help="flow sections down two columns (default: 1)",
+           cli=["--columns"], target="render"),
     _entry("font_size", "Font size", "Page", "enum", enum=["M", "S", "XS"],
            default="M", help="chord/text size preset", cli=["--font-size"]),
     _entry("bars_per_row", "Bars per row", "Page", "integer", minimum=1,
@@ -784,6 +788,7 @@ def _front_matter_values(text: str) -> dict:
         "kicker": meta.get("kicker", ""),
         "key": meta.get("key") or None,
         "capo": capo,
+        "columns": {"1": 1, "2": 2}.get(meta.get("columns", "")),
         "tempo": meta.get("tempo") or None,
         "time_signature": (meta.get("time_signature")
                            or meta.get("time") or None),

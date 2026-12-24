@@ -157,6 +157,7 @@ function PreviewPage({
             className={`preview-row ${row.line === activeLine ? "is-active" : ""}`}
             style={{ top: row.top * scale, height: Math.max(8, (row.bottom - row.top) * scale) }}
             data-row-line={row.line}
+            data-column={row.column ?? undefined}
             aria-label={`Jump to source line ${row.line}`}
             title={`Source line ${row.line}`}
             onClick={() => onJump(row.line)}

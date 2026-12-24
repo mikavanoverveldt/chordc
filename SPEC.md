@@ -292,6 +292,14 @@ letters (Tier 4.2).
   the `paper` / `orientation` config keys. All six paper × orientation
   combinations have layout snapshots and a PDF MediaBox check (Tier 4.4).
 * White background; black (or configured) foreground.
+* Columns: front-matter `columns: 2` or `--columns 2` (default 1) fills the
+  left column, then the right; header, footer and lyrics pages stay full
+  width. A section (`:`/`=` title, or `<=`/`>=` float row, up to the next one)
+  that does not fit the room left moves to the next column; only a section
+  taller than a column is split. `+` starts the next column. In the narrow
+  columns a line of twice `bars_per_row` or more is split into rows of
+  `bars_per_row` (4 at most), chords shrink only as far as they must, section inline text
+  that does not fit goes under the title, and `//` diagrams are three to a row.
 * Header: title left, artist right, small caps, one shared size (20 pt at every
   preset); both shrink, then truncate with `…`, to fit one line.
   A front-matter `kicker` renders small above the title, and a front-matter

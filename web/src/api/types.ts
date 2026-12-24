@@ -35,6 +35,8 @@ export interface Diagnostic {
 
 export interface SourceRow {
   page: number;
+  /** 0 or 1 on a two-column page. */
+  column?: number | null;
   line: number;
   top: number;
   bottom: number;

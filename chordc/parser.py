@@ -298,6 +298,7 @@ class Document:
     time_signature: Optional[str] = None
     tempo: Optional[str] = None
     capo: Optional[int] = None
+    columns: Optional[int] = None
     url: str = ""
     date: str = ""
     lyrics: str = ""
@@ -312,8 +313,8 @@ class Document:
 # --------------------------------------------------------------------------
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
-               "time", "tempo", "url", "date", "lyrics", "subtitle",
-               "copyright"}
+               "time", "tempo", "url", "date", "lyrics", "columns",
+               "subtitle", "copyright"}
 
 
 def split_front_matter(text: str):
@@ -1007,6 +1008,11 @@ class Parser:
         self.doc.url = meta.get("url", "")
         self.doc.date = meta.get("date", "")
         self.doc.lyrics = meta.get("lyrics", "")
+        if "columns" in meta:
+            if meta["columns"] in ("1", "2"):
+                self.doc.columns = int(meta["columns"])
+            else:
+                self.warn("columns must be 1 or 2", *locations["columns"])
         if "capo" in meta:
             line, col = locations.get("capo", (1, 1))
             try:

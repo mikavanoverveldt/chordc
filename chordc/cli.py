@@ -62,6 +62,8 @@ def _build_parser() -> argparse.ArgumentParser:
                    choices=["a4", "letter", "legal"], help="paper size")
     p.add_argument("--orientation", default=None,
                    choices=["portrait", "landscape"])
+    p.add_argument("--columns", type=int, default=None, choices=[1, 2],
+                   help="chart columns per page (default: front matter, or 1)")
     p.add_argument("--font-size", default=None, choices=["M", "S", "XS"],
                    help="chord/text size preset")
     p.add_argument("--bars-per-row", type=int, default=None, metavar="N",
@@ -181,6 +183,7 @@ def _options_from_args(args) -> RenderOptions:
         date=args.date,
         show_diagrams=False if args.no_diagrams else None,
         one_page=args.one_page,
+        columns=args.columns,
         capo_shapes=args.capo_shapes,
     ).validate()
 

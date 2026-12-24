@@ -117,6 +117,8 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
     { id: "page", label: "Page", rows: [
       select("paper", "Paper size", [["a4", "A4"], ["letter", "Letter"], ["legal", "Legal"]], "a4", "Paper"),
       segmented("orientation", "Orientation", [["portrait", "Portrait"], ["landscape", "Landscape"]], "portrait", "Paper"),
+      row("columns", "Columns", "Paper", <Segmented label="Columns" choices={[["1", "1"], ["2", "2"]]}
+        value={text("columns", 1)} onChange={choice => editor.setOption("columns", Number(choice))} />),
       segmented("align", "Alignment", [["left", "Left"], ["center", "Center"], ["right", "Right"]], "left", "Paper"),
       colour("canvas_color", "Canvas color", "#ffffff", "Colour"),
       colour("font_color", "Ink color", "#000000", "Colour"),

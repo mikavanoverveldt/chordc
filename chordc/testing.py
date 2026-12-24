@@ -155,10 +155,10 @@ def check_layout(result: LayoutResult, tol: float = 1.0,
                 f"row {ri}: repeat mark {x} is not on a bar line {edges}"
     previous = {}
     for ri, info in enumerate(result.rows):
-        prev = previous.get(info.page)
+        prev = previous.get((info.page, info.column))
         if prev is not None:
             assert info.top >= prev.bottom - tol, (
                 f"row {ri}: vertical overlap with previous row "
                 f"({info.top} < {prev.bottom})")
-        previous[info.page] = info
+        previous[info.page, info.column] = info
     return True

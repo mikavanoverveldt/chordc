@@ -34,7 +34,7 @@ matter for title/artist/kicker/key.
 Explicit CLI flags win over the chart's front matter, which wins over the
 config file (`chordc.yaml`, `.chordc.yaml`, `--config FILE`), which wins over
 the built-in defaults. Front matter fills `title`, `artist`, `kicker`, `key`,
-`capo`, `tempo`, `time`, `url`, `date` and inline `lyrics`; only `#` comment
+`capo`, `tempo`, `time`, `columns`, `url`, `date` and inline `lyrics`; only `#` comment
 lines may precede it. A `tempo` value renders a quarter note and `=120` above
 the artist; `kicker` renders small above
 the title.
@@ -49,6 +49,7 @@ the title.
 | `--url TEXT`, `--date DATE` | front matter / file mtime | footer overrides |
 | `--paper {a4,letter,legal}` | `a4` | paper size |
 | `--orientation {portrait,landscape}` | `portrait` | page orientation |
+| `--columns {1,2}` | front matter, `1` | flow sections down two columns |
 | `--font-size {M,S,XS}` | `M` | chord/text size preset |
 | `--chord-font FONT` | `chordsheet-font` | chord symbols: `chordsheet-font`, `PatrickHand`, `Inter` (sans serif), `BonaNova` (serif) |
 | `--text-font FONT` | `PatrickHand` | all other text: `PatrickHand`, `BonaNova`, `Inter` |

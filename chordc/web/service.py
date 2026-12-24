@@ -48,7 +48,7 @@ _VOCABULARY = {
     "qualities": ["", "m", "7", "maj7", "m7", "6", "m6", "sus2", "sus4",
                   "add9", "dim", "dim7", "m7b5", "aug", "5", "9", "11", "13"],
     "frontMatterKeys": ["title", "artist", "kicker", "key", "capo", "tempo", "time",
-                        "url", "date", "lyrics"],
+                        "columns", "url", "date", "lyrics"],
     "navigation": sorted({"fine", "d.c.", "dc", "d.s.", "ds", "$", "o",
                           "segno", "coda", "to coda", "al coda", "al fine",
                           "d.c. al fine", "d.c. al coda", "d.s. al coda"}),
@@ -878,7 +878,8 @@ class EditorService:
         except ValueError as exc:
             raise ServiceError(str(exc)) from None
         layout = api.layout_json(result)
-        rows = [{"page": row["page"], "line": row["src"]["line"],
+        rows = [{"page": row["page"], "column": row["column"],
+                 "line": row["src"]["line"],
                  "top": round(row["top"], 2), "bottom": round(row["bottom"], 2)}
                 for row in layout["rows"]]
         pdf = render_pdf_bytes(result, settings, title=lay.title,

@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from typing import Optional
 
 from .chord import note_to_pc
+from .columns import TwoColumnLayout
 from .config import Settings
 from .layout import Layout, LayoutResult
 from .parser import Document, Warning, parse
@@ -45,6 +46,8 @@ class RenderOptions:
     date: Optional[str] = None
     show_diagrams: Optional[bool] = None
     one_page: bool = False
+    #: 1 or 2; ``None`` falls back to front matter
+    columns: Optional[int] = None
     spelling: Optional[str] = None
     capo_shapes: bool = False
     #: markdown lyrics page (SPEC 5.6); ``None`` falls back to front matter
@@ -70,6 +73,9 @@ class RenderOptions:
             raise ValueError("show_diagrams must be true or false")
         if not isinstance(self.one_page, bool):
             raise ValueError("one_page must be true or false")
+        if self.columns is not None and (
+                type(self.columns) is not int or self.columns not in (1, 2)):
+            raise ValueError("columns must be 1 or 2")
         if self.spelling not in (None, "auto", "sharps", "flats"):
             raise ValueError(
                 "spelling must be auto, sharps or flats")
@@ -153,7 +159,8 @@ def compile_document(doc: Document, settings: Settings,
     show_diagrams = (settings.show_diagrams if opts.show_diagrams is None
                      else opts.show_diagrams)
     spelling = opts.spelling or settings.spelling
-    lay = Layout(doc, settings, transpose=transpose,
+    engine = TwoColumnLayout if (opts.columns or doc.columns) == 2 else Layout
+    lay = engine(doc, settings, transpose=transpose,
                  key=opts.key or doc.key, nns=opts.nns,
                  title=doc.title, artist=doc.artist, url=doc.url,
                  kicker=doc.kicker,
@@ -166,7 +173,7 @@ def compile_document(doc: Document, settings: Settings,
             if settings.font_size in presets else 0
         for preset in presets[start + 1:]:
             trial_settings = settings.merged({"font_size": preset})
-            trial = Layout(
+            trial = engine(
                 doc, trial_settings, transpose=transpose,
                 key=opts.key or doc.key, nns=opts.nns,
                 title=doc.title, artist=doc.artist, url=doc.url,
