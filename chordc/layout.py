@@ -1642,7 +1642,8 @@ class Layout:
 
             draw(MarkRow(add, spots, before, later, info.bars, info.left,
                          info.right, self._barline_geom(y)[0],
-                         y + 0.25 * size, self.k, self))
+                         y + 0.25 * size, self.k, self,
+                         [slots[c] for c, *_ in bar_layout]))
             # above: stacked with the other marks of the row by _settle
             self._marks += [(4, lanes["above"]), (0, lanes["on"])]
             boxes = [self._ink(p) for p in lanes["below"]]
