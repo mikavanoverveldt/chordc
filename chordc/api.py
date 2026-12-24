@@ -764,6 +764,7 @@ def schema() -> dict:
 
 def _front_matter_values(text: str) -> dict:
     """Values the leading front matter can supply, by option name."""
+    from .chart_layout import read_layout
     from .parser import split_front_matter
     try:
         meta, _body, _offset, _locations, _warnings = \
@@ -790,6 +791,7 @@ def _front_matter_values(text: str) -> dict:
         "url": meta.get("url", ""),
         "date": meta.get("date", ""),
         "lyrics": meta.get("lyrics", ""),
+        **read_layout(meta)[0],
     }
     return {k: v for k, v in values.items() if v not in (None, "")}
 
@@ -886,6 +888,7 @@ def _split_options(options: dict, settings=None):
     :func:`effective_options` and :func:`schema`.  ``config`` loads a YAML
     file first (explicit overrides win) and ``settings`` is a nested alias.
     """
+    from .chart_layout import LAYOUT_KEYS
     from .compile import RenderOptions
     from .config import Settings, load_config
     settings = settings or Settings()
@@ -908,6 +911,7 @@ def _split_options(options: dict, settings=None):
     render_keys = set(RenderOptions.__dataclass_fields__)
     render = RenderOptions(**{k: v for k, v in flat.items()
                               if k in render_keys})
+    render.pinned = tuple(k for k in LAYOUT_KEYS if flat.get(k) is not None)
     return settings, render.validate()
 
 

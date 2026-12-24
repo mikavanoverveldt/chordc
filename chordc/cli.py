@@ -10,6 +10,7 @@ import sys
 import time
 from typing import Optional
 
+from .chart_layout import LAYOUT_KEYS
 from .compile import (RenderOptions, compile_source, compile_sources,
                       diagnostics)
 from .config import Settings, config_dir, load_config
@@ -182,6 +183,7 @@ def _options_from_args(args) -> RenderOptions:
         show_diagrams=False if args.no_diagrams else None,
         one_page=args.one_page,
         capo_shapes=args.capo_shapes,
+        pinned=tuple(k for k in LAYOUT_KEYS if getattr(args, k) is not None),
     ).validate()
 
 

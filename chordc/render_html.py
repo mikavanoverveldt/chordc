@@ -52,7 +52,8 @@ def _pages_html(result, s: Settings) -> list[str]:
     out: list[str] = []
     used = {run[1] for page in result.pages for p in page.prims
             if p.kind == "text"
-            for run in place_runs(p.text, p.parts, p.font, p.size, s)[0]}
+            for run in place_runs(p.text, p.parts, p.font, p.size,
+                                  page.settings or s)[0]}
     # widths are measured with the bundled fonts, so embed the ones in use
     for name in sorted(n for n in used if _CSS_FONT.get(n) == f"'{n}'"):
         with open(bundled_path(name), "rb") as fh:
@@ -66,7 +67,7 @@ def _pages_html(result, s: Settings) -> list[str]:
                    f' height="{page.height:.2f}" viewBox="0 0 {page.width:.2f} '
                    f'{page.height:.2f}">')
         for p in page.prims:
-            svg = _prim_svg(p, s)
+            svg = _prim_svg(p, page.settings or s)
             if svg:
                 out.append(svg)
         out.append("</svg>")

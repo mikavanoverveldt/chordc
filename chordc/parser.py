@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Optional
 
+from .chart_layout import LAYOUT_KEYS, read_layout
 from .chord import PAREN_PATTERN, Chord, parse_chord
 
 # --------------------------------------------------------------------------
@@ -35,6 +36,7 @@ _CODE_HINTS = [
     ("token too long", "token_too_long"),
     ("unknown front matter field", "unknown_front_matter"),
     ("malformed front matter", "malformed_front_matter"),
+    ("invalid layout value", "invalid_layout"),
     ("invalid capo", "invalid_capo"),
     ("capo cannot be negative", "negative_capo"),
     ("more than three text columns", "too_many_columns"),
@@ -301,6 +303,8 @@ class Document:
     url: str = ""
     date: str = ""
     lyrics: str = ""
+    #: layout settings from the front matter (``chart_layout``)
+    layout: dict = field(default_factory=dict)
     source: str = ""
     warnings: list = field(default_factory=list)
     #: absolute 1-based line -> ``(col_start, col_end)`` of the source line
@@ -313,7 +317,7 @@ class Document:
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
                "time", "tempo", "url", "date", "lyrics", "subtitle",
-               "copyright"}
+               "copyright", *LAYOUT_KEYS}
 
 
 def split_front_matter(text: str):
@@ -1007,6 +1011,9 @@ class Parser:
         self.doc.url = meta.get("url", "")
         self.doc.date = meta.get("date", "")
         self.doc.lyrics = meta.get("lyrics", "")
+        self.doc.layout, problems = read_layout(meta)
+        for key, message in problems:
+            self.warn(message, *locations[key])
         if "capo" in meta:
             line, col = locations.get("capo", (1, 1))
             try:

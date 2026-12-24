@@ -65,6 +65,8 @@ class Page:
     width: float
     height: float
     prims: list[Prim] = field(default_factory=list)
+    #: what the page was measured with; a chart may choose its own fonts
+    settings: Optional[Settings] = None
 
 
 @dataclass
@@ -810,7 +812,7 @@ class Layout:
 
     # ------------------------------------------------------------------
     def _new_page(self) -> None:
-        p = Page(width=self.page_w, height=self.page_h)
+        p = Page(width=self.page_w, height=self.page_h, settings=self.s)
         self.pages.append(p)
         self._cur = p
         self._y = self.m["content_top"]
