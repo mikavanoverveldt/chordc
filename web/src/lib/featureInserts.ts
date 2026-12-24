@@ -69,6 +69,7 @@ export const INSERT_GROUPS: InsertGroup[] = [
       { id: "rest-whole", feature: "C-12", label: "Whole rest", text: "r1 ", description: "Rest occupying a bar" },
       { id: "rest-half", feature: "C-12", label: "Half rest", text: "r2 ", description: "Half rest" },
       { id: "rest-quarter", feature: "C-12", label: "Quarter rest", text: "r4 ", description: "Quarter rest" },
+      { id: "rest-multi", feature: "C-12", label: "Multi-bar rest", text: "R8 ", description: "Eight bars of rest in one cell" },
       { id: "diamond", feature: "C-13", label: "Diamond", text: " diamond", description: "Attach a diamond to the chord" },
       { id: "fermata", feature: "C-13", label: "Fermata", text: " fermata", description: "Attach a fermata to the chord" },
       { id: "push", feature: "C-14", label: "Push", text: "<", description: "Push the next chord" },

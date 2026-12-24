@@ -24,7 +24,7 @@ double space after any section title starts centred inline text), chord rows
 (`C G Am F`, split bars with `_`, slash chords `C/G`), repeat
 groups `( … ) x3`, first/second endings (`1. … 2. …`, ranges `1.-3.`),
 navigation signs (`$` segno, `O`/`o` coda, `D.C.`/`D.S.`/`al coda`/`al fine`/
-`fine`/`To Coda`), rests (`r1`/`r2`/`r4`/`r8`), lyric/annotation lines
+`fine`/`To Coda`), rests (`r1`/`r2`/`r4`/`r8`), multi-bar rests (`R8`), lyric/annotation lines
 starting with `-` (three positional columns split on a double space) or `;`
 (literal, spaces kept), annotations in double quotes, and optional `---` front
 matter for title/artist/kicker/key.
