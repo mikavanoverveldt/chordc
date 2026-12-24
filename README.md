@@ -34,7 +34,7 @@ matter for title/artist/kicker/key.
 Explicit CLI flags win over the chart's front matter, which wins over the
 config file (`chordc.yaml`, `.chordc.yaml`, `--config FILE`), which wins over
 the built-in defaults. Front matter fills `title`, `artist`, `kicker`, `key`,
-`capo`, `tempo`, `time`, `url`, `date` and inline `lyrics`; only `#` comment
+`capo`, `tempo`, `time`, `duration`, `url`, `date` and inline `lyrics`; only `#` comment
 lines may precede it. A `tempo` value renders a quarter note and `=120` above
 the artist; `kicker` renders small above
 the title.
@@ -257,6 +257,11 @@ original, which changes it everywhere, or to make a copy for this compilation
 only; the copy is a new chart at the top of the library. Compilations are stored
 in `chordc-compilations.json` in the library folder. Renames and moves made in
 the editor are followed; ones made outside it are not.
+
+The library shows each song's length, and a compilation the total and how many
+songs are untimed. It is the front matter `duration: 3:45` (`m:ss` or
+`h:mm:ss`), else an estimate marked `~` from a numeric `tempo`, `time` and the
+bars as played.
 
 The same folder is browsed from the editor sidebar, with tabs, rename and
 delete. Tabs live in the top bar next to Compile and the single Export menu. Autosave has three modes in

@@ -69,6 +69,9 @@ export interface LibraryChart {
   artist: string;
   key: string;
   capo: number | null;
+  /** Song length; null or absent when untimed. `estimated`: from tempo and bars. */
+  seconds?: number | null;
+  estimated?: boolean;
   pages: number;
   warnings: number;
   errors: number;
