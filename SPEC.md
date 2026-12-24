@@ -259,6 +259,20 @@ there; that text moves above it), with `role: "repeat_times"`; its row is a litt
 The segno and coda are the chord font's glyphs drawn as outlines, never text
 letters (Tier 4.2).
 
+### 3.1 Written out (`--unroll`)
+
+Bars are laid out in playing order: `( )` repeats, endings and one D.C./D.S.
+(with `fine` or coda) are written out; repeat signs, ending brackets and jump
+markers are not drawn. Written lines stay lines; one cut short by an ending or
+jump is filled up to its written length. A section title is drawn again
+whenever the music moves into the section, and text goes with the line above it
+unless a title comes first; a section without chords is drawn when the music
+moves on past it. `%` stays where it still means the same bar; time
+signatures and `[A]` keys are restated after a jump. `+` page breaks are
+dropped. A missing segno, coda or `fine` is warned about; a D.C./D.S. that is
+not followed stays on the sheet. A chart with nothing to write out is
+unchanged.
+
 ---
 
 ## 4. Transposition & Nashville Number System

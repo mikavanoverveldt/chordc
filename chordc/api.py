@@ -702,6 +702,9 @@ _OPTION_SPECS: list[dict] = [
            help="fixed lyrics body size (0 = auto)"),
 
     # -- Output --------------------------------------------------------
+    _entry("unroll", "Written out", "Output", "boolean", default=False,
+           help="write out repeats, endings and D.C./D.S./coda jumps in "
+                "playing order", cli=["--unroll"], target="render"),
     _entry("one_page", "One page", "Output", "boolean", default=False,
            help="retry smaller presets until the chart fits one page",
            cli=["--one-page"], target="render"),

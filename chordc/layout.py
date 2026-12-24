@@ -1628,6 +1628,8 @@ class Layout:
         for (c, x0, w, scale, item_xs) in bar_layout:
             bar = slots[c]
             items = bar.items or [Item()]
+            # a written-out row can hold bars from several source lines
+            self._cur_line = bar.line or row.line
             # theirs: baseline 0.131 sizes above the bar's foot, and shrunk
             # chords hang from the same top
             chord_y = y + base * (0.009 - 1.05 * (1.0 - scale))
@@ -1723,7 +1725,8 @@ class Layout:
             lines, s, indent = self._fit_paragraph(
                 text, "chord", size, max(1.0, stop - tx), 1.0)
             ann_items.append((tx, lines, s, indent, s * LINE_H,
-                              self._item_span(it, self._cur_line), dy))
+                              self._item_span(it, bar.line or self._cur_line),
+                              dy))
         return bar_layout, ann_items
 
     def _row_info(self, row: ChordRow, slots: list, occ: list[int], xs: list,

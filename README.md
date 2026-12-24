@@ -66,6 +66,7 @@ the title.
 | `--lyrics FILE` | off | append a markdown lyrics page (`-` for stdin) |
 | `--one-page` | off | retry S/XS until the chart fits one page |
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
+| `--unroll` | off | write out repeats, endings and D.C./D.S./coda jumps as one straight chart |
 | `--no-footer` | off | do not draw the footer line |
 | `--page-numbers {1,1/3,off}` | `1/3` | footer page number: `N`, `page N of M`, or none |
 | `--html [FILE]` | off | also write an HTML preview |
@@ -286,6 +287,7 @@ everything.
 
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
+**Write out repeats** shows the chart as one straight run in playing order.
 Source line numbers start after the metadata block; **Settings → Layout →
 Hide metadata** hides that block from the source entirely.
 `Ctrl+,` opens **Settings** (theme, fonts, autosave and compile delay); the

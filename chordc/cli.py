@@ -109,6 +109,9 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="retry with smaller presets until the chart fits one page")
     p.add_argument("--capo-shapes", action="store_true",
                    help="show chords as capo-relative shapes (front-matter capo)")
+    p.add_argument("--unroll", action="store_true",
+                   help="write out repeats, endings and D.C./D.S./coda jumps "
+                        "in playing order")
     p.add_argument("--config", default=None, metavar="FILE",
                    help="YAML configuration file")
     p.add_argument("--quiet", action="store_true", help="no warnings")
@@ -182,6 +185,7 @@ def _options_from_args(args) -> RenderOptions:
         show_diagrams=False if args.no_diagrams else None,
         one_page=args.one_page,
         capo_shapes=args.capo_shapes,
+        unroll=args.unroll,
     ).validate()
 
 

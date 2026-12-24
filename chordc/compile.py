@@ -47,6 +47,8 @@ class RenderOptions:
     one_page: bool = False
     spelling: Optional[str] = None
     capo_shapes: bool = False
+    #: repeats and jumps written out in playing order (SPEC 3.1)
+    unroll: bool = False
     #: markdown lyrics page (SPEC 5.6); ``None`` falls back to front matter
     lyrics: Optional[str] = None
 
@@ -75,6 +77,8 @@ class RenderOptions:
                 "spelling must be auto, sharps or flats")
         if not isinstance(self.capo_shapes, bool):
             raise ValueError("capo_shapes must be true or false")
+        if not isinstance(self.unroll, bool):
+            raise ValueError("unroll must be true or false")
         if self.lyrics is not None and not isinstance(self.lyrics, str):
             raise ValueError("lyrics must be markdown text")
         if self.kicker is not None and not isinstance(self.kicker, str):
@@ -144,6 +148,9 @@ def compile_document(doc: Document, settings: Settings,
     doc = replace(doc, **{name: getattr(opts, name)
                           for name in ("title", "artist", "kicker", "url")
                           if getattr(opts, name) is not None})
+    if opts.unroll:
+        from .unroll import unroll
+        doc = unroll(doc, nns=opts.nns)
     transpose = opts.transpose
     if opts.key:
         base = opts.source_key or doc.key

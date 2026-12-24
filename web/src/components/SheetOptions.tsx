@@ -113,6 +113,9 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       number("transpose", "Transpose (semitones)", 0, -48, 48, "Fit"),
       number("bars_per_row", "Bars per row", 4, 1, 16, "Fit"),
       segmented("font_size", "Chord font size", [["XS", "XS"], ["S", "S"], ["M", "M"]], "M", "Fit"),
+      { ...row("unroll", "Write out repeats", "Form",
+          <Switch label="Write out repeats" checked={Boolean(value("unroll", false))} onChange={checked => editor.setOption("unroll", checked)} />),
+        hint: "D.C. and codas too" },
     ] },
     { id: "page", label: "Page", rows: [
       select("paper", "Paper size", [["a4", "A4"], ["letter", "Letter"], ["legal", "Legal"]], "a4", "Paper"),
