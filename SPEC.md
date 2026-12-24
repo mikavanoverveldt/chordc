@@ -68,6 +68,10 @@ The editor's highlighting and source transposition follow the same rule.
 * A chord cell may carry trailing modifiers (see §3).
 * Repeat sections use parentheses: `(A B C D)` and may be suffixed `x3` or `3x`
   → renders a repeat bar line at the start/end plus the label `x3`.
+* In the editor, typing `(` over a selection wraps it. **Make repeat** turns
+  identical consecutive chord rows (or row groups) in the selection into
+  `( … ) xN`; **Unroll repeat** writes a repeat out again (not one with
+  endings). Both are in the source right-click menu and, on touch, under Insert.
 * First/second endings: `1.` … `2.` … inside a chord line introduces volta
   brackets; `1.-3.` style ranges are also accepted.
 * `||` forces an explicit double bar line between the surrounding bars.

@@ -55,6 +55,7 @@ import {
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { isTouch } from "../lib/touch";
 import { frontMatterLineCount } from "../lib/frontmatter";
+import { wrapSelection } from "../lib/makeRepeat";
 
 const setTokens = StateEffect.define<TokenLine[]>();
 const setDiagnostics = StateEffect.define<Diagnostic[]>();
@@ -343,6 +344,20 @@ const touchExtensions = [
   }),
 ];
 
+/** `(` over a selection wraps it instead of replacing it. */
+function wrapRepeat(view: EditorView, text: string): boolean {
+  const { from, to } = view.state.selection.main;
+  const edit = text === "(" && wrapSelection(view.state.doc.toString(), from, to);
+  if (!edit) return false;
+  view.dispatch({
+    changes: { from: edit.from, to: edit.to, insert: edit.insert },
+    selection: { anchor: edit.anchor, head: edit.head },
+    scrollIntoView: true,
+    userEvent: "input.type",
+  });
+  return true;
+}
+
 /** Visual syntax layers, switched off as one unit by the preference. */
 const highlightCompartment = new Compartment();
 const historyCompartment = new Compartment();
@@ -443,6 +458,7 @@ export function CodeMirrorEditor() {
         diagnosticField,
         diagnosticTooltip,
         EditorView.lineWrapping,
+        EditorView.inputHandler.of((view, _from, _to, text) => wrapRepeat(view, text)),
         keymap.of([
           indentWithTab,
           ...defaultKeymap,
@@ -482,6 +498,7 @@ export function CodeMirrorEditor() {
     if (restored) callbacksRef.current.onCursorLine(state.doc.lineAt(state.selection.main.head).number);
     editor.editorRef.current = {
       insert(text) {
+        if (wrapRepeat(view, text)) return view.focus();
         const selection = view.state.selection.main;
         view.dispatch({
           changes: { from: selection.from, to: selection.to, insert: text },
@@ -519,8 +536,14 @@ export function CodeMirrorEditor() {
       placeCursorAt(clientX, clientY) {
         const position = view.posAtCoords({ x: clientX, y: clientY });
         if (position === null) return;
+        // A right-click on the selection keeps it for the menu's actions.
+        const { empty, from, to } = view.state.selection.main;
+        if (!empty && position >= from && position <= to) return view.focus();
         view.dispatch({ selection: { anchor: position } });
         view.focus();
+      },
+      getSelection() {
+        return view.state.selection.main;
       },
       foldAll() {
         foldAllSections(view);

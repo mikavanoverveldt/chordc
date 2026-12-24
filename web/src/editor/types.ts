@@ -4,6 +4,7 @@ export interface EditorHandle {
   /** `length` selects that many characters from the column. */
   jumpToLine(line: number, column?: number, length?: number): void;
   placeCursorAt(clientX: number, clientY: number): void;
+  getSelection(): { from: number; to: number };
   foldAll(): void;
   unfoldAll(): void;
   replaceRange(start: number, end: number, text: string): void;
