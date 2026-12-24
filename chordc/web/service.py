@@ -25,6 +25,7 @@ from typing import Any, Optional
 from .. import api
 from ..compile import RenderOptions, compile_source
 from ..config import Settings, load_config
+from ..midi import export_midi
 from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
@@ -923,12 +924,17 @@ class EditorService:
                 source_key=render.source_key, german=settings.german_read())
             return out.encode("utf-8"), "text/plain; charset=utf-8", \
                 self.download_name(filename, ".txt")
+        if fmt in ("midi", "midi-click"):
+            data, _ = export_midi(source, settings, render,
+                                  click=fmt == "midi-click")
+            return data, "audio/midi", self.download_name(filename, ".mid")
         if fmt == "warnings":
             _, result = compile_source(source, settings, render)
             data = json.dumps(api.diagnostics(result), indent=2).encode("utf-8")
             return data, "application/json; charset=utf-8", \
                 self.download_name(filename, ".json")
-        raise ServiceError("format must be pdf, html, txt or warnings")
+        raise ServiceError(
+            "format must be pdf, html, txt, midi, midi-click or warnings")
 
     @staticmethod
     def download_name(filename: Any, suffix: str) -> str:
