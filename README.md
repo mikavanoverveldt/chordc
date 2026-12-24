@@ -248,7 +248,9 @@ print or export. The sidebar button (or `Ctrl+B`, as in the editor) hides the
 song list and fills the width. `Space`, `PageDown` and the arrows turn the page,
 `+`, `-` and `0` zoom. **Edit** (on a row, in the viewer, or in the menu) opens
 the editor, and **View sheet** there goes back to the sheet, unsaved changes
-included.
+included. Click or tap a chord for its notes and its guitar, ukulele or mandolin
+shape (your choice of instrument is remembered); click elsewhere or press `Esc`
+to close.
 
 A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves

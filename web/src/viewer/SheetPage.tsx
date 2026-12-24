@@ -1,5 +1,5 @@
 /** Draw pages of a compiled PDF, keeping the old picture up until the new one is ready. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { drawPage, pageBox, useDevicePixelRatio } from "../preview/sheet";
@@ -44,11 +44,14 @@ export function SheetPage({
   pageNumber,
   width,
   height,
+  children,
 }: {
   doc: PDFDocumentProxy;
   pageNumber: number;
   width: number;
   height: number;
+  /** Laid over the drawn page. */
+  children?: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const dpr = useDevicePixelRatio();
@@ -75,12 +78,9 @@ export function SheetPage({
   }, [doc, pageNumber, width, dpr]);
 
   return (
-    <div
-      ref={host}
-      className="sheet-page"
-      role="img"
-      aria-label={`Page ${pageNumber}`}
-      style={{ width, height }}
-    />
+    <div className="sheet-page" style={{ width, height }}>
+      <div ref={host} className="sheet-drawing" role="img" aria-label={`Page ${pageNumber}`} />
+      {children}
+    </div>
   );
 }

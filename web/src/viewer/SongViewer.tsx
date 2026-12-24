@@ -27,6 +27,7 @@ import { useBackClose } from "../lib/backClose";
 import { downloadExport, toastExported, type ExportFormat } from "../lib/export";
 import { isTouch, useTouch } from "../lib/touch";
 import { attachPinch, type PinchHandlers, type Point } from "../preview/pinch";
+import { useChordShapes } from "./ChordShapes";
 import { printSheet, removePrintSheet } from "./printSheet";
 import { SheetPage, usePdf } from "./SheetPage";
 import { prettyKey, SongList, songTitle } from "./SongList";
@@ -134,6 +135,13 @@ export function SongViewer(props: SongViewerProps) {
   const scale = pageWidth / natural.width;
   const pageCount = doc?.numPages ?? 0;
   const sides = listHidden && (desk.width - pageWidth) / 2 + (touch ? 4 : DESK_PAD) >= SIDE_ROOM;
+
+  // Only over a drawn page that these positions were measured on.
+  const chords = useChordShapes(
+    song.pdf && from === song.pdf ? song.compile?.chords : undefined,
+    natural,
+    `${path} ${pageWidth}`,
+  );
 
   const nns = Boolean(song.compileOptions.nns);
   const nnsTitle = nns ? "Nashville numbers do not change with the key" : undefined;
@@ -347,7 +355,8 @@ export function SongViewer(props: SongViewerProps) {
     const target = event.target as HTMLElement;
     if (event.defaultPrevented || event.altKey) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    if (document.querySelector('[role="menu"], [role="dialog"], dialog[open]')) {
+    // A chord's shape is no modal: the sheet still pages underneath it.
+    if (document.querySelector('[role="menu"], [role="dialog"]:not(.chord-popover), dialog[open]')) {
       // The browser has its own Ctrl+B; keep it off here too.
       if ((event.ctrlKey || event.metaKey) && key === "b") event.preventDefault();
       return;
@@ -590,7 +599,9 @@ export function SongViewer(props: SongViewerProps) {
               <div className={`viewer-pages ${song.pdf ? "" : "is-waiting"}`}>
                 {doc ? (
                   Array.from({ length: pageCount }, (_, number) => (
-                    <SheetPage key={number} doc={doc} pageNumber={number + 1} width={pageWidth} height={pageHeight} />
+                    <SheetPage key={number} doc={doc} pageNumber={number + 1} width={pageWidth} height={pageHeight}>
+                      {chords.spots(number)}
+                    </SheetPage>
                   ))
                 ) : (
                   <>
@@ -607,6 +618,7 @@ export function SongViewer(props: SongViewerProps) {
           </div>
           {sides && neighbour(previous, "Previous", "viewer-side is-previous")}
           {sides && neighbour(next, "Next", "viewer-side is-next")}
+          {chords.popover}
         </div>
       </main>
     </div>

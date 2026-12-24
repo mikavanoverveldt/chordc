@@ -23,6 +23,7 @@ from pathlib import Path, PureWindowsPath
 from typing import Any, Optional
 
 from .. import api
+from ..chordshapes import chord_shapes
 from ..compile import RenderOptions, compile_source
 from ..config import Settings, load_config
 from ..parser import parse
@@ -889,6 +890,7 @@ class EditorService:
             "pdf_base64": base64.b64encode(pdf).decode("ascii"),
             "diagnostics": api.diagnostics(result),
             "rows": rows,
+            "chords": chord_shapes(lay, result),
             "pages": len(result.pages),
             "pageSize": {"width": result.pages[0].width,
                          "height": result.pages[0].height}
