@@ -12,6 +12,8 @@ export interface EditorHandle {
   undo(): void;
   redo(): void;
   openSearch(): void;
+  /** Strums the chord at the cursor, if it is on one. */
+  hearChord(): void;
   getValue(): string;
   getCursorLine(): number;
 }

@@ -54,6 +54,8 @@ import {
 } from "./decorations";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { isTouch } from "../lib/touch";
+import { hearChord, hearChordExtension } from "../lib/hearChord";
+import { stopAll } from "../lib/audio";
 import { frontMatterLineCount } from "../lib/frontmatter";
 
 const setTokens = StateEffect.define<TokenLine[]>();
@@ -361,11 +363,13 @@ export function CodeMirrorEditor() {
     onChange: editor.setSource,
     onCursorLine: editor.setActiveLine,
     vocabulary: editor.vocabulary,
+    options: editor.compileOptions,
   });
   callbacksRef.current = {
     onChange: editor.setSource,
     onCursorLine: editor.setActiveLine,
     vocabulary: editor.vocabulary,
+    options: editor.compileOptions,
   };
 
   useEffect(() => {
@@ -443,6 +447,8 @@ export function CodeMirrorEditor() {
         diagnosticField,
         diagnosticTooltip,
         EditorView.lineWrapping,
+        // Before the default keys, which also know Alt+Enter in the search panel.
+        hearChordExtension(() => callbacksRef.current.options),
         keymap.of([
           indentWithTab,
           ...defaultKeymap,
@@ -551,6 +557,9 @@ export function CodeMirrorEditor() {
       openSearch() {
         openSearchPanel(view);
       },
+      hearChord() {
+        void hearChord(view, view.state.selection.main.head, callbacksRef.current.options);
+      },
       getValue() {
         return view.state.doc.toString();
       },
@@ -559,6 +568,7 @@ export function CodeMirrorEditor() {
       },
     };
     return () => {
+      stopAll();
       resized?.disconnect();
       editor.editorRef.current = null;
       view.destroy();

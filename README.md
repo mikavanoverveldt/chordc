@@ -284,6 +284,11 @@ windows switch to remembered Source/Preview tabs. The editor supports
 section/front-matter folding and `Ctrl+Shift+[` / `]` to fold or unfold
 everything.
 
+`Alt`+click a chord in the source, or press `Alt+Enter` with the cursor on it
+(also **Hear chord** in the right-click menu, `♪` above a phone keyboard), to
+strum it: slash bass included, at the pitch that sounds with the sheet's
+transposition and capo (with capo shapes the written chord already sounds).
+
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
 Source line numbers start after the metadata block; **Settings → Layout →
