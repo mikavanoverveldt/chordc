@@ -64,6 +64,10 @@
 }
 .home-search:focus-within { border-color: var(--accent); outline: 1px solid var(--accent); }
 .home-search input:is([type="search"]) { flex: 1; width: 100%; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); }
+.home-search label { display: contents; }
+.home-search-help { flex: none; width: 24px; height: 100%; margin-right: calc(-1 * var(--sp-1)); padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--text-muted); font-weight: 600; }
+.home-search-help:hover { background: var(--hover); color: var(--text); }
+.home-search [role="menu"] { color: var(--text); }
 .home-topbar-spacer { flex: 1; }
 .home-content { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 
@@ -245,6 +249,7 @@
   .home .home-row .home-edited-time { visibility: visible; }
 
   .home .home-search input[type="search"], .home .home-select select { font-size: 16px; }
+  .home .home-search-help { width: 32px; margin-right: calc(-1 * var(--sp-2)); }
 
   /* A compilation's actions sit beside its name. */
   .home nav[aria-label="Compilations"] { flex-flow: row wrap; }

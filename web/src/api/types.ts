@@ -69,6 +69,7 @@ export interface LibraryChart {
   artist: string;
   key: string;
   capo: number | null;
+  tempo?: string;
   pages: number;
   warnings: number;
   errors: number;

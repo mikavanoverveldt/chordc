@@ -235,6 +235,9 @@ The home screen (`#/home`, or the chordc brand in the editor) lists every chart
 with title, artist, key, capo, pages and edit time. Search and filter it, drag
 charts between folders, then open, edit, rename, duplicate, move, export or
 delete them.
+The search takes `key:G`, `artist:"Bill Withers"`, `capo:0` (0 is no capo),
+`tempo:90-120`, `folder:jazz` and `has:lyrics` (a lyrics page) beside plain
+words; all must match. The **?** in the box lists them.
 
 **New chart** (the button, `Ctrl+N` or the sidebar) writes the file straight
 away, named after the title, into the folder the library or sidebar is showing

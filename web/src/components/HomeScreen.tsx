@@ -30,6 +30,8 @@ import {
   writeLibraryDrag,
 } from "../lib/drag";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
+import { SearchHelp } from "./SearchHelp";
+import { parseSearch } from "../lib/librarySearch";
 import { SelectionMenu } from "./home/SelectionMenu";
 import { ExportMenu } from "./ExportMenu";
 import { FolderButton } from "./FolderButton";
@@ -122,6 +124,7 @@ export function HomeScreen({
   const known = useRef<Set<string> | null>(null);
   const addedTimer = useRef(0);
   const fileInput = useRef<HTMLInputElement | null>(null);
+  const searchInput = useRef<HTMLInputElement | null>(null);
   const selectAllRef = useRef<HTMLInputElement | null>(null);
   const exportButtonRef = useRef<HTMLButtonElement | null>(null);
   const tableRef = useRef<HTMLDivElement | null>(null);
@@ -1070,21 +1073,28 @@ export function HomeScreen({
           </div>
         )}
         <header className="home-topbar">
-          <label className="home-search">
-            <span className="sr-only">Search charts</span>
-            <SearchIcon />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={touch ? "Search" : "Search by title, artist or key"}
-              onKeyDown={(event) => {
-                // Put the on-screen keyboard away so the results show.
-                if (touch && event.key === "Enter") event.currentTarget.blur();
-              }}
-              data-testid="home-search"
+          <div className="home-search">
+            <label>
+              <span className="sr-only">Search charts</span>
+              <SearchIcon />
+              <input
+                ref={searchInput}
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={touch ? "Search" : "Search by title, artist or key"}
+                onKeyDown={(event) => {
+                  // Put the on-screen keyboard away so the results show.
+                  if (touch && event.key === "Enter") event.currentTarget.blur();
+                }}
+                data-testid="home-search"
+              />
+            </label>
+            <SearchHelp
+              input={searchInput}
+              onInsert={(operator) => setQuery(`${query.trim()} ${operator}`.trimStart())}
             />
-          </label>
+          </div>
           <label className="home-select">
             <span className="sr-only">Filter by key</span>
             <select
@@ -1194,8 +1204,11 @@ export function HomeScreen({
                   }
                 >
                   <span>
-                    Nothing{section.kind === "all" ? "" : " in this view"} has
-                    {query.trim() && ` “${query.trim()}” in its title, artist, key or file name`}
+                    Nothing{section.kind === "all" ? "" : " in this view"}
+                    {parseSearch(query).operators ? " matches" : " has"}
+                    {query.trim() && (parseSearch(query).operators
+                      ? ` “${query.trim()}”`
+                      : ` “${query.trim()}” in its title, artist, key or file name`)}
                     {query.trim() && keyFilter !== "any" && " and"}
                     {keyFilter !== "any" && ` the key ${keyFilter}`}.
                   </span>
