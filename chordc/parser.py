@@ -293,6 +293,7 @@ class Document:
     diagrams: dict[str, list] = field(default_factory=dict)
     title: str = ""
     artist: str = ""
+    tags: str = ""  # library labels, never printed
     kicker: str = ""
     key: Optional[str] = None
     time_signature: Optional[str] = None
@@ -313,7 +314,7 @@ class Document:
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
                "time", "tempo", "url", "date", "lyrics", "subtitle",
-               "copyright"}
+               "copyright", "tags"}
 
 
 def split_front_matter(text: str):
@@ -999,6 +1000,7 @@ class Parser:
         self.doc.warnings.extend(front_warnings)
         self.doc.title = meta.get("title", "")
         self.doc.artist = meta.get("artist", "")
+        self.doc.tags = meta.get("tags", "")
         self.doc.kicker = meta.get("kicker", "")
         self.doc.key = meta.get("key") or None
         self.doc.time_signature = (meta.get("time_signature")

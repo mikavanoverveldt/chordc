@@ -1,6 +1,7 @@
 import { api } from "../api/client";
 import type { Compilation, LibraryChart } from "../api/types";
 import { applyFrontMatter, parseFrontMatter } from "./frontmatter";
+import { hasTag } from "./tags";
 import { fileStem, foldText } from "./utils";
 
 export type LibraryFile = {
@@ -168,6 +169,7 @@ export function visibleCharts(
   query: string,
   sort: SortState,
   compilations: Compilation[] = [],
+  tag = "",
 ): LibraryChart[] {
   const needle = foldText(query.trim());
   const recentPaths = new Set(recent.map((item) => item.path));
@@ -182,8 +184,10 @@ export function visibleCharts(
     if (section.kind === "lyrics" && !chart.lyrics) return false;
     if (section.kind === "folder" && chart.folder !== section.path) return false;
     if (keyFilter !== "any" && chart.key !== keyFilter) return false;
+    if (tag && !hasTag(chart.tags, tag)) return false;
     if (!needle) return true;
-    return foldText(`${chart.title} ${chart.artist} ${chart.key} ${chart.path}`).includes(needle);
+    const tags = chart.tags?.join(" ") ?? "";
+    return foldText(`${chart.title} ${chart.artist} ${tags} ${chart.key} ${chart.path}`).includes(needle);
   });
   return visible.sort((left, right) => {
     let primary = 0;

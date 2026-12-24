@@ -29,7 +29,10 @@ import {
   setLibraryDragImage,
   writeLibraryDrag,
 } from "../lib/drag";
+import { allTags, hasTag, rememberTags } from "../lib/tags";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
+import { TagChips } from "./home/TagChips";
+import { TagsDialog } from "./TagsDialog";
 import { SelectionMenu } from "./home/SelectionMenu";
 import { ExportMenu } from "./ExportMenu";
 import { FolderButton } from "./FolderButton";
@@ -71,6 +74,7 @@ const DOUBLE_TAP_MS = 350;
 const place = {
   query: "",
   keyFilter: "any",
+  tagFilter: "",
   sort: { field: "edited", direction: "desc" } as SortState,
   section: { kind: "all" } as LibrarySection,
   selectedPaths: [] as string[],
@@ -103,6 +107,8 @@ export function HomeScreen({
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState(place.query);
   const [keyFilter, setKeyFilter] = useState(place.keyFilter);
+  const [tagFilter, setTagFilter] = useState(place.tagFilter);
+  const [tagsOpen, setTagsOpen] = useState(false);
   const [sort, setSort] = useState(place.sort);
   const [section, setSection] = useState(place.section);
   const [selectedPaths, setSelectedPaths] = useState(place.selectedPaths);
@@ -132,8 +138,8 @@ export function HomeScreen({
   const sectionsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    Object.assign(place, { query, keyFilter, sort, section, selectedPaths, anchorPath });
-  }, [query, keyFilter, sort, section, selectedPaths, anchorPath]);
+    Object.assign(place, { query, keyFilter, tagFilter, sort, section, selectedPaths, anchorPath });
+  }, [query, keyFilter, tagFilter, sort, section, selectedPaths, anchorPath]);
 
   const load = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -213,9 +219,21 @@ export function HomeScreen({
     [charts],
   );
 
+  const tags = useMemo(() => allTags(charts), [charts]);
+  useEffect(() => rememberTags(tags), [tags]);
+  // The last chart with the filtered tag may have lost it, or respelled it.
+  useEffect(() => {
+    const spelled = tags.find((known) => hasTag([known], tagFilter)) ?? "";
+    if (library && spelled !== tagFilter) setTagFilter(spelled);
+  }, [library, tagFilter, tags]);
+  const pickTag = (tag: string) =>
+    setTagFilter((current) =>
+      hasTag([current], tag) ? "" : (tags.find((known) => hasTag([known], tag)) ?? tag),
+    );
+
   const rows = useMemo(
-    () => visibleCharts(charts, library?.recent ?? [], section, keyFilter, query, sort, books),
-    [books, charts, keyFilter, library?.recent, query, section, sort],
+    () => visibleCharts(charts, library?.recent ?? [], section, keyFilter, query, sort, books, tagFilter),
+    [books, charts, keyFilter, library?.recent, query, section, sort, tagFilter],
   );
 
   const visiblePaths = useMemo(() => rows.map((chart) => chart.path), [rows]);
@@ -785,11 +803,12 @@ export function HomeScreen({
   };
 
   const folderLabel = library?.folder || "folder";
-  const filtering = query.trim() !== "" || keyFilter !== "any";
+  const filtering = query.trim() !== "" || keyFilter !== "any" || tagFilter !== "";
   const showAll = () => setSection({ kind: "all" });
   const clearFilters = () => {
     setQuery("");
     setKeyFilter("any");
+    setTagFilter("");
   };
 
   const menuItems: ContextMenuItem[] = menu
@@ -820,6 +839,12 @@ export function HomeScreen({
           label: "Add to compilation",
           disabled: selectedCharts.length === 0,
           run: () => setBarMenu("add"),
+        },
+        {
+          id: "tags",
+          label: "Tags…",
+          disabled: selectedCharts.length === 0,
+          run: () => setTagsOpen(true),
         },
         {
           id: "rename",
@@ -1077,7 +1102,7 @@ export function HomeScreen({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={touch ? "Search" : "Search by title, artist or key"}
+              placeholder={touch ? "Search" : "Search by title, artist, key or tag"}
               onKeyDown={(event) => {
                 // Put the on-screen keyboard away so the results show.
                 if (touch && event.key === "Enter") event.currentTarget.blur();
@@ -1098,6 +1123,21 @@ export function HomeScreen({
               ))}
             </select>
           </label>
+          {tags.length > 0 && (
+            <label className="home-select home-tag-filter">
+              <span className="sr-only">Filter by tag</span>
+              <select
+                aria-label="Filter by tag"
+                value={tagFilter}
+                onChange={(event) => setTagFilter(event.target.value)}
+              >
+                <option value="">Tag: any</option>
+                {tags.map((tag) => (
+                  <option key={tag} value={tag}>Tag: {tag}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <span className="home-topbar-spacer" />
           <button
             type="button"
@@ -1195,9 +1235,10 @@ export function HomeScreen({
                 >
                   <span>
                     Nothing{section.kind === "all" ? "" : " in this view"} has
-                    {query.trim() && ` “${query.trim()}” in its title, artist, key or file name`}
+                    {query.trim() && ` “${query.trim()}” in its title, artist, tags, key or file name`}
                     {query.trim() && keyFilter !== "any" && " and"}
-                    {keyFilter !== "any" && ` the key ${keyFilter}`}.
+                    {keyFilter !== "any" && ` the key ${keyFilter}`}
+                    {tagFilter && `${query.trim() || keyFilter !== "any" ? " and" : ""} the tag “${tagFilter}”`}.
                   </span>
                 </EmptyState>
               ) : (
@@ -1305,6 +1346,7 @@ export function HomeScreen({
                     </span>
                     <span role="cell" className="home-title-cell home-col-title">
                       <span className="home-title" title={chart.title}>{chart.title}</span>
+                      <TagChips tags={chart.tags} active={tagFilter} onPick={pickTag} />
                       {copyOf.has(chart.path) && (
                         <span className="home-row-book" title={`Copy for ${copyOf.get(chart.path)}`}>
                           <span className="sr-only">Copy for </span>
@@ -1405,6 +1447,17 @@ export function HomeScreen({
                         run: () => void newBook(selectedCharts.map((chart) => chart.path)),
                       }}
                     />
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={() => {
+                        setBarMenu(null);
+                        setTagsOpen(true);
+                      }}
+                      data-testid="home-action-tags"
+                    >
+                      Tags
+                    </button>
                     {touch && (
                       <>
                         <button
@@ -1489,6 +1542,15 @@ export function HomeScreen({
               { id: "delete", label: "Delete", run: () => void deleteBook(bookMenu.book) },
             ]}
             onClose={() => setBookMenu(null)}
+          />
+        )}
+
+        {tagsOpen && selectedCharts.length > 0 && (
+          <TagsDialog
+            charts={selectedCharts}
+            tags={tags}
+            onClose={() => setTagsOpen(false)}
+            onSaved={() => load(false)}
           />
         )}
 

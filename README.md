@@ -35,7 +35,8 @@ Explicit CLI flags win over the chart's front matter, which wins over the
 config file (`chordc.yaml`, `.chordc.yaml`, `--config FILE`), which wins over
 the built-in defaults. Front matter fills `title`, `artist`, `kicker`, `key`,
 `capo`, `tempo`, `time`, `url`, `date` and inline `lyrics`; only `#` comment
-lines may precede it. A `tempo` value renders a quarter note and `=120` above
+lines may precede it. `tags: wedding, swing` labels a chart for the library and
+is never printed. A `tempo` value renders a quarter note and `=120` above
 the artist; `kicker` renders small above
 the title.
 
@@ -249,6 +250,9 @@ song list and fills the width. `Space`, `PageDown` and the arrows turn the page,
 `+`, `-` and `0` zoom. **Edit** (on a row, in the viewer, or in the menu) opens
 the editor, and **View sheet** there goes back to the sheet, unsaved changes
 included.
+
+Charts with `tags:` show them in the list: click one, or pick it in **Tag**, to
+see only those charts. Select charts and choose **Tags** to add or remove them.
 
 A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves
