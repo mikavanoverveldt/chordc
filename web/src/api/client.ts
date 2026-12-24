@@ -253,6 +253,8 @@ export class ApiClient {
     name?: string;
     add?: (string | { path: string; copy?: boolean })[];
     remove?: string[];
+    /** Member paths in set order. */
+    order?: string[];
   }) =>
     this.inOrder(() =>
       this.request<{ ok: boolean; id: string; name: string; added: string[]; removed: string[] }>(

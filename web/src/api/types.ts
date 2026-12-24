@@ -108,6 +108,7 @@ export interface DriveStatus {
 export interface Compilation {
   id: string;
   name: string;
+  /** In set order. */
   charts: string[];
   /** Members that were made as a copy for this compilation. */
   copies: string[];

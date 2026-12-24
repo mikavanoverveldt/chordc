@@ -242,7 +242,7 @@ def _put(host, path: str, read_json: ReadJson) -> Response:
         data = read_json()
         return json_response(host.app.update_compilation(
             data.get("id"), data.get("name"),
-            data.get("add"), data.get("remove")))
+            data.get("add"), data.get("remove"), data.get("order")))
     raise FileNotFoundError("not found")
 
 

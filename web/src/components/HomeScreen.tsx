@@ -31,6 +31,7 @@ import {
 } from "../lib/drag";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { SelectionMenu } from "./home/SelectionMenu";
+import { useSetOrder } from "./home/setOrder";
 import { ExportMenu } from "./ExportMenu";
 import { FolderButton } from "./FolderButton";
 import { LibraryDeleteDialog } from "./LibraryDeleteDialog";
@@ -72,6 +73,8 @@ const place = {
   query: "",
   keyFilter: "any",
   sort: { field: "edited", direction: "desc" } as SortState,
+  /** Compilations are sorted apart from the rest, set order first. */
+  bookSort: { field: "set", direction: "asc" } as SortState,
   section: { kind: "all" } as LibrarySection,
   selectedPaths: [] as string[],
   anchorPath: null as string | null,
@@ -104,6 +107,7 @@ export function HomeScreen({
   const [query, setQuery] = useState(place.query);
   const [keyFilter, setKeyFilter] = useState(place.keyFilter);
   const [sort, setSort] = useState(place.sort);
+  const [bookSort, setBookSort] = useState(place.bookSort);
   const [section, setSection] = useState(place.section);
   const [selectedPaths, setSelectedPaths] = useState(place.selectedPaths);
   const [anchorPath, setAnchorPath] = useState(place.anchorPath);
@@ -132,8 +136,8 @@ export function HomeScreen({
   const sectionsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    Object.assign(place, { query, keyFilter, sort, section, selectedPaths, anchorPath });
-  }, [query, keyFilter, sort, section, selectedPaths, anchorPath]);
+    Object.assign(place, { query, keyFilter, sort, bookSort, section, selectedPaths, anchorPath });
+  }, [query, keyFilter, sort, bookSort, section, selectedPaths, anchorPath]);
 
   const load = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -213,10 +217,21 @@ export function HomeScreen({
     [charts],
   );
 
+  const shownSort = openBook ? bookSort : sort;
   const rows = useMemo(
-    () => visibleCharts(charts, library?.recent ?? [], section, keyFilter, query, sort, books),
-    [books, charts, keyFilter, library?.recent, query, section, sort],
+    () => visibleCharts(charts, library?.recent ?? [], section, keyFilter, query, shownSort, books),
+    [books, charts, keyFilter, library?.recent, query, section, shownSort],
   );
+  // Songs are only moved while the list shows the whole set in its own order.
+  const setOrder = useSetOrder({
+    book: openBook,
+    active: shownSort.field === "set" && !query.trim() && keyFilter === "any",
+    rows,
+    tableRef,
+    setLibrary,
+    reload: () => load(false),
+    toast,
+  });
 
   const visiblePaths = useMemo(() => rows.map((chart) => chart.path), [rows]);
   const allVisibleSelected =
@@ -321,7 +336,9 @@ export function HomeScreen({
   };
 
   const sortBy = (field: SortField) => {
-    setSort((prev) => {
+    (openBook ? setBookSort : setSort)((prev) => {
+      // A running order has no reverse.
+      if (field === "set") return { field, direction: "asc" };
       if (prev.field === field) {
         return { field, direction: prev.direction === "asc" ? "desc" : "asc" };
       }
@@ -499,6 +516,7 @@ export function HomeScreen({
           await api.updateCompilation({
             id: book.id,
             add: back.map((path) => ({ path, copy: book.copies.includes(path) })),
+            order: book.charts,
           });
           await load(false);
           setSelectedPaths(back);
@@ -746,7 +764,16 @@ export function HomeScreen({
     }
   };
 
+  /** What moving `path` takes along: the selection it is part of, else itself. */
+  const withSelection = (path: string) => (selectedSet.has(path) ? selectedPaths : [path]);
+
   const onRowKeyDown = (event: React.KeyboardEvent<HTMLElement>, index: number) => {
+    if (setOrder.active && event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      event.preventDefault();
+      const chart = rows[index];
+      if (chart) setOrder.step(withSelection(chart.path), event.key === "ArrowUp" ? -1 : 1);
+      return;
+    }
     if (event.key === "Enter") {
       event.preventDefault();
       const chart = rows[index];
@@ -851,6 +878,14 @@ export function HomeScreen({
           disabled: selectedCharts.length === 0,
           run: () => exportButtonRef.current?.click(),
         },
+        ...(setOrder.active
+          ? ([-1, 1] as const).map((step) => ({
+              id: step < 0 ? "up" : "down",
+              label: step < 0 ? "Move up" : "Move down",
+              disabled: !setOrder.canStep(selectedPaths, step),
+              run: () => setOrder.step(selectedPaths, step),
+            }))
+          : []),
         ...(openBook
           ? [
               {
@@ -879,6 +914,7 @@ export function HomeScreen({
       <div className="sr-only" aria-live="polite" data-testid="home-drag-live">
         {dropMessage}
       </div>
+      <div className="sr-only" aria-live="polite">{setOrder.message}</div>
       <aside className="home-sidebar" aria-label="Chart library">
         <div className="brand home-brand">chordc</div>
         <div className="home-create">
@@ -1138,12 +1174,19 @@ export function HomeScreen({
                   onChange={selectAllVisible}
                 />
               </span>
-              <SortHeader field="title" label="Title" className="home-col-title" sort={sort} onSort={sortBy} />
+              {openBook ? (
+                <span role="presentation" className="home-col-title home-set-heads">
+                  <SortHeader field="set" label="Set order" sort={shownSort} onSort={sortBy} />
+                  <SortHeader field="title" label="Title" sort={shownSort} onSort={sortBy} />
+                </span>
+              ) : (
+                <SortHeader field="title" label="Title" className="home-col-title" sort={sort} onSort={sortBy} />
+              )}
               <span role="columnheader" className="home-col-artist">Artist</span>
-              <SortHeader field="key" label="Key" className="home-col-key" sort={sort} onSort={sortBy} />
+              <SortHeader field="key" label="Key" className="home-col-key" sort={shownSort} onSort={sortBy} />
               {hasCapo && <span role="columnheader" className="home-col-capo">Capo</span>}
-              <SortHeader field="pages" label="Pages" className="home-col-pages" sort={sort} onSort={sortBy} />
-              <SortHeader field="edited" label="Edited" className="home-col-edited" sort={sort} onSort={sortBy} />
+              <SortHeader field="pages" label="Pages" className="home-col-pages" sort={shownSort} onSort={sortBy} />
+              <SortHeader field="edited" label="Edited" className="home-col-edited" sort={shownSort} onSort={sortBy} />
             </div>
 
             {loading && (
@@ -1261,10 +1304,15 @@ export function HomeScreen({
                       dragPaths.includes(chart.path) && "is-dragged",
                       added.has(chart.path) && "is-new",
                       leaving.has(chart.path) && "is-leaving",
+                      setOrder.dropClass(chart.path),
                     ].filter(Boolean).join(" ")}
                     draggable={!touch}
                     onDragStart={(event) => dragStart(event, chart)}
-                    onDragEnd={endDrag}
+                    onDragEnd={() => {
+                      endDrag();
+                      setOrder.endDrag();
+                    }}
+                    {...setOrder.dropProps(chart.path, endDrag)}
                     onClick={(event) => (touch ? tapRow(chart.path) : selectRow(event, chart))}
                     {...(touch ? longPress(() => holdRow(chart.path)) : undefined)}
                     onFocus={() => {
@@ -1304,6 +1352,9 @@ export function HomeScreen({
                       />
                     </span>
                     <span role="cell" className="home-title-cell home-col-title">
+                      {openBook && (
+                        <span className="home-set-number">{openBook.charts.indexOf(chart.path) + 1}</span>
+                      )}
                       <span className="home-title" title={chart.title}>{chart.title}</span>
                       {copyOf.has(chart.path) && (
                         <span className="home-row-book" title={`Copy for ${copyOf.get(chart.path)}`}>
@@ -1372,6 +1423,22 @@ export function HomeScreen({
                       Edit
                     </button>
                     <span className="home-selection-divider" aria-hidden="true" />
+                    {touch && setOrder.active && (
+                      <>
+                        {([-1, 1] as const).map((step) => (
+                          <button
+                            key={step}
+                            type="button"
+                            className="button"
+                            disabled={!setOrder.canStep(selectedPaths, step)}
+                            onClick={() => setOrder.step(selectedPaths, step)}
+                          >
+                            {step < 0 ? "Move up" : "Move down"}
+                          </button>
+                        ))}
+                        <span className="home-selection-divider" aria-hidden="true" />
+                      </>
+                    )}
                     <SelectionMenu
                       label="Move to folder"
                       testId="home-action-move"

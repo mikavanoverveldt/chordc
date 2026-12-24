@@ -126,6 +126,15 @@ def _find_compilation(data: dict, compilation_id: Any) -> dict:
     raise FileNotFoundError("that compilation does not exist")
 
 
+def _reordered(charts: list, order: list) -> list:
+    """``charts`` with those named in ``order`` in that order. One it leaves
+    out (not listed by the library right now) keeps its place."""
+    rank = {path: index for index, path in enumerate(order)}
+    named = iter(sorted((c for c in charts if c["path"] in rank),
+                        key=lambda c: rank[c["path"]]))
+    return [next(named) if c["path"] in rank else c for c in charts]
+
+
 def _compilation_name(data: dict, name: Any, own: Optional[dict] = None) -> str:
     if not isinstance(name, str) or not name.strip():
         raise ServiceError("a compilation name is required")
@@ -641,13 +650,18 @@ class EditorService:
 
     @_locked
     def update_compilation(self, compilation_id: Any, name: Any = None,
-                           add: Any = None, remove: Any = None) -> dict:
+                           add: Any = None, remove: Any = None,
+                           order: Any = None) -> dict:
         data = self._load_compilations()
         book = _find_compilation(data, compilation_id)
-        add, remove = ([] if value is None else value for value in (add, remove))
+        add, remove, order = ([] if value is None else value
+                              for value in (add, remove, order))
         if not (isinstance(add, list) and isinstance(remove, list)
                 and all(isinstance(path, str) for path in remove)):
             raise ServiceError("add and remove must be lists of paths")
+        if not (isinstance(order, list)
+                and all(isinstance(path, str) for path in order)):
+            raise ServiceError("order must be a list of paths")
         # An item is a path, or {"path", "copy"} to bring a copy back as one.
         add = [item if isinstance(item, dict) else {"path": item} for item in add]
         if not all(isinstance(item.get("path"), str) for item in add):
@@ -664,9 +678,10 @@ class EditorService:
                    if charts.pop(path, None) is not None]
         added = [path for path in wanted if path not in charts]
         charts.update((path, wanted[path]) for path in added)
-        if added or removed or new_name != book["name"]:
+        entries = _reordered(list(charts.values()), order)
+        if entries != book["charts"] or new_name != book["name"]:
             book["name"] = new_name
-            book["charts"] = list(charts.values())
+            book["charts"] = entries
             self._save_compilations(data)
         return {"ok": True, "id": book["id"], "name": new_name,
                 "added": added, "removed": removed}
