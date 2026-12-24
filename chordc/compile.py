@@ -161,9 +161,9 @@ def compile_document(doc: Document, settings: Settings,
                  spelling=spelling, capo_shapes=opts.capo_shapes)
     result = lay.run()
     if opts.one_page and len(result.pages) > 1:
-        presets = ["M", "S", "XS"]
-        start = presets.index(settings.font_size) \
-            if settings.font_size in presets else 0
+        presets = ["XL", "L", "M", "S", "XS"]
+        start = presets.index(settings.font_size
+                              if settings.font_size in presets else "M")
         for preset in presets[start + 1:]:
             trial_settings = settings.merged({"font_size": preset})
             trial = Layout(

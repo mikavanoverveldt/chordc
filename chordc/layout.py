@@ -183,6 +183,8 @@ class Layout:
         #: scale of the reference chord size; used for the measured offsets
         k = self.size["chord"] / 34.0
         self.k = k
+        #: large print grows chord diagrams too; S and XS keep their size
+        self.zoom = max(1.0, k)
         #: what the next block follows: None (page top), "row", "title",
         #: "text" or "other"; titles and text also leave their right edge
         self._above: Optional[str] = None
@@ -679,18 +681,20 @@ class Layout:
     def _diagram_lift(self, row_shift: float) -> float:
         """How far inline diagrams move up to clear the row's volta,
         annotation or mark lane."""
-        return row_shift + self.m["row_off"] - 25.0 if row_shift else 0.0
+        return (row_shift + self.m["row_off"] - 25.0 * self.zoom
+                if row_shift else 0.0)
 
     def _diagram_raise(self, d, row_shift: float) -> float:
         """Distance of ``d`` above the usual place: the lane, plus any fret
         rows past the fourth so the grid never reaches the chord."""
         rows = _plot(parse_frets(d.frets))[1]
         return self._diagram_lift(row_shift) \
-            + max(0, rows - 4) * 1.5 * self.INLINE_GAP
+            + max(0, rows - 4) * 1.5 * self.INLINE_GAP * self.zoom
 
     def _diagram_shift(self, d, row_shift: float) -> float:
         """Extra row height for inline diagrams: 40 pt on a plain row."""
-        return max(40.0, 73.0 + self._diagram_raise(d, row_shift)
+        return max(40.0 * self.zoom,
+                   73.0 * self.zoom + self._diagram_raise(d, row_shift)
                    - self.m["row_off"] - row_shift)
 
     def _item_diagram(self, it: Item, row_diagrams: Optional[bool] = None,
@@ -825,8 +829,9 @@ class Layout:
         self._draw_headline(p)
         self._draw_kicker(p)
         self._draw_tempo_kicker(p)
-        p.prims.append(Prim("line", self.margin, 46.9375,
-                            x2=self.rule_right, y2=46.9375,
+        rule = self.m["content_top"] - 3.0625   # under a taller headline
+        p.prims.append(Prim("line", self.margin, rule,
+                            x2=self.rule_right, y2=rule,
                             line_width=0.5, color=s.font_color,
                             meta={"role": "header_rule"}))
         if s.footer:
@@ -889,11 +894,12 @@ class Layout:
         tw = self._headline_width(title, base)
         aw = self._headline_width(artist, base)
         size = base * min(1.0, avail / max(1.0, tw + aw))
-        if size < base * HEAD_FLOOR:
+        floor = min(base, 20.0) * HEAD_FLOOR  # large print truncates no sooner
+        if size < floor:
             # both truncate; the artist keeps at least 36% if it needs it
-            size = base * HEAD_FLOOR
-            share = min(aw * HEAD_FLOOR,
-                        max(avail * 0.36, avail - tw * HEAD_FLOOR))
+            size = floor
+            share = min(aw * size / base,
+                        max(avail * 0.36, avail - tw * size / base))
             artist = self._shrink(artist, "headline", size, share, 1.0)[0]
             title = self._shrink(title, "headline", size, avail - share,
                                  1.0)[0]
@@ -1632,7 +1638,7 @@ class Layout:
             # chords hang from the same top
             chord_y = y + base * (0.009 - 1.05 * (1.0 - scale))
             # diagrams sharing a bar narrow so that they stay apart
-            gap = self.INLINE_GAP
+            gap = self.INLINE_GAP * self.zoom
             strings = max((len(parse_frets(d.frets)) for d in
                            map(self._item_diagram, items) if d), default=0)
             if strings > 1 and len(items) > 1:
@@ -1841,13 +1847,18 @@ class Layout:
         chord = self.size["chord"]
         if row.key and not getattr(row, "_visual_tail", False):
             # a ``[A]`` key line: label in the left margin, by the bar top
+            # large print draws it above the bars, not just in the margin
+            width = left_edge - 5.84 if self.zoom == 1.0 else 4.0 * chord
             key, ks = self._shrink(
                 "[" + self._transpose_text("[" + row.key + "]") + "]", "body",
-                self.size["text"] + 2.0, max(1.0, left_edge - 5.84), 0.5)
+                self.size["text"] + 2.0, max(1.0, width), 0.5)
             start = len(self._cur.prims)
-            self._styled_text(3.84, y - chord * 0.73, key, "body", ks, "",
+            # in large print it would cover the opening bar line: sit above
+            up = 0.73 if self.zoom == 1.0 else 0.93
+            self._styled_text(3.84, y - chord * up, key, "body", ks, "",
                               {"line": row.line})
-            self._mark(0, start)
+            # raised in large print, it moves on up clear of a push or fermata
+            self._mark(0 if self.zoom == 1.0 else 8, start)
         size = self.size["text"]
         base = y - chord * 0.36 + size * 0.35
         if row.float_left:
@@ -2371,7 +2382,7 @@ class Layout:
         }[sym]
         name, code = (("segno", symbols.SEGNO) if sym.startswith("segno")
                       else ("coda", symbols.CODA))
-        box = (x + dx * k, top + dy * k, w * k, h * k)
+        box = (max(PAGE_INSET, x + dx * k), top + dy * k, w * k, h * k)
         self._symbol(symbols.glyph(code), *box, col,
                      {"role": name, "cx": box[0] + box[2] / 2,
                       "cy": box[1] + box[3] / 2})
@@ -2455,7 +2466,8 @@ class Layout:
         all grids of a row start 65 pt above the baseline."""
         width, _h = diagram_extent(d, gap)
         x0 = min(float(int(x + 14.17)), self._cur.width - PAGE_INSET - width - 4.0)
-        top = y - 70.65 - self._diagram_raise(d, self._row_diagram_lane)
+        top = (y - 70.65 * self.zoom
+               - self._diagram_raise(d, self._row_diagram_lane))
         self._diagram_prims(d, x0, top, gap)
 
     def _voicing_marks(self, ch, x: float, y: float, col: str) -> None:
@@ -2480,9 +2492,10 @@ class Layout:
         literal name in bold sans, drawn where the line stands."""
         if not self.show_diagrams:
             return
-        gap = self.ROW_GAP
+        z = self.zoom
+        gap = self.ROW_GAP * z
         pitch = min(114.0, (self.staff_width - 72.0) / 4.0)
-        title = 15.0
+        title = 15.0 * z
         drawn = []
         for name, d in b.entries:
             if d is None:
@@ -2500,17 +2513,17 @@ class Layout:
         for k in range(0, len(drawn), 5):
             chunk = drawn[k:k + 5]
             # 85 pt per row; deep shapes need more to clear the next title
-            row_h = max(85.0, max(
-                diagram_extent(d, gap)[1] + (16.5 if d.fingering else 12.0)
+            row_h = max(85.0 * z, max(
+                diagram_extent(d, gap)[1] + (16.5 if d.fingering else 12.0) * z
                 for _n, d in chunk))
             self._break_before(row_h)
             self._page_has_content = True
-            top = self._y + 28.0                       # top fret line
+            top = self._y + 28.0 * z                   # top fret line
             for j, (name, d) in enumerate(chunk):
                 x = self.staff_left + 17.16 + j * pitch
                 half = self._text_width(name, DIAGRAM_FONT, title) / 2.0
                 self._cur.prims.append(Prim(
-                    "text", max(x + 17.5, PAGE_INSET + half), top - 9.6,
+                    "text", max(x + 17.5, PAGE_INSET + half), top - 9.6 * z,
                     text=name, font=DIAGRAM_FONT, size=title,
                     color=self.s.font_color, align="center",
                     meta={"role": "diagram_title", "line": b.line}))

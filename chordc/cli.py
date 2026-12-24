@@ -62,8 +62,8 @@ def _build_parser() -> argparse.ArgumentParser:
                    choices=["a4", "letter", "legal"], help="paper size")
     p.add_argument("--orientation", default=None,
                    choices=["portrait", "landscape"])
-    p.add_argument("--font-size", default=None, choices=["M", "S", "XS"],
-                   help="chord/text size preset")
+    p.add_argument("--font-size", default=None, choices=["XL", "L", "M", "S", "XS"],
+                   help="chord/text size preset (L, XL: large print)")
     p.add_argument("--bars-per-row", type=int, default=None, metavar="N",
                    help="default number of bars per row")
     p.add_argument("--align", default=None, choices=["left", "center", "right"],
