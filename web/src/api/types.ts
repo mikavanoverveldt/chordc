@@ -40,6 +40,15 @@ export interface SourceRow {
   bottom: number;
 }
 
+export interface SheetSection {
+  /** 0-based. */
+  page: number;
+  title: string;
+  /** PDF points from the top of the page. */
+  top: number;
+  bottom: number;
+}
+
 export interface CompileResult {
   ok: boolean;
   error?: string;
@@ -48,6 +57,7 @@ export interface CompileResult {
   pdf_base64?: string;
   diagnostics: Diagnostic[];
   rows: SourceRow[];
+  sections?: SheetSection[];
   pages: number;
   pageSize: { width: number; height: number };
   metadata: Record<string, string>;

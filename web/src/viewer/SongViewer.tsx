@@ -28,6 +28,7 @@ import { downloadExport, toastExported, type ExportFormat } from "../lib/export"
 import { isTouch, useTouch } from "../lib/touch";
 import { attachPinch, type PinchHandlers, type Point } from "../preview/pinch";
 import { printSheet, removePrintSheet } from "./printSheet";
+import { SectionChips } from "./SectionChips";
 import { SheetPage, usePdf } from "./SheetPage";
 import { prettyKey, SongList, songTitle } from "./SongList";
 import type { SongSet } from "./types";
@@ -118,6 +119,10 @@ export function SongViewer(props: SongViewerProps) {
   }
   if (song.status === "error") held.current = null;
   const { doc, from, error: drawError } = usePdf(held.current?.pdf ?? null);
+  // The chips change together with the pages they point into.
+  const sections = useRef(song.compile?.sections);
+  if (!doc) sections.current = undefined;
+  else if (from === song.pdf) sections.current = song.compile?.sections;
   const error = song.error ?? drawError;
   const natural = held.current ?? { width: 612, height: 792 };
 
@@ -565,6 +570,8 @@ export function SongViewer(props: SongViewerProps) {
             </button>
           </div>
         </header>
+
+        {!error && <SectionChips sections={sections.current} scroller={scroller} scale={scale} />}
 
         <div className="viewer-desk">
           <div
