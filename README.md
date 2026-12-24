@@ -62,6 +62,7 @@ the title.
 | `--dim-style`, `--hdim-style` | `dim`, `m7b5` | `circle` for `°` / `ø` |
 | `--diagram-dict DICT` | `guitar` | `guitar`, `ukulele`, `mandolin`, `none` |
 | `--no-diagrams` | off | never draw chord diagrams |
+| `--chord-legend` | off | diagrams of every chord in the song under the header |
 | `--nns` | off | Nashville numbers relative to the song key |
 | `--lyrics FILE` | off | append a markdown lyrics page (`-` for stdin) |
 | `--one-page` | off | retry S/XS until the chart fits one page |
@@ -130,6 +131,11 @@ a deterministic low-position search fills gaps. Diagrams are vector drawings
 above the chord row; the row grows to make room, and narrow split-bar slots
 shrink the diagram or omit it. Fingering numbers from an explicit `//`
 definition are drawn under the grid. See `examples/11-diagrams.txt`.
+
+`--chord-legend` (editor: Sheet options, "Chords in this song") draws one
+diagram per chord of the song under the header, after transposition and with
+your own definitions; chords without a shape are left out and named in a
+warning.
 
 ## Examples and corpus
 

@@ -123,6 +123,7 @@ class Settings:
     # -- chord diagrams ------------------------------------------------
     diagram_dict: str = "guitar"            # guitar | ukulele | mandolin | dadgad | none
     show_diagrams: bool = True
+    chord_legend: bool = False             # "chords in this song" strip
 
     def size(self) -> dict:
         return FONT_SIZES.get(self.font_size, FONT_SIZES["M"])

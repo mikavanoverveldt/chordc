@@ -21,6 +21,7 @@ from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
     SUS, POWER, NONE, PART_CLASS, glyph_parts, transpose_note, parse_chord
 from .config import Settings
 from . import symbols
+from .chord_legend import draw_chord_legend
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
 from .fonts import place_parts, sanitize_text, supports_char
@@ -400,6 +401,8 @@ class Layout:
 
     def _flow(self) -> None:
         self._new_page()
+        if self.s.chord_legend and self.show_diagrams:
+            draw_chord_legend(self)
         blocks = self.doc.blocks
         groups = self._repeat_groups(blocks)
         for idx, b in enumerate(blocks):

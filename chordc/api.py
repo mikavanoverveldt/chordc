@@ -676,6 +676,9 @@ _OPTION_SPECS: list[dict] = [
     _entry("show_diagrams", "Show diagrams", "Diagrams", "boolean",
            default=True, help="draw chord diagrams",
            cli=["--no-diagrams"], target="render"),
+    _entry("chord_legend", "Chords in this song", "Diagrams", "boolean",
+           help="a diagram of every chord in the song under the header",
+           cli=["--chord-legend"]),
 
     # -- Text ----------------------------------------------------------
     _entry("title", "Title", "Text", "text", default=None,
