@@ -548,6 +548,8 @@ class DriveService(EditorService):
         self._root = ""
         self._listed_at = float("-inf")
         self._trashed: dict[str, dict] = {}
+        #: the next entries() uses the listing downloads() has just made
+        self._just_listed = False
         with self._jobs_changed:
             self._jobs.clear()
 
@@ -783,7 +785,9 @@ class DriveService(EditorService):
     # -- reading ----------------------------------------------------------
     def entries(self) -> list[dict]:
         self._sync_account()
-        self._refresh()
+        if not self._just_listed:
+            self._refresh()
+        self._just_listed = False
         with self._state:
             paths = dict(self._paths)
         children: dict[str, list[str]] = {}
@@ -809,6 +813,22 @@ class DriveService(EditorService):
 
         emit("")
         return out
+
+    def downloads(self) -> list[str]:
+        """Chart URLs not cached yet, for the browser build to fetch side by
+        side (Python cannot there) before asking for the library."""
+        self._sync_account()
+        self._refresh()
+        self._just_listed = True
+        with self._state:
+            items = list(self._paths.values())
+        missing = {}
+        for item in items:
+            checksum = item.get("sha256Checksum")
+            if (checksum and int(item.get("size") or 0) <= MAX_CHART_BYTES
+                    and self._cached(checksum) is None):
+                missing[checksum] = _url(item["id"]) + "?alt=media"
+        return list(missing.values())
 
     def _cached(self, checksum: str) -> Optional[bytes]:
         try:

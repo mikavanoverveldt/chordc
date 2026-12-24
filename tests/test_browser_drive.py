@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import sys
 import time
 import types
 
 import pytest
 
-from chordc.web import drive
+from chordc.web import browser, drive
 from chordc.web.browser_drive import BrowserDriveAccount
 from chordc.web.service import ServiceError
 
@@ -163,6 +164,34 @@ def test_jobs_wait_for_run_job(account, library, google):  # noqa: F811
     assert {entry["path"] for entry in library.library()["charts"]} == {
         "a.txt", "b.txt"}
     assert library._worker is None
+
+
+def test_downloaded_charts_are_not_fetched_again(account, library, google,  # noqa: F811
+                                                 monkeypatch):
+    class Bytes(bytes):  # stands for the worker's Uint8Array
+        def to_bytes(self):
+            return bytes(self)
+
+    contents = [CHART.encode() + b"F\n" * n for n in range(3)]
+    for number, content in enumerate(contents):
+        google.add(f"{number}.txt", content)
+    monkeypatch.setattr(browser, "_host", types.SimpleNamespace(
+        app=library, drive_service=library))
+    wanted = json.loads(browser.downloads())
+    assert wanted["token"] == TOKEN and len(wanted["urls"]) == 3
+    assert all(url.endswith("?alt=media") for url in wanted["urls"])
+    for content in contents[:2]:  # the third download failed
+        browser.keep(Bytes(content))
+
+    google.requests.clear()
+    assert len(library.library()["charts"]) == 3
+    sent = [path for _method, path in google.requests]
+    # no second listing, and only the chart that did not arrive
+    assert len(sent) == 1 and sent[0].startswith("/drive/v3/files/")
+    assert browser.downloads() == ""
+
+    account._expires = 0  # nothing to hand over; the request says why
+    assert browser.downloads() == ""
 
 
 def test_disconnect(account, library, google):  # noqa: F811

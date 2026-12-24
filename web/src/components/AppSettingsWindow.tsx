@@ -271,6 +271,16 @@ export function AppSettingsWindow() {
         </a>
       ),
     },
+    {
+      id: "privacy",
+      label: "Privacy",
+      hint: "What chordc stores and sends.",
+      control: (
+        <a className="button" href="https://mikavanoverveldt.github.io/chordc/privacy.html" target="_blank" rel="noreferrer">
+          Open privacy page
+        </a>
+      ),
+    },
   ];
 
   const sections: SettingsSection[] = [

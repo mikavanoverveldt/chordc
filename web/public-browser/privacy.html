@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Privacy - chordc</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<style>
+  :root { --bg: #f3f1ec; --text: #22252b; --muted: #666d79; --accent: #b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1d21; --text: #e6e4df; --muted: #9aa0aa; --accent: #ff8a80; }
+  }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.6 ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace; }
+  main { max-width: 42rem; margin: 0 auto; padding: 24px 16px 48px; overflow-wrap: break-word; }
+  h1 { font-size: 20px; }
+  h2 { font-size: 15px; margin-top: 2em; }
+  a { color: var(--accent); }
+  ul { padding-left: 1.4em; }
+  li { margin-bottom: .4em; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">&larr; chordc</a></p>
+<h1>chordc privacy</h1>
+<p class="muted">Last updated 24 December 2026.</p>
+
+<p>chordc is a chord chart editor. This page covers the website at
+<a href="https://mikavanoverveldt.github.io/chordc/">mikavanoverveldt.github.io/chordc</a>
+and the chordc Windows app.</p>
+
+<h2>In short</h2>
+<ul>
+  <li>chordc has no server of its own and no user accounts.</li>
+  <li>chordc contains no analytics, advertising or tracking code.</li>
+  <li>The people who make chordc do not receive your charts or your Google data.</li>
+  <li>Google Drive is optional. Without it, your charts stay on your device.</li>
+</ul>
+
+<h2>Google Drive: what chordc can access</h2>
+<p>chordc asks Google for one permission, <code>drive.file</code>. It covers only
+the files and folders chordc creates and the files you choose in Google's file
+picker. chordc cannot see the rest of your Drive.</p>
+<p>With that permission, chordc reads:</p>
+<ul>
+  <li>your Google account's email address and account identifier;</li>
+  <li>the names, identifiers, folder locations, sizes, dates and checksums of the
+  files and folders it can access;</li>
+  <li>the contents of your charts and of chordc's list of compilations.</li>
+</ul>
+
+<h2>How chordc uses it</h2>
+<p>Only to provide the features you see: to show which account is signed in and
+to list, open, search, preview, save, rename, move, copy, delete and restore
+your charts. chordc creates a <code>chordc</code> folder in your Drive and saves
+charts and compilations there. By default it also saves a PDF of each chart
+you save; you can turn that off in Settings. Deleting in chordc moves files to
+your Drive's trash.</p>
+
+<h2>What chordc does not do with Google data</h2>
+<p>Your browser or the app talks to Google directly. chordc:</p>
+<ul>
+  <li>does not send your Google data to anyone other than Google;</li>
+  <li>does not sell it, or use it for advertising or credit decisions;</li>
+  <li>does not use it to train AI models;</li>
+  <li>does not let the people who make chordc read it, as it never reaches
+  them.</li>
+</ul>
+<p>To show your library, chordc downloads the charts it can access in your Drive
+to your device; it uploads changes when you save or manage them.</p>
+<p>chordc's use of information received from Google APIs follows the
+<a href="https://developers.google.com/terms/api-services-user-data-policy">Google
+API Services User Data Policy</a>, including its Limited Use limits. Google
+requires those limits only for permissions it classes as sensitive or
+restricted, which <code>drive.file</code> is not; chordc keeps to them anyway.</p>
+
+<h2>What the website stores in your browser</h2>
+<ul>
+  <li>Charts you keep in this browser, and your settings.</li>
+  <li>Your open tabs and unsaved drafts, including the text of charts opened from
+  Drive.</li>
+  <li>If you use Drive: your email address and account identifier.</li>
+  <li>If you use Drive: copies of the charts and compilations list loaded from or
+  saved to Drive
+  (their contents and, where needed to find them again, their names and folders),
+  so that they need not be downloaded again.</li>
+  <li>Google's access token, which lasts about an hour. It is kept for the current
+  tab only (session storage and memory). chordc's website gets no long-lived
+  (refresh) token.</li>
+</ul>
+<p>Everything except the access token stays after you close the page, until it is
+replaced or removed by chordc or you clear the site's data.</p>
+
+<h2>Other services your browser contacts</h2>
+<ul>
+  <li><strong>GitHub Pages</strong> hosts the website. GitHub states that when a
+  GitHub Pages site is visited, the visitor's IP address is logged and stored for
+  security purposes, whether or not the visitor is signed in to GitHub. See
+  <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub
+  Pages data collection</a>.</li>
+  <li><strong>Google</strong>: the website loads Google's sign-in and file picker
+  scripts when you open it, even if you do not sign in, so your browser contacts
+  Google. <a href="https://policies.google.com/privacy">Google's privacy
+  policy</a> applies to what Google receives.</li>
+</ul>
+
+<h2>The Windows app</h2>
+<ul>
+  <li>Charts on your device are ordinary files, by default in
+  <code>Documents\chordc</code>.</li>
+  <li>It does not load Google's scripts, and chordc contacts Google only for
+  Drive. You sign in in your normal web browser.</li>
+  <li>It stays signed in by keeping a refresh token, with your email address and
+  account identifier, in <code>%LOCALAPPDATA%\chordc</code>, encrypted for your
+  Windows user. The token stays until you sign out or it is deleted.</li>
+  <li>The same folder holds the app's settings and drafts and the copies of Drive
+  chart files.</li>
+</ul>
+
+<h2>Signing out and deleting data</h2>
+<p>To sign out, open the library button (it shows "This browser", your folder
+name or "Google Drive"). If you are using Drive, first switch back to this browser
+or device, open the button again, then choose <strong>Sign out</strong>. chordc
+asks Google to revoke its token (this can fail, for example when you are offline)
+and removes the saved sign-in.</p>
+<p>Signing out does <strong>not</strong> delete copies of charts or drafts on your
+device, or any file in your Drive.</p>
+<ul>
+  <li><strong>Remove chordc's access</strong> at any time in your Google account:
+  <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.</li>
+  <li><strong>Website:</strong> clear the site data for
+  <code>mikavanoverveldt.github.io</code> in your browser. This also deletes charts
+  kept only in the browser, so export the ones you want first.</li>
+  <li><strong>Windows app:</strong> close it and delete the
+  <code>%LOCALAPPDATA%\chordc</code> folder. Delete your chart folder too if you
+  want those files gone.</li>
+  <li><strong>Drive:</strong> delete files in Google Drive and empty its trash.</li>
+</ul>
+
+<h2>Changes and contact</h2>
+<p>If how chordc handles data changes, this page will be updated. Questions:
+<a href="https://github.com/mikavanoverveldt/chordc/issues">github.com/mikavanoverveldt/chordc/issues</a>.
+Issues are public, so do not include private information.</p>
+</main>
+</body>
+</html>

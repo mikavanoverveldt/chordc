@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { LIBRARY_PROGRESS_EVENT } from "../../api/client";
 import type { SortField, SortState } from "../../lib/libraryOps";
 import { ChevronDownIcon, PencilIcon } from "../icons";
 
@@ -161,4 +162,20 @@ export function SortHeader({
       </button>
     </span>
   );
+}
+
+/** "Loading 12 of 40 charts…" while the browser build downloads them, else "". */
+export function useLibraryProgress() {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    const show = (event: Event) => setText((event as CustomEvent<string>).detail);
+    window.addEventListener(LIBRARY_PROGRESS_EVENT, show);
+    return () => window.removeEventListener(LIBRARY_PROGRESS_EVENT, show);
+  }, []);
+  return text;
+}
+
+export function LibraryLoading() {
+  const progress = useLibraryProgress();
+  return <div className="home-state" role="status">{progress || "Loading library…"}</div>;
 }

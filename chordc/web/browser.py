@@ -100,6 +100,24 @@ def handle(method: str, url: str, body: str) -> tuple[int, dict, bytes]:
     return status, {"Content-Type": content_type, **(extra or {})}, data
 
 
+def downloads() -> str:
+    """What the worker should fetch before /api/library, as JSON."""
+    service = _host and _host.app
+    if not service or service.storage != "drive":
+        return ""
+    try:
+        urls = service.downloads()
+        return json.dumps({"token": service.account.access_token(),
+                           "urls": urls}) if urls else ""
+    except Exception:
+        return ""  # the request itself meets the same problem and reports it
+
+
+def keep(data) -> None:
+    """Cache one downloaded chart, under the checksum of what arrived."""
+    _host.drive_service._remember(data.to_bytes())
+
+
 def idle() -> bool:
     """Run one pending background job; True if more remain."""
     service = _host and _host.drive_service

@@ -21,6 +21,8 @@
   Cache-Control: no-cache
 /theme-init.js
   Cache-Control: no-cache
+/site-note.js
+  Cache-Control: no-cache
 /py/manifest.json
   Cache-Control: no-cache
 /py/pyodide/*

@@ -8,6 +8,7 @@ import { isTouch } from "./lib/touch";
 import { browserHost } from "./lib/host";
 import { errorMessage } from "./app/toasts";
 import { HomeScreen } from "./components/HomeScreen";
+import { useLibraryProgress } from "./components/home/parts";
 import { ToastHost } from "./components/ToastHost";
 import { TopBar } from "./components/TopBar";
 import { SplitView } from "./components/SplitView";
@@ -52,6 +53,7 @@ type EditQuestion = { path: string; title: string; id: string; name: string };
 /** Blank for a moment so a fast start never flashes; explains itself if slow. */
 function LoadingScreen() {
   const [stage, setStage] = useState(0);
+  const progress = useLibraryProgress();
   useEffect(() => {
     const timers = [setTimeout(() => setStage(1), 300), setTimeout(() => setStage(2), 8000)];
     return () => timers.forEach(clearTimeout);
@@ -62,8 +64,8 @@ function LoadingScreen() {
       {stage > 0 && (
         <div className="loading-content">
           <p className="wordmark">chordc</p>
-          <p className="muted">Opening your library…</p>
-          {stage > 1 && (
+          <p className="muted">{progress || "Opening your library…"}</p>
+          {stage > 1 && !progress && (
             <div className="loading-slow">
               <p className="muted">
                 This is taking longer than usual.{" "}

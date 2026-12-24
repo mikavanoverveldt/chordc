@@ -3,11 +3,14 @@
  * charts: they live in memory and are copied to IndexedDB after every write.
  */
 import type { PyodideInterface } from "pyodide";
+import { download } from "./download";
 import type { FromWorker, Role, ToWorker } from "./transport";
 
 type Browser = {
   start(config: string): void;
   handle(method: string, url: string, body: string): PyResult;
+  downloads(): string;
+  keep(bytes: Uint8Array): void;
   idle(): boolean;
 };
 type PyResult = {
@@ -110,6 +113,18 @@ async function start(base: string, config: string) {
 }
 
 async function answer({ id, method, url, body }: Extract<ToWorker, { type: "request" }>) {
+  // Python here fetches one file at a time, so the missing charts come in first.
+  // What fails here is left for it, with its own errors and back-off.
+  if (role === "library" && url === "/api/library") {
+    const wanted = browser.downloads();
+    if (wanted) {
+      const { token, urls } = JSON.parse(wanted) as { token: string; urls: string[] };
+      await download(urls, token, browser.keep, (done, total) =>
+        scope.postMessage({ type: "loading", done, total }),
+      );
+    }
+  }
+
   const result = browser.handle(method, url, body);
   let [status, headers, bytes] = result.toJs({
     create_pyproxies: false,

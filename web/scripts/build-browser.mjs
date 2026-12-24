@@ -73,7 +73,9 @@ function zipChordc() {
 }
 
 await build({ root: web, configFile: path.join(web, "vite.browser.config.ts") });
-fs.copyFileSync(path.join(web, "public-browser", "_headers"), path.join(out, "_headers"));
+for (const name of ["_headers", "privacy.html", "site-note.js"]) {
+  fs.copyFileSync(path.join(web, "public-browser", name), path.join(out, name));
+}
 for (const name of ["LICENSE", "THIRD_PARTY_NOTICES.txt"]) {
   fs.copyFileSync(path.join(root, name), path.join(out, name));
 }

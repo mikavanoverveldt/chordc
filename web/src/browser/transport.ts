@@ -12,6 +12,8 @@ export type ToWorker =
 
 export type FromWorker =
   | { type: "progress"; text: string }
+  /** Charts downloaded so far, during a request. */
+  | { type: "loading"; done: number; total: number }
   | { type: "ready" }
   | { type: "error"; message: string }
   /** Background work and storing are done. */
@@ -55,6 +57,7 @@ export function createTransport(options: {
   base: string;
   configs: Record<Role, string>;
   onProgress?: (role: Role, text: string) => void;
+  onLoading?: (done: number, total: number) => void;
 }) {
   let nextId = 1;
   /** The library has written something it may still be storing. */
@@ -107,6 +110,8 @@ export function createTransport(options: {
       if (data.type === "progress") {
         watch();
         options.onProgress?.(role, data.text);
+      } else if (data.type === "loading") {
+        options.onLoading?.(data.done, data.total);
       } else if (data.type === "ready") {
         clearTimeout(timer);
         ready = true;

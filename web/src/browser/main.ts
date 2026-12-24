@@ -1,7 +1,7 @@
 /** Entry of the browser build: start Python in two workers, then the editor. */
 import "../styles/base.css";
 import "../styles/loading.css";
-import { setTransport } from "../api/client";
+import { LIBRARY_PROGRESS_EVENT, setTransport } from "../api/client";
 import { googleConfigured, installGoogle, storedSession } from "./google";
 import { createTransport, type Role, type WorkerLike } from "./transport";
 
@@ -78,6 +78,10 @@ async function boot() {
     configs: { compute: config("compute"), library: config("library") },
     onProgress: (role, text) => {
       if (role === "library") status.textContent = text;
+    },
+    onLoading: (done, total) => {
+      const text = `Loading ${done} of ${total} charts…`;
+      window.dispatchEvent(new CustomEvent(LIBRARY_PROGRESS_EVENT, { detail: text }));
     },
   });
   window.addEventListener("beforeunload", (event) => {

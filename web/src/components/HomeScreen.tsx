@@ -52,7 +52,15 @@ import {
   UploadIcon,
 } from "./icons";
 import type { SongSet } from "../viewer/types";
-import { EmptyState, KeySymbol, RowEdit, SortHeader, relativeTime, useLongPress } from "./home/parts";
+import {
+  EmptyState,
+  KeySymbol,
+  LibraryLoading,
+  RowEdit,
+  SortHeader,
+  relativeTime,
+  useLongPress,
+} from "./home/parts";
 
 const CHART_SUFFIXES = [".txt", ".text", ".chord", ".chart", ".crd", ".chords", ".sheet"];
 const MAX_DROP_BYTES = 2 * 1024 * 1024;
@@ -1139,7 +1147,7 @@ export function HomeScreen({
             </div>
 
             {loading && (
-              <div className="home-state" role="status">Loading library…</div>
+              <LibraryLoading />
             )}
             {!loading && error && (
               <div className="home-state home-error" role="alert">

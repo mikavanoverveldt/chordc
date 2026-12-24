@@ -56,6 +56,9 @@ class FakeDrive {
   /** Delay the next request this matches, once. */
   slow: { match: (method: string, path: string) => boolean; ms: number; started: boolean; done: boolean } | null = null;
   unexpected: string[] = [];
+  /** Most file downloads that were in flight together. */
+  downloading = 0;
+  together = 0;
   private clock = 0;
   private ids = 0;
 
@@ -142,9 +145,11 @@ class FakeDrive {
     const item = this.files.get(path.split("/").pop()!);
     if (!item?.visible) return reply(404, { error: { message: "File not found" } });
     if (method === "GET") {
-      return url.searchParams.get("alt") === "media"
-        ? reply(200, item.content)
-        : reply(200, this.meta(item));
+      if (url.searchParams.get("alt") !== "media") return reply(200, this.meta(item));
+      this.together = Math.max(this.together, ++this.downloading);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      this.downloading -= 1;
+      return reply(200, item.content);
     }
     if (method === "PATCH") {
       if (path.startsWith("/upload/")) item.content = Buffer.from(body);
@@ -255,6 +260,17 @@ test("the Drive library against a faked Google", async ({ context, page }) => {
     await expect(page.locator(".cm-content")).toContainText("Dm G C Am");
     // No Save here: the autosave that failed must be retried by itself.
     await expect.poll(() => drive.text("picked-song.txt"), { timeout: 30_000 }).toBe(edited);
+  });
+
+  await test.step("new charts are downloaded side by side", async () => {
+    for (let i = 0; i < 12; i++) {
+      drive.add({ id: `more${i}`, name: `more-${i}.txt`, content: Buffer.from(chart(`More ${i}`, "C ".repeat(i + 1))) });
+    }
+    drive.together = 0;
+    await page.goto("/#/home");
+    await page.reload();
+    await expect(page.getByTestId("home-chart-more-11.txt")).toBeVisible({ timeout: 120_000 });
+    expect(drive.together).toBeGreaterThan(1);
   });
 
   expect(drive.unexpected).toEqual([]);
