@@ -35,6 +35,7 @@ import { ExportMenu } from "./ExportMenu";
 import { FolderButton } from "./FolderButton";
 import { LibraryDeleteDialog } from "./LibraryDeleteDialog";
 import { LibraryRenameDialog } from "./LibraryRenameDialog";
+import { MissingKeysDialog } from "./MissingKeysDialog";
 import {
   AlertIcon,
   BookIcon,
@@ -45,6 +46,7 @@ import {
   FolderPlusIcon,
   LibraryIcon,
   LyricsIcon,
+  PencilIcon,
   PlusIcon,
   RefreshIcon,
   SearchIcon,
@@ -112,6 +114,7 @@ export function HomeScreen({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; label: string } | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
   const [dragPaths, setDragPaths] = useState<string[]>([]);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [dropMessage, setDropMessage] = useState("");
@@ -212,6 +215,8 @@ export function HomeScreen({
     () => Array.from(new Set(charts.map((chart) => chart.key).filter(Boolean))).sort(),
     [charts],
   );
+
+  const keyless = charts.filter((chart) => !chart.key && !chart.error);
 
   const rows = useMemo(
     () => visibleCharts(charts, library?.recent ?? [], section, keyFilter, query, sort, books),
@@ -1098,6 +1103,18 @@ export function HomeScreen({
               ))}
             </select>
           </label>
+          {keyless.length > 0 && (
+            <button
+              type="button"
+              className="button home-missing-keys"
+              aria-label={`Fill in missing keys (${keyless.length})`}
+              title="Fill in missing keys"
+              onClick={() => setKeysOpen(true)}
+            >
+              <PencilIcon />
+              <span className="button-label">Add keys ({keyless.length})</span>
+            </button>
+          )}
           <span className="home-topbar-spacer" />
           <button
             type="button"
@@ -1502,6 +1519,14 @@ export function HomeScreen({
               setSelectedPaths([path]);
               void refreshLibrary();
             }}
+          />
+        )}
+
+        {keysOpen && (
+          <MissingKeysDialog
+            charts={keyless}
+            onClose={() => setKeysOpen(false)}
+            onWritten={() => void refreshLibrary()}
           />
         )}
 

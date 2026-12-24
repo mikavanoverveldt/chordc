@@ -28,6 +28,22 @@
 .form-field { display: flex; flex-direction: column; gap: var(--sp-1); margin-bottom: var(--sp-3); }
 .form-field > span { color: var(--text-muted); font-size: var(--fs-sm); }
 .form-field input, .form-field select { width: 100%; }
+.modal:has(.missing-keys) { width: min(520px, 100%); }
+.missing-keys { margin: 0; padding: 0; list-style: none; }
+.missing-keys li { display: grid; grid-template-columns: minmax(0, 1fr) 4.5em 8.5em; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 0; }
+.missing-keys label { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; min-height: var(--control); }
+.missing-keys label span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.missing-keys small { margin-left: var(--sp-2); color: var(--text-muted); }
+.missing-keys input[type="text"] { width: 100%; }
+.missing-keys input[aria-invalid="true"] { border-color: var(--danger); }
+.missing-keys-hint { display: flex; align-items: center; gap: var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
+.missing-keys-hint.is-unsure { color: var(--text); }
+.missing-keys-hint button { padding: var(--sp-1); border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+/* A phone gives the title the room; the hint goes under it. */
+@media (max-width: 480px) {
+  .missing-keys li { grid-template-columns: minmax(0, 1fr) 4.5em; row-gap: 0; }
+  .missing-keys-hint { grid-column: 1 / -1; padding-left: calc(var(--sp-5) + var(--sp-1)); }
+}
 .form-error { margin: var(--sp-3) 0 0; color: var(--danger); }
 .home-delete-list { margin: var(--sp-3) 0; }
 .home-delete-list li { display: block; padding: var(--sp-1) 0; color: var(--text-muted); }
