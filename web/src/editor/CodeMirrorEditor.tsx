@@ -55,6 +55,7 @@ import {
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { isTouch } from "../lib/touch";
 import { frontMatterLineCount } from "../lib/frontmatter";
+import { selectedLines, transposeKeys, transposeSelection } from "./transposeSelection";
 
 const setTokens = StateEffect.define<TokenLine[]>();
 const setDiagnostics = StateEffect.define<Diagnostic[]>();
@@ -361,11 +362,15 @@ export function CodeMirrorEditor() {
     onChange: editor.setSource,
     onCursorLine: editor.setActiveLine,
     vocabulary: editor.vocabulary,
+    toast: editor.toast,
+    compileOptions: editor.compileOptions,
   });
   callbacksRef.current = {
     onChange: editor.setSource,
     onCursorLine: editor.setActiveLine,
     vocabulary: editor.vocabulary,
+    toast: editor.toast,
+    compileOptions: editor.compileOptions,
   };
 
   useEffect(() => {
@@ -406,6 +411,11 @@ export function CodeMirrorEditor() {
     const blank = !restored && doc.endsWith("\n: Verse\n");
 
     const touch = isTouch();
+    const transpose = (semitones: number) => {
+      const view = viewRef.current;
+      const { toast, compileOptions } = callbacksRef.current;
+      if (view) void transposeSelection(view, semitones, toast, compileOptions);
+    };
     const state = EditorState.create({
       doc,
       selection: restored?.selection ?? (blank ? { anchor: doc.length } : undefined),
@@ -445,6 +455,7 @@ export function CodeMirrorEditor() {
         EditorView.lineWrapping,
         keymap.of([
           indentWithTab,
+          ...transposeKeys(transpose),
           ...defaultKeymap,
           ...historyKeymap,
           ...searchKeymap,
@@ -519,7 +530,11 @@ export function CodeMirrorEditor() {
       placeCursorAt(clientX, clientY) {
         const position = view.posAtCoords({ x: clientX, y: clientY });
         if (position === null) return;
-        view.dispatch({ selection: { anchor: position } });
+        // A right click inside the selection keeps it, for the menu to act on.
+        const inside = view.state.selection.ranges.some(
+          (range) => !range.empty && position >= range.from && position <= range.to,
+        );
+        if (!inside) view.dispatch({ selection: { anchor: position } });
         view.focus();
       },
       foldAll() {
@@ -550,6 +565,10 @@ export function CodeMirrorEditor() {
       },
       openSearch() {
         openSearchPanel(view);
+      },
+      transpose,
+      hasSelectedLines() {
+        return selectedLines(view.state) !== null;
       },
       getValue() {
         return view.state.doc.toString();

@@ -12,6 +12,10 @@ export interface EditorHandle {
   undo(): void;
   redo(): void;
   openSearch(): void;
+  /** The selected lines, else the whole chart, by semitones. */
+  transpose(semitones: number): void;
+  /** False when `transpose` would move the whole chart. */
+  hasSelectedLines(): boolean;
   getValue(): string;
   getCursorLine(): number;
 }

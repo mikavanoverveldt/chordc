@@ -177,6 +177,21 @@ def _post(host, path: str, read_json: ReadJson) -> Response:
     if path == "/api/tokens":
         data = read_json()
         return json_response(tokens(data.get("source", "")))
+    if path == "/api/transpose":
+        data = read_json()
+        semitones, lines = data.get("semitones"), data.get("lines")
+        if type(semitones) is not int or not -11 <= semitones <= 11:
+            raise RequestError("semitones must be an integer from -11 to 11")
+        if lines is not None and not isinstance(lines, list):
+            raise RequestError("lines must be a list of line numbers")
+        from ..api import _split_options
+        from ..transpose_selection import transpose_lines
+        # Sheet options can switch note reading to German (B is B-flat).
+        settings = _split_options(host.app._options(data.get("options")),
+                                  host.app.base_settings)[0]
+        return json_response({"ok": True, "source": transpose_lines(
+            host.app._check_source(data.get("source")), semitones, lines,
+            settings.german_read())})
     if path == "/api/effective-options":
         data = read_json()
         return json_response(effective_options(

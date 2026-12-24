@@ -56,6 +56,12 @@ export function KeyRow({ onInsertMenu }: { onInsertMenu: () => void }) {
         <button type="button" onClick={onInsertMenu}>
           Insert
         </button>
+        <button type="button" onClick={() => view()?.transpose(-1)}>
+          Transpose −1
+        </button>
+        <button type="button" onClick={() => view()?.transpose(1)}>
+          Transpose +1
+        </button>
         <button type="button" aria-label="Find and replace" onClick={() => view()?.openSearch()}>
           <SearchIcon />
         </button>
