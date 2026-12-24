@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadPyodide } from "pyodide";
 import { build } from "vite";
 
 const web = fileURLToPath(new URL("..", import.meta.url));
@@ -29,6 +30,26 @@ const WHEELS = [
   },
 ];
 
+// The page starts Python afresh on every visit, so ship bytecode: compiling the
+// sources there took more than half of the start. Only the same Python can make it.
+const python = await loadPyodide();
+const COMPILE = `
+import importlib._bootstrap_external as bootstrap, zipfile
+with zipfile.ZipFile("/in.zip") as source, zipfile.ZipFile("/out.zip", "w") as target:
+    for info in source.infolist():
+        data = source.read(info)
+        if info.filename.endswith(".py"):
+            code = compile(data, info.filename, "exec", dont_inherit=True)
+            data = bootstrap._code_to_hash_pyc(code, bytes(8), False)
+            info.filename += "c"
+        target.writestr(info, data, zipfile.ZIP_DEFLATED, 9)
+`;
+function compiled(archive) {
+  python.FS.writeFile("/in.zip", archive);
+  python.runPython(COMPILE);
+  return python.FS.readFile("/out.zip");
+}
+
 async function wheel({ url, sha256: expected }) {
   const name = url.split("/").pop();
   const file = path.join(cache, name);
@@ -43,7 +64,7 @@ async function wheel({ url, sha256: expected }) {
     fs.rmSync(file);
     throw new Error(`${name}: sha256 mismatch (removed from the cache)`);
   }
-  fs.writeFileSync(path.join(py, name), data);
+  fs.writeFileSync(path.join(py, name), compiled(data));
   return name;
 }
 
@@ -67,8 +88,10 @@ function zipChordc() {
     (exe) => spawnSync(exe, ["-c", ZIP, root, target], { stdio: "inherit" }).status === 0,
   );
   if (!ran) throw new Error("zipping chordc needs Python on PATH");
-  const name = `chordc-${sha256(fs.readFileSync(target)).slice(0, 16)}.zip`;
-  fs.renameSync(target, path.join(py, name));
+  const data = compiled(fs.readFileSync(target));
+  fs.rmSync(target);
+  const name = `chordc-${sha256(data).slice(0, 16)}.zip`;
+  fs.writeFileSync(path.join(py, name), data);
   return name;
 }
 
@@ -81,9 +104,11 @@ for (const name of ["LICENSE", "THIRD_PARTY_NOTICES.txt"]) {
 }
 fs.mkdirSync(path.join(py, "pyodide"), { recursive: true });
 fs.mkdirSync(cache, { recursive: true });
-for (const name of ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
+for (const name of ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "pyodide-lock.json"]) {
   fs.copyFileSync(path.join(pyodide, name), path.join(py, "pyodide", name));
 }
+const stdlib = fs.readFileSync(path.join(pyodide, "python_stdlib.zip"));
+fs.writeFileSync(path.join(py, "pyodide", "python_stdlib.zip"), compiled(stdlib));
 const packages = [];
 for (const source of WHEELS) packages.push(await wheel(source));
 const manifest = { pyodide: "pyodide/", packages, chordc: zipChordc() };
