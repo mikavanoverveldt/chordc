@@ -236,6 +236,11 @@ with title, artist, key, capo, pages and edit time. Search and filter it, drag
 charts between folders, then open, edit, rename, duplicate, move, export or
 delete them.
 
+Search also looks inside the songs: lyric lines, section titles and annotations,
+from the start of a word and three characters or more. Accents and punctuation
+do not matter. A song found that way shows the matching line under its title,
+below the songs found by name.
+
 **New chart** (the button, `Ctrl+N` or the sidebar) writes the file straight
 away, named after the title, into the folder the library or sidebar is showing
 you; an existing name gets a number. The sample stays unsaved until you save it

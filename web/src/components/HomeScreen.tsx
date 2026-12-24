@@ -35,6 +35,7 @@ import { ExportMenu } from "./ExportMenu";
 import { FolderButton } from "./FolderButton";
 import { LibraryDeleteDialog } from "./LibraryDeleteDialog";
 import { LibraryRenameDialog } from "./LibraryRenameDialog";
+import { LyricMatch } from "./home/LyricMatch";
 import {
   AlertIcon,
   BookIcon,
@@ -1077,7 +1078,7 @@ export function HomeScreen({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={touch ? "Search" : "Search by title, artist or key"}
+              placeholder={touch ? "Search" : "Search by title, artist, key or lyrics"}
               onKeyDown={(event) => {
                 // Put the on-screen keyboard away so the results show.
                 if (touch && event.key === "Enter") event.currentTarget.blur();
@@ -1195,7 +1196,7 @@ export function HomeScreen({
                 >
                   <span>
                     Nothing{section.kind === "all" ? "" : " in this view"} has
-                    {query.trim() && ` “${query.trim()}” in its title, artist, key or file name`}
+                    {query.trim() && ` “${query.trim()}” in its title, artist, key, file name or lyrics`}
                     {query.trim() && keyFilter !== "any" && " and"}
                     {keyFilter !== "any" && ` the key ${keyFilter}`}.
                   </span>
@@ -1322,6 +1323,7 @@ export function HomeScreen({
                           </span>
                         </span>
                       )}
+                      <LyricMatch chart={chart} query={query} />
                     </span>
                     <span role="cell" className="home-artist home-col-artist" title={chart.artist}>
                       {chart.artist}
