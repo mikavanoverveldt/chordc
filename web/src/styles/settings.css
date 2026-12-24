@@ -35,6 +35,16 @@
 .settings-row-below { grid-column: 1 / -1; padding-top: var(--sp-2); margin-inline: calc(-1 * var(--sp-1)); }
 .settings-row:has(> .settings-row-below) .settings-row-reset { grid-area: 1 / 3; justify-self: end; }
 
+.capo-field input { flex: 1; width: 0; min-width: 0; }
+.capo-field .button { flex: none; white-space: nowrap; }
+.capo-note { margin: 0 var(--sp-1) var(--sp-1); color: var(--text-muted); font-size: var(--fs-sm); }
+.capo-list { margin: 0; padding: 0; list-style: none; }
+.capo-list button { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--sp-2); width: 100%; min-height: var(--control); align-items: center; padding: var(--sp-1); border: 0; border-radius: var(--radius); background: transparent; color: var(--text); text-align: left; }
+.capo-list button:hover { background: var(--hover); }
+.capo-list button[aria-current] { background: var(--selected); }
+.capo-list u { color: var(--text-muted); text-underline-offset: 3px; }
+@media (pointer: coarse) { .capo-list button { min-height: 44px; } }
+
 .segmented { display: flex; height: var(--control); padding: 2px; border: 1px solid var(--border); border-radius: var(--radius); }
 .segmented label { position: relative; display: flex; flex: 1; cursor: pointer; }
 .segmented input { position: absolute; margin: 0; opacity: 0; pointer-events: none; }

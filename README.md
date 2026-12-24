@@ -401,6 +401,10 @@ A front-matter `capo: N` adds `Capo N` to the footer and PDF keywords. Pass
 transposed down by N so the printed symbols are the shapes to finger with the
 capo in place (the declared key stays the sounding key).
 
+`chordc capo song.txt` ranks capo frets 0-7 by how many open chord shapes they
+give (chords as written = sounding pitch). **Find capo**, beside Capo in Sheet
+options, does the same and applies the capo and capo shapes you pick.
+
 `check_layout(result)` asserts the layout invariants (no text overlap, items
 inside the margins, chords inside their bar, volta/repeat marks on bar lines).
 Parse warnings are `(line, column, message)` records; they are printed to

@@ -38,6 +38,7 @@ const COMPUTE = new Set([
   "/api/compile",
   "/api/tokens",
   "/api/effective-options",
+  "/api/capo",
   "/api/export",
   "/api/vocabulary",
 ]);

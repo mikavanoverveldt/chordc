@@ -183,6 +183,10 @@ def _post(host, path: str, read_json: ReadJson) -> Response:
             data.get("source", ""),
             host.app._options(data.get("options")),
             host.app.base_settings))
+    if path == "/api/capo":
+        data = read_json()
+        return json_response(host.app.capo_payload(
+            data.get("source", ""), data.get("options") or {}))
     if path == "/api/file":
         data = read_json()
         source = data.get("source")

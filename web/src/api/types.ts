@@ -13,6 +13,11 @@ export interface TokenLine {
   tokens: Token[];
 }
 
+/** Capo frets, easiest first; level 0 is an open shape. */
+export type CapoResponse = {
+  frets: { capo: number; shapes: { name: string; level: number }[] }[];
+};
+
 export interface TokensResponse {
   lines: TokenLine[];
 }

@@ -443,6 +443,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         return _watch(argv[1:])
     if argv and argv[0] == "transpose":
         return _transpose(argv[1:])
+    if argv and argv[0] == "capo":
+        from .capo import main as capo_main
+        return capo_main(argv[1:])
     if argv and argv[0] == "serve":
         return _serve(argv[1:])
     if argv and argv[0] == "app":

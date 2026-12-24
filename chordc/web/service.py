@@ -868,6 +868,16 @@ class EditorService:
             values.setdefault("config", self.config_path)
         return values
 
+    def capo_payload(self, source: Any, options: Any = None) -> dict:
+        from ..capo import rank
+        source = self._check_source(source)
+        try:
+            settings, render = api._split_options(self._options(options),
+                                                  self.base_settings)
+            return {"ok": True, "frets": rank(source, settings, render)}
+        except ValueError as exc:
+            raise ServiceError(str(exc)) from None
+
     def compile_payload(self, source: Any, options: Any = None) -> dict:
         started = time.perf_counter()
         source = self._check_source(source)

@@ -1,4 +1,5 @@
 import type {
+  CapoResponse,
   CompilationBody,
   CompileResult,
   DriveStatus,
@@ -185,6 +186,11 @@ export class ApiClient {
     this.request<EffectiveOptionsResponse>("/api/effective-options", {
       method: "POST",
       body: { source, options },
+    });
+  capo = (source: string, options: Record<string, unknown>) =>
+    this.request<CapoResponse>("/api/capo", {
+      method: "POST",
+      body: compileRequestBody(source, options),
     });
   /** Without `baseRevision` the file on disk is overwritten unconditionally. */
   writeFile = (

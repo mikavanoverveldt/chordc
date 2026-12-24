@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
 import { useEditor } from "../app/store";
 import { isTouch } from "../lib/touch";
+import { CapoFinder } from "./CapoFinder";
 import { applyFrontMatter, FRONT_MATTER_FIELDS, parseFrontMatter, type FrontMatterField } from "../lib/frontmatter";
 import { doneOnEnter, NumberField, Segmented, SettingsWindow, Switch, type SettingsRow, type SettingsSection } from "./SettingsWindow";
 
@@ -64,6 +65,7 @@ function MetadataInput({ field, value, onCommit }: {
 
 export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => void }) {
   const editor = useEditor();
+  const [findingCapo, setFindingCapo] = useState(false);
   const tab = editor.activeTab;
   if (!tab) return null;
   const metadata = parseFrontMatter(tab.source);
@@ -106,10 +108,19 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
     };
   };
 
+  const capo = meta("capo", "Song");
+  const capoRow: SettingsRow = {
+    ...capo,
+    control: <span className="settings-inline capo-field">{capo.control}
+      <button type="button" className="button" aria-expanded={findingCapo}
+        onClick={() => setFindingCapo(!findingCapo)}>Find capo</button></span>,
+    below: findingCapo && <CapoFinder source={tab.source} />,
+  };
+
   const sections: SettingsSection[] = [
     { id: "essentials", label: "Essentials", rows: [
       meta("title", "Song"), meta("artist", "Song"), meta("key", "Song"),
-      meta("capo", "Song"), meta("tempo", "Song"), meta("time", "Song"),
+      capoRow, meta("tempo", "Song"), meta("time", "Song"),
       number("transpose", "Transpose (semitones)", 0, -48, 48, "Fit"),
       number("bars_per_row", "Bars per row", 4, 1, 16, "Fit"),
       segmented("font_size", "Chord font size", [["XS", "XS"], ["S", "S"], ["M", "M"]], "M", "Fit"),
