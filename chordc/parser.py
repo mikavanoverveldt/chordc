@@ -1757,10 +1757,15 @@ class _RowBuilder:
             fix = None
             if hint:
                 msg += f"; did you mean {hint!r}?"
-                fix = {"range": {"line": self.lineno, "col": t.pos + 1,
-                                 "end_line": self.lineno,
-                                 "end_col": token_end + 1},
-                       "replacement": hint}
+                # only the misspelt word: ``<``, ``(``, ``}``, ``^`` around it stay
+                core = re.sub(r"^[^A-Za-z]+|[^A-Za-z0-9#.]+$", "", word)
+                # no fix that changes nothing or that only fits with the marks
+                if core != hint and did_you_mean(core) == hint:
+                    col = t.pos + t.value.find(core) + 1
+                    fix = {"range": {"line": self.lineno, "col": col,
+                                     "end_line": self.lineno,
+                                     "end_col": col + len(core)},
+                           "replacement": hint}
             self.p.warn(msg, self.lineno, t.pos + 1, end_col=token_end + 1,
                         code="unknown_token", fix=fix)
         for ev in events:

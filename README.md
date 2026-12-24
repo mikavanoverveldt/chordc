@@ -279,7 +279,8 @@ other version or overwrite it.
 The preview is a continuous scroll of every PDF page: pages are sized before
 they draw, only nearby pages are rendered, and zoom/fit keeps your position.
 A failed compile keeps the last good pages marked **stale**; warnings jump to
-their line. Drag the splitter or use the keyboard to resize panes; narrow
+their line. A "did you mean" warning has a **Fix** button (tooltip and problem
+message); `Ctrl+.` applies the fixes on the current line. Drag the splitter or use the keyboard to resize panes; narrow
 windows switch to remembered Source/Preview tabs. The editor supports
 section/front-matter folding and `Ctrl+Shift+[` / `]` to fold or unfold
 everything.

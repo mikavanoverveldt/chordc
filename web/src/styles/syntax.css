@@ -95,6 +95,7 @@
 .cm-diag-tooltip { max-width: 340px; padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); line-height: 1.5; }
 .cm-diag-tooltip p { margin: 0; }
 .cm-diag-tooltip strong { margin-right: var(--sp-2); }
+.cm-diag-tooltip .cm-diag-fix { margin-left: var(--sp-2); }
 .cm-host .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul {
   min-width: 220px;
   max-height: 16em;
@@ -212,17 +213,23 @@
   }
   .key-row button:active { background: var(--pressed); }
   .key-row [aria-label="Undo"], .key-row [aria-label="Redo"] { font-size: var(--fs-xl); }
-  .caret-diag {
+  .caret-diag > span {
     display: -webkit-box;
-    flex: none;
     overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .caret-diag {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    flex: none;
     padding: var(--sp-1) var(--sp-3);
     border-top: 1px solid var(--border);
     background: var(--surface);
     color: var(--warning);
     font-size: var(--fs-sm);
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
   }
 }
 @media (pointer: coarse) and (max-width: 600px) {

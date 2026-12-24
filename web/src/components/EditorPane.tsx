@@ -109,7 +109,18 @@ export function EditorPane() {
           </div>
           {problems.length > 0 && (
             <div className="caret-diag" role="status">
-              {problems.map((item) => item.message).join(" · ")}
+              <span>{problems.map((item) => item.message).join(" · ")}</span>
+              {problems.some((item) => item.fix) && (
+                <button
+                  type="button"
+                  className="button small"
+                  // Keeps the keyboard up.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => editor.editorRef.current?.fixLine(editor.activeLine)}
+                >
+                  Fix
+                </button>
+              )}
             </div>
           )}
           {touch && typing && <KeyRow onInsertMenu={() => setInsertOpen(true)} />}

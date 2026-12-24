@@ -42,6 +42,8 @@ export interface EditorContextValue extends DriveState {
   effective: EffectiveOptionsResponse | null;
   tokens: TokenLine[];
   compile: CompileResult | null;
+  /** The source `compile` was made from. */
+  compiledSource: string | undefined;
   compileStatus: CompileStatus;
   compileError: string | null;
   staleSince: number | null;

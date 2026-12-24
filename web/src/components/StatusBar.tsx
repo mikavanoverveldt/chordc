@@ -31,9 +31,11 @@ export function StatusBar() {
     const lines = (tab?.source ?? "").split("\n");
     const [range] = diagnosticRanges([problem], lines);
     const shown = problem.line - metadataLines;
+    const action = problem.fix && { label: "Fix", run: () => editor.editorRef.current?.fixLine(problem.line) };
     editor.toast(
       shown > 0 ? `Line ${shown}: ${problem.message}` : problem.message,
       problem.severity === "error" ? "error" : "warn",
+      ...(action ? [action] : []),
     );
     if (!range) return;
     const go = () => editor.jumpToLine(problem.line, problem.column, range.to - range.from);

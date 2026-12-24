@@ -54,10 +54,12 @@ import {
 } from "./decorations";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { isTouch } from "../lib/touch";
+import { applyFixes, quickFix, type QuickFix } from "./quickFix";
 import { frontMatterLineCount } from "../lib/frontmatter";
 
 const setTokens = StateEffect.define<TokenLine[]>();
-const setDiagnostics = StateEffect.define<Diagnostic[]>();
+/** `source` is the text that was compiled: fixes are offered only while it is still on screen. */
+const setDiagnostics = StateEffect.define<{ diagnostics: Diagnostic[]; source?: string }>();
 
 const tokenField = StateField.define<DecorationSet>({
   create: () => Decoration.none,
@@ -86,10 +88,14 @@ const diagnosticField = StateField.define<DecorationSet>({
       if (!effect.is(setDiagnostics)) continue;
       const doc = transaction.state.doc;
       const texts = doc.toString().split("\n");
-      const ranges = diagnosticRanges(effect.value, texts);
+      const current = effect.value.source === doc.toString();
       const marks = [];
       const seen = new Set<number>();
-      for (const range of ranges) {
+      // One at a time, so each range keeps its own diagnostic.
+      for (const diagnostic of effect.value.diagnostics) {
+        const [range] = diagnosticRanges([diagnostic], texts);
+        if (!range) continue;
+        const fix = current ? quickFix(diagnostic, doc) : null;
         const line = doc.lineAt(range.from);
         if (!seen.has(line.number)) {
           seen.add(line.number);
@@ -101,7 +107,8 @@ const diagnosticField = StateField.define<DecorationSet>({
           Decoration.mark({
             class: `cm-diag cm-diag-${range.severity}`,
             attributes: { "aria-label": range.message },
-          }).range(range.from, range.to),
+            fix,
+          }).range(fix?.from ?? range.from, fix?.to ?? range.to),
         );
       }
       next = Decoration.set(marks, true);
@@ -125,10 +132,10 @@ const diagnosticField = StateField.define<DecorationSet>({
 /** Every message on the hovered line, in our own tooltip. */
 const diagnosticTooltip = hoverTooltip((view, pos) => {
   const line = view.state.doc.lineAt(pos);
-  const found: { message: string; error: boolean }[] = [];
-  view.state.field(diagnosticField).between(line.from, line.to, (_from, _to, value) => {
+  const found: { message: string; error: boolean; from: number; fix?: QuickFix | null }[] = [];
+  view.state.field(diagnosticField).between(line.from, line.to, (from, _to, value) => {
     const message = value.spec.attributes?.["aria-label"];
-    if (message) found.push({ message, error: value.spec.class.endsWith("error") });
+    if (message) found.push({ message, error: value.spec.class.endsWith("error"), from, fix: value.spec.fix });
   });
   if (!found.length) return null;
   return {
@@ -143,6 +150,18 @@ const diagnosticTooltip = hoverTooltip((view, pos) => {
         tag.className = item.error ? "text-error" : "text-warning";
         tag.textContent = item.error ? "Error" : "Warning";
         row.append(item.message);
+        if (!item.fix) continue;
+        const button = row.appendChild(document.createElement("button"));
+        button.type = "button";
+        button.className = "button small cm-diag-fix";
+        button.textContent = "Fix";
+        button.title = `Replace with ${item.fix.replacement} (Ctrl+.)`;
+        button.setAttribute("aria-label", `Fix: replace ${item.fix.was} with ${item.fix.replacement}`);
+        button.onclick = () => {
+          applyFixes(view, view.state.field(diagnosticField), item.from, item.from);
+          button.remove();
+          view.focus();
+        };
       }
       return { dom };
     },
@@ -451,6 +470,10 @@ export function CodeMirrorEditor() {
           { key: "Mod-Shift-[", run: foldAllSections },
           { key: "Mod-Shift-]", run: unfoldEverything },
           ...foldKeymap,
+          {
+            key: "Mod-.",
+            run: (view) => applyFixes(view, view.state.field(diagnosticField), view.state.selection.main.head),
+          },
         ]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -521,6 +544,10 @@ export function CodeMirrorEditor() {
         if (position === null) return;
         view.dispatch({ selection: { anchor: position } });
         view.focus();
+      },
+      fixLine(line) {
+        const number = Math.max(1, Math.min(view.state.doc.lines, line));
+        applyFixes(view, view.state.field(diagnosticField), view.state.doc.line(number).from);
       },
       foldAll() {
         foldAllSections(view);
@@ -634,8 +661,13 @@ export function CodeMirrorEditor() {
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
-    view.dispatch({ effects: setDiagnostics.of(editor.compile?.diagnostics ?? []) });
-  }, [editor.compile?.diagnostics]);
+    view.dispatch({
+      effects: setDiagnostics.of({
+        diagnostics: editor.compile?.diagnostics ?? [],
+        source: editor.compiledSource,
+      }),
+    });
+  }, [editor.compile?.diagnostics, editor.compiledSource]);
 
 
   return (

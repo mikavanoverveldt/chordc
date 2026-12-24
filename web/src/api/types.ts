@@ -18,10 +18,9 @@ export interface TokensResponse {
 }
 
 export interface DiagnosticFix {
-  title: string;
+  /** 1-based line and character columns; `end_col` is exclusive. */
+  range: { line: number; col: number; end_line: number; end_col: number };
   replacement: string;
-  start: number;
-  end: number;
 }
 
 export interface Diagnostic {
