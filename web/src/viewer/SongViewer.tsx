@@ -38,6 +38,8 @@ export type SongViewerProps = {
   path: string;
   set: SongSet;
   shift: number;
+  /** Every song's shift, so the neighbours are readied in their own key. */
+  shifts?: Record<string, number>;
   onShift: (next: number) => void;
   onSelect: (path: string) => void;
   onBack: () => void;
@@ -84,7 +86,12 @@ function keepFocusOffButtons(event: MouseEvent) {
 export function SongViewer(props: SongViewerProps) {
   const { path, set, shift, onShift, onSelect, onBack, onEdit } = props;
   const { toast } = useEditor();
-  const song = useSong(path, shift);
+  const index = set.charts.findIndex((chart) => chart.path === path);
+  const chart = set.charts[index];
+  const previous = set.charts[index - 1];
+  const next = set.charts[index + 1];
+  const around = [next, previous].flatMap((other) => (other ? [other.path] : []));
+  const song = useSong(path, shift, around, props.shifts);
   const narrow = useMedia(NARROW);
   const short = useMedia(SHORT);
   const touch = useTouch();
@@ -120,11 +127,6 @@ export function SongViewer(props: SongViewerProps) {
   const { doc, from, error: drawError } = usePdf(held.current?.pdf ?? null);
   const error = song.error ?? drawError;
   const natural = held.current ?? { width: 612, height: 792 };
-
-  const index = set.charts.findIndex((chart) => chart.path === path);
-  const chart = set.charts[index];
-  const previous = set.charts[index - 1];
-  const next = set.charts[index + 1];
 
   const fit = listHidden
     ? Math.min(WIDE_MAX, desk.width)

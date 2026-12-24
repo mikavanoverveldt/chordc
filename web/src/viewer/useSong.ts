@@ -1,13 +1,26 @@
 /** One song as the viewer shows it: its text, the editor's options plus a key shift, the PDF. */
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import type { CompileResult, OptionValues } from "../api/types";
 import { mergeCompileOptions } from "../app/compile";
 import { useEditor } from "../app/store";
 import { errorMessage } from "../app/toasts";
+import { usePrefetch, useSheetCache } from "./prefetch";
 
 /** Keeps a shift within -11..11; a full octave is back where it started. */
 export const wrapShift = (semitones: number) => semitones % 12 || 0;
+
+/** The editor's options for a chart, plus the viewer's key shift. */
+function viewOptions(
+  source: string,
+  defaults: OptionValues,
+  overrides: OptionValues | undefined,
+  shift: number,
+) {
+  const options = mergeCompileOptions(source, defaults, overrides);
+  if (shift) options.transpose = Number(options.transpose || 0) + shift;
+  return options;
+}
 
 type File = { path: string; source?: string; error?: string };
 type Page = {
@@ -20,8 +33,15 @@ type Page = {
   options?: string;
 };
 
-export function useSong(path: string | null, shift: number) {
+/** `around` are the songs to have ready, each with its own shift from `shifts`. */
+export function useSong(
+  path: string | null,
+  shift: number,
+  around: string[] = [],
+  shifts: Record<string, number> = {},
+) {
   const { tabs, preferences } = useEditor();
+  const load = useSheetCache();
   // An open tab wins, so unsaved edits show. The disk poll keeps clean tabs fresh.
   const tabSource = tabs.find((tab) => tab.path === path)?.source;
   const hasTab = tabSource !== undefined;
@@ -62,11 +82,10 @@ export function useSong(path: string | null, shift: number) {
   const source = tabSource ?? read?.source;
   const overrides = path === null ? undefined : preferences.chartOverrides[path];
 
-  const compileOptions = useMemo(() => {
-    const options = mergeCompileOptions(source ?? "", preferences.chartDefaults, overrides);
-    if (shift) options.transpose = Number(options.transpose || 0) + shift;
-    return options;
-  }, [source, preferences.chartDefaults, overrides, shift]);
+  const compileOptions = useMemo(
+    () => viewOptions(source ?? "", preferences.chartDefaults, overrides, shift),
+    [source, preferences.chartDefaults, overrides, shift],
+  );
   const optionsKey = JSON.stringify(compileOptions);
 
   useEffect(() => {
@@ -78,7 +97,7 @@ export function useSong(path: string | null, shift: number) {
       setPage((old) =>
         old?.path === path ? { ...old, error } : { path, compile: null, pdf: null, error },
       );
-    api.compile(source, JSON.parse(optionsKey) as OptionValues, controller.signal).then(
+    load(source, optionsKey, controller.signal).then(
       (compile) => {
         if (!alive) return;
         if (!compile.ok || !compile.pdf_base64) {
@@ -94,7 +113,7 @@ export function useSong(path: string | null, shift: number) {
       alive = false;
       controller.abort();
     };
-  }, [path, source, optionsKey]);
+  }, [path, source, optionsKey, load]);
 
   const shown = page && page.path === path ? page : null;
   const error = (hasTab ? null : read?.error) ?? shown?.error ?? null;
@@ -103,6 +122,18 @@ export function useSong(path: string | null, shift: number) {
   // The page on screen may still be the one for the previous text or options.
   const current =
     status === "ready" && shown?.source === source && shown?.options === optionsKey;
+
+  const prefetch = useCallback(
+    async (other: string) => {
+      const text =
+        tabs.find((tab) => tab.path === other)?.source ?? (await api.readFile(other)).source;
+      const { chartDefaults, chartOverrides } = preferences;
+      const options = viewOptions(text, chartDefaults, chartOverrides[other], shifts[other] ?? 0);
+      await load(text, JSON.stringify(options));
+    },
+    [tabs, preferences, shifts, load],
+  );
+  usePrefetch(current || status === "error", around, prefetch);
 
   return {
     status,
