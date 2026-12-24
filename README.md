@@ -248,7 +248,8 @@ print or export. The sidebar button (or `Ctrl+B`, as in the editor) hides the
 song list and fills the width. `Space`, `PageDown` and the arrows turn the page,
 `+`, `-` and `0` zoom. **Edit** (on a row, in the viewer, or in the menu) opens
 the editor, and **View sheet** there goes back to the sheet, unsaved changes
-included.
+included. A line under the sheet shows your place in the list and the next
+song with its key, tempo and capo; click it to open that song.
 
 A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves

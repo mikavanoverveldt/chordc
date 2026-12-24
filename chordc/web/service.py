@@ -759,7 +759,7 @@ class EditorService:
         except Exception as exc:
             return {
                 "path": path, "name": entry["name"], "title": entry["name"],
-                "artist": "", "key": "", "capo": None, "pages": 0,
+                "artist": "", "key": "", "capo": None, "tempo": "", "pages": 0,
                 "warnings": 1, "errors": 1, "lyrics": False,
                 "edited": entry.get("mtime", 0.0), "size": entry.get("size", 0),
                 "folder": folder, "status": "error", "error": str(exc),
@@ -788,7 +788,8 @@ class EditorService:
         status = "error" if errors else ("warning" if warnings else "clean")
         return {
             "path": path, "name": entry["name"], "title": title,
-            "artist": artist, "key": key, "capo": capo, "pages": pages,
+            "artist": artist, "key": key, "capo": capo,
+            "tempo": str(getattr(doc, "tempo", "") or "").strip(), "pages": pages,
             "warnings": warnings, "errors": errors,
             "lyrics": bool(getattr(doc, "lyrics", "")),
             "edited": entry.get("mtime", 0.0), "size": entry.get("size", 0),

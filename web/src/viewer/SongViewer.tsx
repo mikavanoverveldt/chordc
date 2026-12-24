@@ -31,6 +31,7 @@ import { printSheet, removePrintSheet } from "./printSheet";
 import { SheetPage, usePdf } from "./SheetPage";
 import { prettyKey, SongList, songTitle } from "./SongList";
 import type { SongSet } from "./types";
+import { UpNext } from "./UpNext";
 import { useReadingGestures, useWakeLock } from "./touchReading";
 import { useSong } from "./useSong";
 
@@ -38,6 +39,8 @@ export type SongViewerProps = {
   path: string;
   set: SongSet;
   shift: number;
+  /** Key shifts of the other songs, for the Up next line. */
+  shifts?: Record<string, number>;
   onShift: (next: number) => void;
   onSelect: (path: string) => void;
   onBack: () => void;
@@ -608,6 +611,7 @@ export function SongViewer(props: SongViewerProps) {
           {sides && neighbour(previous, "Previous", "viewer-side is-previous")}
           {sides && neighbour(next, "Next", "viewer-side is-next")}
         </div>
+        <UpNext set={set} path={path} shifts={props.shifts} ready={song.current} onSelect={onSelect} />
       </main>
     </div>
   );
