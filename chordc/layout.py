@@ -21,6 +21,7 @@ from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
     SUS, POWER, NONE, PART_CLASS, glyph_parts, transpose_note, parse_chord
 from .config import Settings
 from . import symbols
+from .instrument import Part
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
 from .fonts import place_parts, sanitize_text, supports_char
@@ -125,7 +126,8 @@ class Layout:
                  url: str = "", date: str = "", show_diagrams: bool = True,
                  tempo: str = "", time_signature: str = "",
                  capo: Optional[int] = None, spelling: str = "auto",
-                 capo_shapes: bool = False):
+                 capo_shapes: bool = False, instrument: str = "concert",
+                 home_key: Optional[str] = None):
         self.doc = doc
         self.s = settings
         self.size = settings.size()
@@ -149,11 +151,14 @@ class Layout:
         self.time_signature = (time_signature
                                or getattr(doc, "time_signature", "") or "")
         self.capo = capo if capo is not None else getattr(doc, "capo", None)
+        if instrument != "concert":
+            self.capo = None        # a guitarist's aid, not this player's
         self.capo_shapes = bool(capo_shapes and self.capo)
         if self.capo_shapes:
             # sounding chords -> shapes the player fingers with the capo on
             self.transpose -= self.capo
-        self.show_diagrams = show_diagrams and settings.show_diagrams
+        self.show_diagrams = (show_diagrams and settings.show_diagrams
+                              and instrument == "concert")
         self.chord_style = ChordStyle(maj7_style=settings.maj7_style,
                                       minor_style=settings.minor_style,
                                       dim_style=settings.dim_style,
@@ -195,6 +200,29 @@ class Layout:
         self._overflow = False
         #: ``(rank, prims)`` of the marks around the row being drawn
         self._marks: list = []
+        #: a Bb/Eb/F part (chordc/instrument.py), or None at concert pitch
+        self.part: Optional[Part] = None
+        self.part_label = ""
+        if instrument != "concert":
+            self._set_part(instrument, home_key or key or doc.key)
+
+    def _set_part(self, instrument: str, home_key: Optional[str]) -> None:
+        """Spell the chords for ``instrument`` from the concert key."""
+        if home_key:
+            concert = self.sheet_key(home_key)
+        else:       # no key given: the first chord decides Db against C#
+            first = next((it.chord for b in self.doc.blocks
+                          if isinstance(b, ChordRow) for bar in b.bars
+                          for it in bar.items
+                          if it.chord is not None and it.chord.root), None)
+            concert = "" if first is None else (
+                self._transposed(first).root
+                + ("m" if first.quality == "min" else ""))
+        self.part = Part(instrument, concert, self.prefer_flats,
+                         german=bool(home_key) and self.s.german_write())
+        self.part_label = f"{self.part.name} part"
+        if home_key:
+            self.part_label += f", key of {self.sheet_key(home_key)}"
 
     def _row_key_pc(self, key: str) -> int:
         """Displayed tonic of a ``[A]`` key line (it transposes too)."""
@@ -928,7 +956,8 @@ class Layout:
 
     def _draw_kicker(self, p: Page) -> None:
         """Small front-matter kicker above the title."""
-        raw = (self.kicker or "").strip()
+        raw = " · ".join(t for t in (self.part_label,
+                                     (self.kicker or "").strip()) if t)
         if not raw:
             return
         size = self.size["footer"]
@@ -2526,6 +2555,11 @@ class Layout:
         return None if it.chord is None else self._transposed(it.chord)
 
     def _transposed(self, ch: Chord) -> Chord:
+        ch = self._concert(ch)
+        # Nashville numbers are the same for every instrument
+        return self.part.chord(ch) if self.part and not self.nns else ch
+
+    def _concert(self, ch: Chord) -> Chord:
         force = self.prefer_flats is not None
         if not self.transpose and not force:
             return ch
@@ -2547,7 +2581,9 @@ class Layout:
         tonic = tonic[0].upper() + tonic[1:]
         if self.s.german_read():
             tonic = {"H": "B", "B": "Bb"}.get(tonic, tonic)
-        root = self._transposed(parse_chord(tonic))
+        root = self._concert(parse_chord(tonic))
+        if self.part:
+            root = self.part.chord(root)
         return root.text(self.chord_style,
                          german=self.s.german_write()) + mode
 
@@ -2585,7 +2621,8 @@ class Layout:
             inner, minor = m.group(1), m.group(2) or ""
             if inner in ("#", "b") and not minor:
                 return "♯" if inner == "#" else "♭"
-            if not self.transpose and self.prefer_flats is None:
+            if (not self.transpose and self.prefer_flats is None
+                    and not self.part):
                 return inner + minor
             if self.prefer_flats is not None:
                 prefer = self.prefer_flats
@@ -2593,8 +2630,11 @@ class Layout:
                 prefer = Chord._note_prefers_flats(
                     inner, self.transpose, self.key_prefer_flats)
             try:
-                note = transpose_note(inner, self.transpose, prefer,
-                                      german=self.s.german_read())
+                if self.part:
+                    note = self.sheet_key(inner)
+                else:
+                    note = transpose_note(inner, self.transpose, prefer,
+                                          german=self.s.german_read())
             except ValueError:
                 return inner + minor
             return note + minor

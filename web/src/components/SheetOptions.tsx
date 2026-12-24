@@ -126,6 +126,7 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       chordInput("key", "Target key"),
       chordInput("source_key", "Source key"),
       segmented("spelling", "Spelling", [["auto", "Auto"], ["sharps", "Sharps"], ["flats", "Flats"]], "auto"),
+      segmented("instrument", "Instrument part", [["concert", "Concert"], ["bb", "B♭"], ["eb", "E♭"], ["f", "F"]], "concert"),
       row("capo_shapes", "Capo shapes", undefined,
         <Switch label="Capo shapes" checked={Boolean(value("capo_shapes", false))} onChange={checked => editor.setOption("capo_shapes", checked)} />),
     ] },

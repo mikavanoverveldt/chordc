@@ -14,11 +14,21 @@ from .compile import (RenderOptions, compile_source, compile_sources,
                       diagnostics)
 from .config import Settings, config_dir, load_config
 from .fonts import CHORD_FONTS, TEXT_FONTS
+from .instrument import INSTRUMENTS
 from .parser import split_front_matter
 from .render_html import render_html
 from .render_pdf import render_pdf, render_pdf_bytes
 
 __all__ = ["main", "compile_source"]
+
+
+def _parts(value: str) -> list[str]:
+    parts = list(dict.fromkeys(
+        v.strip().lower() for v in value.split(",") if v.strip()))
+    if not parts or set(parts) - {"concert", *INSTRUMENTS}:
+        raise argparse.ArgumentTypeError(
+            f"{value!r}: list any of concert, {', '.join(INSTRUMENTS)}")
+    return parts
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -109,6 +119,12 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="retry with smaller presets until the chart fits one page")
     p.add_argument("--capo-shapes", action="store_true",
                    help="show chords as capo-relative shapes (front-matter capo)")
+    part = p.add_mutually_exclusive_group()
+    part.add_argument("--instrument", default="concert", type=str.lower,
+                      choices=["concert", *INSTRUMENTS],
+                      help="written pitch for a Bb, Eb or F instrument")
+    part.add_argument("--parts", default=None, type=_parts, metavar="LIST",
+                      help="write one PDF per part, e.g. concert,bb,eb")
     p.add_argument("--config", default=None, metavar="FILE",
                    help="YAML configuration file")
     p.add_argument("--quiet", action="store_true", help="no warnings")
@@ -182,6 +198,7 @@ def _options_from_args(args) -> RenderOptions:
         show_diagrams=False if args.no_diagrams else None,
         one_page=args.one_page,
         capo_shapes=args.capo_shapes,
+        instrument=args.instrument,
     ).validate()
 
 
@@ -479,56 +496,71 @@ def main(argv: Optional[list[str]] = None) -> int:
         except OSError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
-    if len(inputs) == 1:
-        date = ("" if options.date or settings.resolve_date()
-                else _source_date(inputs[0], sources[0]))
-        lay, result = compile_source(
-            sources[0], settings, options.merged(date=date) if date else options)
-    else:
-        dates = ([] if options.date or settings.resolve_date() else
-                 [_source_date(p, s) for p, s in zip(inputs, sources)])
-        lay, result = compile_sources(
-            sources, settings, options,
-            labels=["<stdin>" if p == "-" else p for p in inputs],
-            source_dates=dates or None)
-
-    if args.output:
-        out = args.output
-    elif len(inputs) == 1:
-        out = _default_output(inputs[0])
-    else:
-        out = "book.pdf"
-    try:
-        _write_output(result, out, settings, lay)
-    except OSError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
-
-    # the HTML preview is opt-in (``--html [FILE]``); it is no longer written
-    # by default.
-    html_out = None
-    if args.html is not None:
-        if args.html:
-            html_out = args.html
-        elif out == "-":
-            if len(inputs) == 1 and inputs[0] != "-":
-                html_out = os.path.splitext(inputs[0])[0] + ".html"
-            else:
-                html_out = "book.html" if len(inputs) > 1 else "out.html"
+    if args.parts and args.output == "-":
+        print("error: --parts writes several files; -o - cannot be used",
+              file=sys.stderr)
+        return 2
+    for index, part in enumerate(args.parts or [None]):
+        if part:
+            options = options.merged(instrument=part)
+        if len(inputs) == 1:
+            date = ("" if options.date or settings.resolve_date()
+                    else _source_date(inputs[0], sources[0]))
+            lay, result = compile_source(
+                sources[0], settings,
+                options.merged(date=date) if date else options)
         else:
-            html_out = os.path.splitext(out)[0] + ".html"
+            dates = ([] if options.date or settings.resolve_date() else
+                     [_source_date(p, s) for p, s in zip(inputs, sources)])
+            lay, result = compile_sources(
+                sources, settings, options,
+                labels=["<stdin>" if p == "-" else p for p in inputs],
+                source_dates=dates or None)
+
+        if args.output:
+            out = args.output
+        elif len(inputs) == 1:
+            out = _default_output(inputs[0])
+        else:
+            out = "book.pdf"
+        if part:            # song.pdf -> song-bb.pdf
+            stem, ext = os.path.splitext(out)
+            out = f"{stem}-{part}{ext or '.pdf'}"
         try:
-            render_html(result, html_out, settings, title=lay.title)
+            _write_output(result, out, settings, lay)
         except OSError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
 
-    _emit_warnings(args, result, pdf_on_stdout=(out == "-"))
-    message = f"wrote {out}" + (f" and {html_out}" if html_out else "")
-    # keep stdout machine-readable when it carries JSON or the PDF itself
-    message_stream = (sys.stderr if out == "-" or args.warnings_json
-                      else sys.stdout)
-    print(message, file=message_stream)
+        # the HTML preview is opt-in (``--html [FILE]``); it is no longer
+        # written by default.
+        html_out = None
+        if args.html is not None:
+            if args.html and part:
+                stem, ext = os.path.splitext(args.html)
+                html_out = f"{stem}-{part}{ext or '.html'}"
+            elif args.html:
+                html_out = args.html
+            elif out == "-":
+                if len(inputs) == 1 and inputs[0] != "-":
+                    html_out = os.path.splitext(inputs[0])[0] + ".html"
+                else:
+                    html_out = "book.html" if len(inputs) > 1 else "out.html"
+            else:
+                html_out = os.path.splitext(out)[0] + ".html"
+            try:
+                render_html(result, html_out, settings, title=lay.title)
+            except OSError as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                return 1
+
+        if not index:       # the same chart warns the same for every part
+            _emit_warnings(args, result, pdf_on_stdout=(out == "-"))
+        message = f"wrote {out}" + (f" and {html_out}" if html_out else "")
+        # keep stdout machine-readable when it carries JSON or the PDF itself
+        message_stream = (sys.stderr if out == "-" or args.warnings_json
+                          else sys.stdout)
+        print(message, file=message_stream)
     return 0
 
 

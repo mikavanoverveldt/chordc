@@ -66,6 +66,8 @@ the title.
 | `--lyrics FILE` | off | append a markdown lyrics page (`-` for stdin) |
 | `--one-page` | off | retry S/XS until the chart fits one page |
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
+| `--instrument {concert,bb,eb,f}` | `concert` | written-pitch part for a Bb, Eb or F instrument |
+| `--parts LIST` | off | one PDF per part: `--parts concert,bb,eb` writes `song-concert.pdf`, `song-bb.pdf`, `song-eb.pdf` |
 | `--no-footer` | off | do not draw the footer line |
 | `--page-numbers {1,1/3,off}` | `1/3` | footer page number: `N`, `page N of M`, or none |
 | `--html [FILE]` | off | also write an HTML preview |

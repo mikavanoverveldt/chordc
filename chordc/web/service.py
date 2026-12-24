@@ -24,6 +24,7 @@ from typing import Any, Optional
 
 from .. import api
 from ..compile import RenderOptions, compile_source
+from ..instrument import INSTRUMENTS
 from ..config import Settings, load_config
 from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
@@ -905,6 +906,11 @@ class EditorService:
             settings, render = api._split_options(values, self.base_settings)
         except ValueError as exc:
             raise ServiceError(str(exc)) from None
+        if render.instrument != "concert" and fmt in ("pdf", "html"):
+            # keep a part from overwriting the concert sheet
+            stem = self.download_name(filename, "." + fmt)[:-len(fmt) - 1]
+            stem = stem[:90]        # leave room for the part within 100
+            filename = f"{stem} - {INSTRUMENTS[render.instrument][0]}"
         if fmt == "pdf":
             lay, result = compile_source(source, settings, render)
             data = render_pdf_bytes(result, settings, title=lay.title,
