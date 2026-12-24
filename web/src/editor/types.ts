@@ -1,3 +1,5 @@
+import type { Command } from "@codemirror/view";
+
 export interface EditorHandle {
   insert(text: string): void;
   replaceAll(text: string): void;
@@ -12,6 +14,7 @@ export interface EditorHandle {
   undo(): void;
   redo(): void;
   openSearch(): void;
+  run(command: Command): void;
   getValue(): string;
   getCursorLine(): number;
 }

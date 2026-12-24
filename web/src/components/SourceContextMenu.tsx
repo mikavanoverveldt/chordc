@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useEditor } from "../app/store";
 import { useBackClose } from "../lib/backClose";
 import { INSERT_GROUPS } from "../lib/featureInserts";
+import { openCommandPalette } from "./CommandPalette";
 import { ChevronRightIcon, CloseIcon } from "./icons";
 import { exitGhost, menuKeys } from "./overlay";
 
@@ -48,6 +49,16 @@ export function InsertSheet({ onClose }: { onClose: () => void }) {
     >
       <div className="insert-sheet-head">
         <h3>Insert</h3>
+        <button
+          type="button"
+          className="button insert-sheet-commands"
+          onClick={() => {
+            onClose();
+            openCommandPalette();
+          }}
+        >
+          All commands
+        </button>
         <button type="button" className="button" aria-label="Close insert list" onClick={onClose}>
           <CloseIcon />
         </button>
@@ -174,6 +185,18 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
           <InsertGroups role="menuitem" onPick={insert} />
         </div>
       )}
+      <button
+        type="button"
+        role="menuitem"
+        className="more-menu-item"
+        onMouseEnter={() => setInsertOpen(false)}
+        onClick={() => {
+          onClose();
+          openCommandPalette();
+        }}
+      >
+        Command palette <span className="menu-hint" aria-hidden="true">F1</span>
+      </button>
     </div>
   );
 }

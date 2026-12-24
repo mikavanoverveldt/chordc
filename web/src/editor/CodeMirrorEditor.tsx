@@ -551,6 +551,9 @@ export function CodeMirrorEditor() {
       openSearch() {
         openSearchPanel(view);
       },
+      run(command) {
+        command(view);
+      },
       getValue() {
         return view.state.doc.toString();
       },
