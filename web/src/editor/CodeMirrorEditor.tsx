@@ -52,6 +52,7 @@ import {
   tokenRanges,
   whitespaceRanges,
 } from "./decorations";
+import { swapChord, swapCompletions } from "./swap-chord";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { isTouch } from "../lib/touch";
 import { frontMatterLineCount } from "../lib/frontmatter";
@@ -361,16 +362,24 @@ export function CodeMirrorEditor() {
     onChange: editor.setSource,
     onCursorLine: editor.setActiveLine,
     vocabulary: editor.vocabulary,
+    options: editor.compileOptions,
   });
   callbacksRef.current = {
     onChange: editor.setSource,
     onCursorLine: editor.setActiveLine,
     vocabulary: editor.vocabulary,
+    options: editor.compileOptions,
   };
 
   useEffect(() => {
     if (!hostRef.current) return;
+    const trySwap = (view: EditorView) => {
+      void swapChord(view, callbacksRef.current.options, editor.toast);
+      return true;
+    };
     const completionSource = (context: CompletionContext): CompletionResult | null => {
+      const swap = swapCompletions(context);
+      if (swap) return swap;
       const word = context.matchBefore(/[\w#:./-]*/);
       if (!word || (word.from === word.to && !context.explicit)) return null;
       const before = context.state.doc.sliceString(0, context.pos);
@@ -445,6 +454,7 @@ export function CodeMirrorEditor() {
         EditorView.lineWrapping,
         keymap.of([
           indentWithTab,
+          { key: "Mod-.", run: trySwap },
           ...defaultKeymap,
           ...historyKeymap,
           ...searchKeymap,
@@ -550,6 +560,9 @@ export function CodeMirrorEditor() {
       },
       openSearch() {
         openSearchPanel(view);
+      },
+      swapChord() {
+        trySwap(view);
       },
       getValue() {
         return view.state.doc.toString();

@@ -17,6 +17,19 @@ export interface TokensResponse {
   lines: TokenLine[];
 }
 
+/** `start`/`end` are the columns a picked chord replaces; no chord at the caret: null. */
+export type SwapResponse =
+  | { ok: boolean; chord: null; items: [] }
+  | {
+      ok: boolean;
+      chord: string;
+      start: number;
+      end: number;
+      key: string;
+      guessed: boolean;
+      items: { chord: string; reason: string }[];
+    };
+
 export interface DiagnosticFix {
   title: string;
   replacement: string;

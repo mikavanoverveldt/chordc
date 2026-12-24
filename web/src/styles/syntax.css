@@ -115,6 +115,7 @@
   line-height: var(--control-sm);
 }
 .cm-host .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--selected); color: var(--text); }
+.cm-host .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul > completion-section { padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--border); color: var(--text-muted); font-family: var(--font); font-size: var(--fs-sm); opacity: 1; }
 .cm-host .cm-editor .cm-completionMatchedText { font-weight: 600; text-decoration: none; }
 .cm-host .cm-editor .cm-completionDetail { margin: 0; color: var(--text-muted); font-family: var(--font); font-size: var(--fs-sm); font-style: normal; }
 

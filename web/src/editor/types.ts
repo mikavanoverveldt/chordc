@@ -12,6 +12,8 @@ export interface EditorHandle {
   undo(): void;
   redo(): void;
   openSearch(): void;
+  /** Lists substitutes for the chord at the caret. */
+  swapChord(): void;
   getValue(): string;
   getCursorLine(): number;
 }

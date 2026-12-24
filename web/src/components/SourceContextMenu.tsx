@@ -164,6 +164,23 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
       >
         Insert <ChevronRightIcon size={12} />
       </button>
+      <button
+        type="button"
+        role="menuitem"
+        className="more-menu-item"
+        aria-keyshortcuts="Control+."
+        onMouseEnter={() => setInsertOpen(false)}
+        onClick={() => {
+          onClose();
+          editor.editorRef.current?.swapChord();
+        }}
+        data-testid="context-swap-chord"
+      >
+        Try another chord
+        <span className="menu-hint" aria-hidden="true">
+          Ctrl+.
+        </span>
+      </button>
       {insertOpen && (
         <div
           ref={submenuRef}

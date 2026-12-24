@@ -8,6 +8,7 @@ import type {
   PollResponse,
   PreferencesResponse,
   RestoreResponse,
+  SwapResponse,
   TokensResponse,
   TreeResponse,
   Vocabulary,
@@ -180,6 +181,11 @@ export class ApiClient {
       method: "POST",
       body: { source },
       signal,
+    });
+  swapChord = (source: string, line: number, column: number, options: Record<string, unknown>) =>
+    this.request<SwapResponse>("/api/swap", {
+      method: "POST",
+      body: { source, line, column, options },
     });
   effectiveOptions = (source: string, options: Record<string, unknown>) =>
     this.request<EffectiveOptionsResponse>("/api/effective-options", {

@@ -284,6 +284,12 @@ windows switch to remembered Source/Preview tabs. The editor supports
 section/front-matter folding and `Ctrl+Shift+[` / `]` to fold or unfold
 everything.
 
+**Try another chord** (`Ctrl+.`, right-click a chord, or **Swap** above the
+phone keyboard) lists substitutes with the reason for each: relative, same
+function, borrowed, secondary dominant, tritone sub, ii–V and sus/add colours,
+spelled for the chart's `key:` (guessed from the chords without one). Enter or a
+tap replaces the chord.
+
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
 Source line numbers start after the metadata block; **Settings → Layout →
