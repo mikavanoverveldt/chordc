@@ -21,6 +21,7 @@ import { useLayout } from "./layout";
 import { usePreferences } from "./preferences";
 import { useSaving } from "./saving";
 import { isDirty, makeTab, useDraftAutosave, useTabs } from "./tabs";
+import { useTemplateMark } from "./templates";
 import { useToasts } from "./toasts";
 import type { CompileStatus, EditorHandle, Tab, Theme, Toast, ToastKind } from "./types";
 
@@ -109,6 +110,8 @@ export interface EditorContextValue extends DriveState {
   deleteEntry: (path: string) => Promise<void>;
   /** Give a titled chart a new title and a matching file name. */
   retitle: (path: string, title: string) => Promise<{ path: string; tabOnly: boolean }>;
+  /** Set or clear a chart's `template: yes` line. */
+  markTemplate: (path: string, on: boolean) => Promise<void>;
   /** Update the paths of open tabs and chart overrides after a server move. */
   followPaths: (moves: Array<{ from: string; to: string }>) => void;
   /** Close deleted paths; tabs edited since the delete was `confirmed` stay open. */
@@ -244,6 +247,8 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     [followPaths, inDrive, inTurn, patchTab, preferencesRef, tabsRef],
   );
 
+  const markTemplate = useTemplateMark(inTurn, tabs);
+
   // -- source pane ----------------------------------------------------
   const [activeLine, setActiveLine] = useState(1);
   /** Last explicit jump target, used to scroll the preview once. */
@@ -293,6 +298,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     ...drive,
     closeTab,
     retitle,
+    markTemplate,
     activeLine,
     setActiveLine,
     previewJump,

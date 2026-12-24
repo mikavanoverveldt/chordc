@@ -73,6 +73,8 @@ export interface LibraryChart {
   warnings: number;
   errors: number;
   lyrics: boolean;
+  /** `template: yes` in the front matter: offered by New chart. */
+  template?: boolean;
   /** Unix seconds from the file mtime. */
   edited: number;
   size: number;

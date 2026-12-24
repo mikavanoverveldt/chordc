@@ -239,7 +239,10 @@ delete them.
 **New chart** (the button, `Ctrl+N` or the sidebar) writes the file straight
 away, named after the title, into the folder the library or sidebar is showing
 you; an existing name gets a number. The sample stays unsaved until you save it
-(except in Google Drive).
+(except in Google Drive). **Start from** offers ready forms in a key you choose
+(12-bar and minor blues, AABA 32, rhythm changes, verse-chorus-bridge, worship
+build, 16-bar vamp) and **My templates**: charts you marked **Use as template**
+on the home screen, which writes `template: yes` into their front matter.
 
 Opening a song (double-click, Enter or **Open**) shows its finished sheet beside
 the other songs of the list you came from. There you can change the key for

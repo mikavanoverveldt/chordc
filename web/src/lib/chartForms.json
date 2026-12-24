@@ -1,0 +1,120 @@
+[
+  {
+    "name": "12-bar blues",
+    "key": "C",
+    "body": [
+      ": 12-bar blues",
+      "C7 F7 C7 C7",
+      "F7 F7 C7 C7",
+      "G7 F7 C7 G7"
+    ]
+  },
+  {
+    "name": "Minor blues",
+    "key": "Am",
+    "body": [
+      ": Minor blues",
+      "Am7 Am7 Am7 Am7",
+      "Dm7 Dm7 Am7 Am7",
+      "F7 E7 Am7 E7"
+    ]
+  },
+  {
+    "name": "AABA 32",
+    "key": "C",
+    "body": [
+      "= A",
+      "Cmaj7 Am7 Dm7 G7",
+      "Em7 A7 Dm7 G7",
+      "= A",
+      "Cmaj7 Am7 Dm7 G7",
+      "C6 Am7 Dm7_G7 C6",
+      "= B",
+      "Fmaj7 Fmaj7 Cmaj7 Cmaj7",
+      "Am7 D7 Dm7 G7",
+      "= A",
+      "Cmaj7 Am7 Dm7 G7",
+      "C6 Am7 Dm7_G7 C6"
+    ]
+  },
+  {
+    "name": "Rhythm changes",
+    "key": "Bb",
+    "body": [
+      "= A",
+      "C6_Am7 Dm7_G7 Em7_A7 Dm7_G7",
+      "Gm7_C7 F6_Fm6 Em7_A7 Dm7_G7",
+      "= A",
+      "C6_Am7 Dm7_G7 Em7_A7 Dm7_G7",
+      "Gm7_C7 F6_Fm6 Dm7_G7 C6",
+      "= B",
+      "E7 E7 A7 A7",
+      "D7 D7 G7 G7",
+      "= A",
+      "C6_Am7 Dm7_G7 Em7_A7 Dm7_G7",
+      "Gm7_C7 F6_Fm6 Dm7_G7 C6"
+    ]
+  },
+  {
+    "name": "Verse-chorus-bridge",
+    "key": "G",
+    "body": [
+      ": Intro",
+      "C G Am F",
+      ": Verse",
+      "( C G Am F ) x2",
+      ": Chorus",
+      "F C G Am",
+      "F C G G",
+      ": Verse",
+      "( C G Am F ) x2",
+      ": Chorus",
+      "F C G Am",
+      "F C G G",
+      ": Bridge",
+      "Am F C G",
+      "Am F G G",
+      ": Chorus",
+      "F C G Am",
+      "F C G C"
+    ]
+  },
+  {
+    "name": "Worship build",
+    "key": "G",
+    "body": [
+      ": Intro",
+      "-pads only",
+      "C Fadd9 C Fadd9",
+      ": Verse",
+      "-soft",
+      "( C Am7 F Gsus4_G ) x2",
+      ": Pre-Chorus",
+      "-add drums",
+      "Dm7 Em7 F Gsus4_G",
+      ": Chorus",
+      "-full band",
+      "( F C G Am7 ) x2",
+      ": Bridge",
+      "-start small, grow each time",
+      "( Am7 G F Fadd9 ) x4",
+      ": Chorus",
+      "F C G Am7",
+      "F G C C",
+      ": Outro",
+      "-pads only",
+      "Fadd9 C Fadd9 C"
+    ]
+  },
+  {
+    "name": "16-bar vamp",
+    "key": "Am",
+    "body": [
+      ": Vamp",
+      "Am7 D7 Am7 D7",
+      "Am7 D7 Am7 D7",
+      "Am7 D7 Am7 D7",
+      "Am7 D7 Am7 D7"
+    ]
+  }
+]

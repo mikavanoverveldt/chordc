@@ -25,7 +25,7 @@ from typing import Any, Optional
 from .. import api
 from ..compile import RenderOptions, compile_source
 from ..config import Settings, load_config
-from ..parser import parse
+from ..parser import parse, split_front_matter
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
 from ..transpose import transpose_source
@@ -48,7 +48,7 @@ _VOCABULARY = {
     "qualities": ["", "m", "7", "maj7", "m7", "6", "m6", "sus2", "sus4",
                   "add9", "dim", "dim7", "m7b5", "aug", "5", "9", "11", "13"],
     "frontMatterKeys": ["title", "artist", "kicker", "key", "capo", "tempo", "time",
-                        "url", "date", "lyrics"],
+                        "url", "date", "lyrics", "template"],
     "navigation": sorted({"fine", "d.c.", "dc", "d.s.", "ds", "$", "o",
                           "segno", "coda", "to coda", "al coda", "al fine",
                           "d.c. al fine", "d.c. al coda", "d.s. al coda"}),
@@ -791,6 +791,9 @@ class EditorService:
             "artist": artist, "key": key, "capo": capo, "pages": pages,
             "warnings": warnings, "errors": errors,
             "lyrics": bool(getattr(doc, "lyrics", "")),
+            # Hand-written lines may be quoted or carry a comment.
+            "template": split_front_matter(source)[0].get("template", "")
+            .split("#")[0].strip(" \t\"'").lower() in ("yes", "true"),
             "edited": entry.get("mtime", 0.0), "size": entry.get("size", 0),
             "folder": folder, "status": status,
             **({"error": error} if error else {}),

@@ -9,6 +9,9 @@ It is normative.
 
 ## 1. Input: one plain-text block ("chord data")
 
+A front-matter `template: yes` offers the chart as a starting point in the
+editor's New chart; it draws nothing.
+
 Lines are typed by their **first character**. Whitespace between chords is not
 significant, but leading whitespace is preserved for literal lines.
 

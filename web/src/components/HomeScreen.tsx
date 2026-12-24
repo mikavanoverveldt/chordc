@@ -673,6 +673,22 @@ export function HomeScreen({
     });
   };
 
+  const allTemplates = selectedCharts.every((chart) => chart.template);
+  const toggleTemplate = async () => {
+    const on = !allTemplates;
+    const failures: string[] = [];
+    for (const chart of selectedCharts) {
+      try {
+        await editor.markTemplate(chart.path, on);
+      } catch (failure) {
+        failures.push(`${chart.name}: ${(failure as Error).message}`);
+      }
+    }
+    await load(false);
+    if (failures.length) editor.toast(`Could not change ${failures.join("; ")}`, "error");
+    else editor.toast(on ? "Added to New chart’s templates" : "Removed from templates", "success");
+  };
+
   const exportSelected = async (format: ExportFormat) => {
     const chosen = charts.filter((chart) => selectedSet.has(chart.path));
     if (!chosen.length) return;
@@ -835,6 +851,11 @@ export function HomeScreen({
           command: "library.duplicate",
           disabled: selectedCharts.length === 0,
           run: () => void duplicateSelected(),
+        },
+        {
+          id: "template",
+          label: allTemplates ? "Remove from templates" : "Use as template",
+          run: () => void toggleTemplate(),
         },
         ...(editor.driveStatus?.connected
           ? [{
@@ -1417,6 +1438,9 @@ export function HomeScreen({
                         </button>
                         <button type="button" className="button" onClick={() => void duplicateSelected()}>
                           Duplicate
+                        </button>
+                        <button type="button" className="button" onClick={() => void toggleTemplate()}>
+                          {allTemplates ? "Remove from templates" : "Use as template"}
                         </button>
                       </>
                     )}
