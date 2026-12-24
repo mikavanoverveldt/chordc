@@ -38,6 +38,9 @@ the built-in defaults. Front matter fills `title`, `artist`, `kicker`, `key`,
 lines may precede it. A `tempo` value renders a quarter note and `=120` above
 the artist; `kicker` renders small above
 the title.
+`map: auto` prints the running order with bar counts under the header;
+`map: I V C V C B C C` prints your own order as boxed chips and warns about
+entries that match no section (see SPEC.md).
 
 | Flag | Default | Effect |
 | --- | --- | --- |

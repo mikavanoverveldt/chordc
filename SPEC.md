@@ -297,6 +297,14 @@ letters (Tier 4.2).
   A front-matter `kicker` renders small above the title, and a front-matter
   `tempo` renders above the artist (a number as a quarter note and `=120`,
   other text as written); an absent field means no kicker. Thin rule underneath.
+* Song map: front matter `map:` draws the running order under the header on
+  the first page. `map: auto` lists the section titles (and `<=`/`>=` floats)
+  with the bars each plays, `Intro 4 - Verse 8 - Chorus 8 x2`: a section that
+  is one repeat shows its length and count, other repeats and endings are
+  added up, equal neighbours merge. Any other value (`map: I V C x2 B`, or
+  comma separated for names with spaces) draws one boxed chip per entry; an
+  entry matching no title (full name, start of it, or initials: `V`, `V2`,
+  `PC`) is still drawn and warns.
 * Footer: URL/source, page number, `last edited` date. `page_numbers` selects
   `1/3` (`page N of M`, default), `1` (`N`) or `off`. `footer: false`
   hides the whole footer. Lyrics and book pages count in the total. The edited

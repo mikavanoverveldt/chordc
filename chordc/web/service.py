@@ -48,7 +48,7 @@ _VOCABULARY = {
     "qualities": ["", "m", "7", "maj7", "m7", "6", "m6", "sus2", "sus4",
                   "add9", "dim", "dim7", "m7b5", "aug", "5", "9", "11", "13"],
     "frontMatterKeys": ["title", "artist", "kicker", "key", "capo", "tempo", "time",
-                        "url", "date", "lyrics"],
+                        "url", "date", "lyrics", "map"],
     "navigation": sorted({"fine", "d.c.", "dc", "d.s.", "ds", "$", "o",
                           "segno", "coda", "to coda", "al coda", "al fine",
                           "d.c. al fine", "d.c. al coda", "d.s. al coda"}),

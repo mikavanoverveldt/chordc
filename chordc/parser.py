@@ -301,6 +301,8 @@ class Document:
     url: str = ""
     date: str = ""
     lyrics: str = ""
+    map: str = ""                       # song map: ``auto`` or an order
+    map_line: int = 0
     source: str = ""
     warnings: list = field(default_factory=list)
     #: absolute 1-based line -> ``(col_start, col_end)`` of the source line
@@ -313,7 +315,7 @@ class Document:
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
                "time", "tempo", "url", "date", "lyrics", "subtitle",
-               "copyright"}
+               "copyright", "map"}
 
 
 def split_front_matter(text: str):
@@ -1007,6 +1009,8 @@ class Parser:
         self.doc.url = meta.get("url", "")
         self.doc.date = meta.get("date", "")
         self.doc.lyrics = meta.get("lyrics", "")
+        self.doc.map = meta.get("map", "")
+        self.doc.map_line = locations.get("map", (0, 0))[0]
         if "capo" in meta:
             line, col = locations.get("capo", (1, 1))
             try:
