@@ -278,6 +278,8 @@ other version or overwrite it.
 
 The preview is a continuous scroll of every PDF page: pages are sized before
 they draw, only nearby pages are rendered, and zoom/fit keeps your position.
+Clicking a chord, note or text on the sheet selects it in the source (empty
+space in a row goes to its line), and the row under the caret is faintly marked.
 A failed compile keeps the last good pages marked **stale**; warnings jump to
 their line. Drag the splitter or use the keyboard to resize panes; narrow
 windows switch to remembered Source/Preview tabs. The editor supports
