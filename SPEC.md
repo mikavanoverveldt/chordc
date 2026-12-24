@@ -111,6 +111,10 @@ The editor's highlighting and source transposition follow the same rule.
   one. It is not a cell or a chord (never transposed or counted, `_` glue
   holds, `Dm7_!name G7`) and `%n` copies it with its bar. A line of only marks waits for the
   next chord. An unknown name warns and prints nothing.
+* `!accent` (`>`), `!marcato` (`^`), `!stacc` (dot), `!stop` (caesura `//`) and
+  `!choke` (`+`) are marks that belong to the chord *before* them on the line
+  (with none, the next one), and print centred above it, stacked if several. In
+  a split bar `Dm7_!stop G7` marks the `Dm7` and `Dm7_G7 !stop` the `G7`.
 * `NC` and `N.C.` are the same no-chord marker: the cell renders the marker
   but no chord and no diagram. `*` is different — it is invisible.
 

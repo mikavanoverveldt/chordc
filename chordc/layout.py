@@ -1643,8 +1643,13 @@ class Layout:
             draw(MarkRow(add, spots, before, later, info.bars, info.left,
                          info.right, self._barline_geom(y)[0],
                          y + 0.25 * size, self.k, self))
-            # above: stacked with the other marks of the row by _settle
-            self._marks += [(4, lanes["above"]), (0, lanes["on"])]
+            # above: stacked with the other marks of the row by _settle;
+            # prims with a meta "stack" move with that stack only
+            stacks: dict = {}
+            for prim in lanes["above"]:
+                stacks.setdefault(prim.meta.get("stack"), []).append(prim)
+            self._marks += [(4, g) for g in stacks.values()]
+            self._marks.append((0, lanes["on"]))
             boxes = [self._ink(p) for p in lanes["below"]]
             drop = max([0.0] + [b[3] + 2.0 * self.k - a[1]
                                 for a in boxes for b in placed

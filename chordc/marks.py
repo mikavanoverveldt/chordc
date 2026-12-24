@@ -62,5 +62,9 @@ class MarkRow:
     layout: Any             # for ``size``, ``s`` and ``_text_width``
 
 
+from .articulations import NAMES as ARTICULATIONS, draw as _articulations
+
 #: mark name -> draw function; earlier functions sit nearer the bars
-DRAW: dict[str, Callable[[MarkRow], None]] = {}
+DRAW: dict[str, Callable[[MarkRow], None]] = {
+    **dict.fromkeys(ARTICULATIONS, _articulations),
+}

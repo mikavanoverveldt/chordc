@@ -9,7 +9,7 @@ from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from .chord import PAREN_PATTERN, Chord, parse_chord
-from .marks import DRAW, MARK_RE, Mark
+from .marks import ARTICULATIONS, DRAW, MARK_RE, Mark
 
 # --------------------------------------------------------------------------
 # AST
@@ -1634,8 +1634,11 @@ class _RowBuilder:
             hint = f"; did you mean !{near[0]}?" if near else ""
             self.p.warn(f"unknown mark !{t.value}{hint}", line, t.pos + 1,
                         end_col=t.pos + t.n + 1, code="unknown_mark")
-        self.pending_marks.append(Mark(t.value, t.extra, line=line,
-                                       col=t.pos + 1))
+        marks = self.pending_marks
+        # articulations follow their chord, as ``fermata`` does
+        if t.value in ARTICULATIONS and self.bars and self.bars[-1].items:
+            marks = self.bars[-1].items[-1].marks
+        marks.append(Mark(t.value, t.extra, line=line, col=t.pos + 1))
 
     def _on_annotation(self, t: Tok) -> None:
         self._decorate(t, "annotation", t.value, 3)
