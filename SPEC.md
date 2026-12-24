@@ -296,7 +296,8 @@ letters (Tier 4.2).
   preset); both shrink, then truncate with `…`, to fit one line.
   A front-matter `kicker` renders small above the title, and a front-matter
   `tempo` renders above the artist (a number as a quarter note and `=120`,
-  other text as written); an absent field means no kicker. Thin rule underneath.
+  other text as written); an absent field means no kicker. `duration: 3:45`
+  prints nothing; it paces autoscroll in the editor's viewer. Thin rule underneath.
 * Footer: URL/source, page number, `last edited` date. `page_numbers` selects
   `1/3` (`page N of M`, default), `1` (`N`) or `off`. `footer: false`
   hides the whole footer. Lyrics and book pages count in the total. The edited

@@ -94,6 +94,11 @@
 .viewer-side-text > :first-child { font-size: var(--fs-sm); }
 .viewer-side-text > :last-child { overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
 
+.viewer-autoscroll { position: absolute; z-index: 10; bottom: max(var(--sp-3), env(safe-area-inset-bottom)); left: 50%; display: flex; align-items: center; gap: var(--sp-1); translate: -50% 0; padding: var(--sp-1); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--elev-2); white-space: nowrap; user-select: none; }
+.viewer-autoscroll-time { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+/* Above the bar, so the buttons do not move when the countdown ends. */
+.viewer-autoscroll-wait { position: absolute; bottom: calc(100% + var(--sp-1)); left: 50%; translate: -50% 0; padding: 2px var(--sp-2); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text-muted); font-size: var(--fs-sm); }
+
 .viewer-problem { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); min-height: 100%; text-align: center; }
 .viewer-problem > svg { color: var(--danger); }
 .viewer-problem h2 { font-size: var(--fs-lg); }

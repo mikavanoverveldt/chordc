@@ -182,6 +182,14 @@ export function PlayIcon(props: IconProps) {
   );
 }
 
+export function PauseIcon(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M5.5 3.5v9M10.5 3.5v9" />
+    </svg>
+  );
+}
+
 export function PageIcon(props: IconProps) {
   return (
     <svg {...baseProps(props)}>

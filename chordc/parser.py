@@ -312,7 +312,7 @@ class Document:
 # --------------------------------------------------------------------------
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
-               "time", "tempo", "url", "date", "lyrics", "subtitle",
+               "time", "tempo", "duration", "url", "date", "lyrics", "subtitle",
                "copyright"}
 
 

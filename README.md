@@ -34,7 +34,7 @@ matter for title/artist/kicker/key.
 Explicit CLI flags win over the chart's front matter, which wins over the
 config file (`chordc.yaml`, `.chordc.yaml`, `--config FILE`), which wins over
 the built-in defaults. Front matter fills `title`, `artist`, `kicker`, `key`,
-`capo`, `tempo`, `time`, `url`, `date` and inline `lyrics`; only `#` comment
+`capo`, `tempo`, `time`, `duration`, `url`, `date` and inline `lyrics`; only `#` comment
 lines may precede it. A `tempo` value renders a quarter note and `=120` above
 the artist; `kicker` renders small above
 the title.
@@ -246,9 +246,12 @@ the other songs of the list you came from. There you can change the key for
 viewing, printing and exporting only (the chart file is never written), zoom,
 print or export. The sidebar button (or `Ctrl+B`, as in the editor) hides the
 song list and fills the width. `Space`, `PageDown` and the arrows turn the page,
-`+`, `-` and `0` zoom. **Edit** (on a row, in the viewer, or in the menu) opens
-the editor, and **View sheet** there goes back to the sheet, unsaved changes
-included.
+`+`, `-` and `0` zoom. `A` (or **View > Autoscroll**) scrolls the
+sheet over the song's `duration:` (3:30 without one); `[` and `]` change the
+speed, remembered per song on this device, a tap or `Space` pauses, and
+scrolling by hand moves on from there. **Edit** (on a row, in the viewer, or in
+the menu) opens the editor, and **View sheet** there goes back to the sheet,
+unsaved changes included.
 
 A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves
