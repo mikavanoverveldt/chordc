@@ -113,3 +113,21 @@ const packages = [];
 for (const source of WHEELS) packages.push(await wheel(source));
 const manifest = { pyodide: "pyodide/", packages, chordc: zipChordc() };
 fs.writeFileSync(path.join(py, "manifest.json"), JSON.stringify(manifest) + "\n");
+
+// Installable from here, not from the folder above as under `chordc serve`.
+const app = path.join(out, "manifest.webmanifest");
+const installed = { ...JSON.parse(fs.readFileSync(app, "utf8")), start_url: "./", scope: "./" };
+fs.writeFileSync(app, JSON.stringify(installed, null, 2) + "\n");
+
+// The service worker keeps every file of this build for use offline.
+const files = fs
+  .readdirSync(out, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile() && !["_headers", "sw.js"].includes(entry.name))
+  .map((entry) => path.relative(out, path.join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
+  .sort();
+const revision = sha256(files.map((name) => name + sha256(fs.readFileSync(path.join(out, name)))).join());
+fs.writeFileSync(
+  path.join(out, "sw.js"),
+  `const VERSION = "${revision.slice(0, 16)}";\nconst FILES = ${JSON.stringify(["./", ...files])};\n` +
+    fs.readFileSync(path.join(web, "public-browser", "sw.js"), "utf8"),
+);

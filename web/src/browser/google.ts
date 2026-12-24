@@ -290,6 +290,25 @@ function wouldLose(): boolean {
   return event.defaultPrevented;
 }
 
+/** Let saves finish (or ask). True once the page may reload; the browser will not ask again. */
+export async function readyToReload(): Promise<boolean> {
+  const stored = await api.preferences().catch(() => null);
+  await api.settled();
+  // Autosaves and drafts are due within the delay; Drive PDFs take a few seconds more.
+  const until = Date.now() + (Number(stored?.preferences.autosaveDelayMs) || 1500) + 5000;
+  while (wouldLose() && Date.now() < until) await sleep(200);
+  if (!wouldLose()) return true;
+  if (!window.confirm("There are unsaved changes that will be lost.\n\nContinue anyway?")) {
+    return false;
+  }
+  // Already asked, so the browser must not ask again.
+  window.addEventListener("beforeunload", (event) => event.stopImmediatePropagation(), {
+    capture: true,
+    once: true,
+  });
+  return true;
+}
+
 let switching = false;
 
 /** Let saves finish (or ask), remember the choice, and start again. */
@@ -299,23 +318,8 @@ async function switchTo(storage: "local" | "drive"): Promise<void> {
   document.body.inert = true;
   let leaving = false;
   try {
-    const stored = await api.preferences().catch(() => null);
-    await api.settled();
-    // Autosaves and drafts are due within the delay; Drive PDFs take a few seconds more.
-    const until = Date.now() + (Number(stored?.preferences.autosaveDelayMs) || 1500) + 5000;
-    while (wouldLose() && Date.now() < until) await sleep(200);
-    const discard = wouldLose();
-    if (discard && !window.confirm("There are unsaved changes that will be lost.\n\nContinue anyway?")) {
-      return;
-    }
+    if (!(await readyToReload())) return;
     localStorage.setItem(STORAGE_KEY, storage);
-    // Already asked, so the browser must not ask again.
-    if (discard) {
-      window.addEventListener("beforeunload", (event) => event.stopImmediatePropagation(), {
-        capture: true,
-        once: true,
-      });
-    }
     // The open chart belongs to the library being left.
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
     leaving = true;

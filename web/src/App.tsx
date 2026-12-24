@@ -374,7 +374,7 @@ function Shell() {
         <NewChartDialog />
         <ConflictDialog />
         <DriveDialogs />
-        <ToastHost />
+        <ToastHost offerUpdate />
       </div>
     );
   }
@@ -394,7 +394,7 @@ function Shell() {
       <NewChartDialog />
       <ConflictDialog />
       <DriveDialogs />
-      <ToastHost />
+      <ToastHost offerUpdate />
     </div>
   );
 }
