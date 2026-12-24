@@ -20,7 +20,8 @@ To install the command-line tool from a checkout:
     chordc input.txt --one-page                  # retry smaller presets to fit
 
 Input syntax (see `SPEC.md`): `:` section titles (`=` adds a delimiter, and a
-double space after any section title starts centred inline text), chord rows
+double space after any section title starts centred inline text), `@Chorus` to
+print an earlier section again (`+2` modulates, `chords` drops its text), chord rows
 (`C G Am F`, split bars with `_`, slash chords `C/G`), repeat
 groups `( … ) x3`, first/second endings (`1. … 2. …`, ranges `1.-3.`),
 navigation signs (`$` segno, `O`/`o` coda, `D.C.`/`D.S.`/`al coda`/`al fine`/

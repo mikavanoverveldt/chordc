@@ -1665,6 +1665,16 @@ def _tokenize(text: str, spans: list, line_numbers: list) -> None:
         if first in ":=":
             _section_spans(line, indent, n, start, spans)
             continue
+        if first == "@":
+            end = len(line)
+            comment = re.search(r"\s#", line)
+            if comment:
+                end = comment.start()
+                spans.append(_span("comment", line[end + 1:], n, end + 1,
+                                   len(line), start))
+            spans.append(_span("section_title", line[indent:end].rstrip(), n,
+                               indent, len(line[:end].rstrip()), start))
+            continue
         if first == "-":
             _text_spans(line, indent, n, start, spans)
             continue

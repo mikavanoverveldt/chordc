@@ -1041,6 +1041,17 @@ class Parser:
             first = stripped[0]
             if first == "#":
                 continue
+            if first == "@":        # reprint an earlier section
+                from .recall import recall
+                blocks = recall(self, stripped, lineno, self._indent_of(raw))
+                row = next((b for b in blocks
+                            if isinstance(b, ChordRow) and b.bars), None)
+                if row is not None:
+                    row.key, pending_key = pending_key or row.key, None
+                    _attach_floats(row, pending_floats)
+                    pending_floats = []
+                self.doc.blocks.extend(blocks)
+                continue
             if stripped.startswith("//"):
                 self._parse_diagram_def(stripped, lineno, self._indent_of(raw))
                 continue

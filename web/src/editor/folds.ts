@@ -60,7 +60,7 @@ function extentOf(all: LineSpan[], startIndex: number): FoldRange | null {
   let next = startIndex + 1;
   while (next < all.length) {
     const text = all[next].text;
-    if (isSectionLine(text) || isPageBreakLine(text)) break;
+    if (isSectionLine(text) || isPageBreakLine(text) || text.trimStart().startsWith("@")) break;
     next += 1;
   }
   const from = all[startIndex].to;

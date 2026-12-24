@@ -27,6 +27,7 @@ significant, but leading whitespace is preserved for literal lines.
 | `<:` / `>:` | boxed floating title (like `<=` / `>=`, but no delimiter) |
 | `<<<` … `>>>` | free-text block: lines kept verbatim (spaces too), indented ~8pt, normal text size; an unclosed `<<<` runs to end of file |
 | `X`    | alone on a line: empty space of chord-row height |
+| `@`    | reprint an earlier section: `@Chorus` (§1.6) |
 | `//def` | chord-diagram definition line (see §5.5) |
 | anything else | a **chord line**, unless a pasted heading or lyric (§1.0) |
 
@@ -160,6 +161,22 @@ fill column 2 (centred on the staff) and column 3 (right-aligned):
 `= annotations  example  tip` draws the box, a centred "example" and a
 right-aligned "tip". A fourth column is merged into the third. This applies to
 `:`, `=` and `+ Title`, and a `[D]` marker inside the text still transposes.
+
+### 1.6 Reprinting a section
+`@Name [+N] [chords]` prints the nearest section above with that name again:
+its title and its rows.
+
+* A section is what a `:`, `=` or `+` title (or a pasted heading) or a
+  `<=` / `>=` float starts, up to the next one or the next `@` line. Names
+  ignore case, spacing and `[ ]` brackets. Reprints are never a source.
+* `+N` / `-N` modulates the copy N semitones (chords, `[D]` markers, `[key]`
+  lines). Nashville numbers stay relative to the key in force, so write the new
+  `[key]` above the `@` line to keep the same numbers.
+* `chords` leaves out the section's text lines.
+* The copy has no segno, coda, D.C./D.S., `fine`, `//` diagram rows or page
+  breaks. Clicking it in the preview goes to the `@` line.
+* An unknown name warns (with a suggestion) and prints only the name as a
+  section title.
 
 ---
 

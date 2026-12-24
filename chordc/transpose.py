@@ -241,7 +241,7 @@ def transpose_source(text: str, semitones: int = 0,
             len(stripped) == 1 or stripped[1].isspace()
             or stripped[1] in "-=")
         block = block or stripped.startswith("<<<")
-        text = (block or first in "-;:=+" or is_float
+        text = (block or first in "-;:=+@" or is_float
                 or STYLE_RE.match(stripped) is not None
                 or (depth == 0
                     and line_kind(stripped.rstrip(), german)[0] != "chords"))
