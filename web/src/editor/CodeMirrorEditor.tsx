@@ -52,6 +52,7 @@ import {
   tokenRanges,
   whitespaceRanges,
 } from "./decorations";
+import { chordHover } from "./chordHover";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { isTouch } from "../lib/touch";
 import { frontMatterLineCount } from "../lib/frontmatter";
@@ -361,11 +362,13 @@ export function CodeMirrorEditor() {
     onChange: editor.setSource,
     onCursorLine: editor.setActiveLine,
     vocabulary: editor.vocabulary,
+    options: editor.compileOptions,
   });
   callbacksRef.current = {
     onChange: editor.setSource,
     onCursorLine: editor.setActiveLine,
     vocabulary: editor.vocabulary,
+    options: editor.compileOptions,
   };
 
   useEffect(() => {
@@ -442,6 +445,7 @@ export function CodeMirrorEditor() {
         highlightCompartment.of(highlightExtensions(editor.preferences.syntaxHighlighting)),
         diagnosticField,
         diagnosticTooltip,
+        chordHover(() => callbacksRef.current.options),
         EditorView.lineWrapping,
         keymap.of([
           indentWithTab,

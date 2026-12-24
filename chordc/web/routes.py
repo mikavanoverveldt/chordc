@@ -177,6 +177,12 @@ def _post(host, path: str, read_json: ReadJson) -> Response:
     if path == "/api/tokens":
         data = read_json()
         return json_response(tokens(data.get("source", "")))
+    if path == "/api/chord-card":
+        from ..chord_hover import chord_card
+        data = read_json()
+        return json_response(chord_card(
+            data.get("source", ""), data.get("line"), data.get("col"),
+            host.app._options(data.get("options")), host.app.base_settings))
     if path == "/api/effective-options":
         data = read_json()
         return json_response(effective_options(

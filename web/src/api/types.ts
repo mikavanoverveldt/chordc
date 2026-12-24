@@ -197,3 +197,18 @@ export interface PreferencesResponse {
   exists?: boolean;
   path: string;
 }
+
+/** `/api/chord-card`: the chord under a source position. */
+export type ChordCard =
+  | { ok: false }
+  | {
+      ok: true;
+      /** 0-based columns of the chord in its line. */
+      start: number;
+      end: number;
+      name: string;
+      notes: { note: string; interval: string }[];
+      bass: string | null;
+      degree: { roman: string; key: string } | null;
+      diagram: { label: string; svg: string; frets: string } | null;
+    };

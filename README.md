@@ -288,6 +288,10 @@ everything.
 and its compile options: page, transposition, chord notation and fonts.
 Source line numbers start after the metadata block; **Settings → Layout →
 Hide metadata** hides that block from the source entirely.
+
+Hovering a chord in the source shows its notes, its degree in the key and a
+diagram for the chosen instrument (`Alt+I` at the cursor; on touch, select the
+chord).
 `Ctrl+,` opens **Settings** (theme, fonts, autosave and compile delay); the
 appearance page also creates, edits, imports and exports custom colour themes,
 and **About** shows the version and a link for reporting problems.

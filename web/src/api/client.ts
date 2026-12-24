@@ -1,4 +1,5 @@
 import type {
+  ChordCard,
   CompilationBody,
   CompileResult,
   DriveStatus,
@@ -180,6 +181,11 @@ export class ApiClient {
       method: "POST",
       body: { source },
       signal,
+    });
+  chordCard = (source: string, line: number, col: number, options: Record<string, unknown>) =>
+    this.request<ChordCard>("/api/chord-card", {
+      method: "POST",
+      body: { line, col, ...compileRequestBody(source, options) },
     });
   effectiveOptions = (source: string, options: Record<string, unknown>) =>
     this.request<EffectiveOptionsResponse>("/api/effective-options", {
