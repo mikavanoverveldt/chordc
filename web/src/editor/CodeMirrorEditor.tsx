@@ -374,6 +374,9 @@ export function CodeMirrorEditor() {
       const word = context.matchBefore(/[\w#:./-]*/);
       if (!word || (word.from === word.to && !context.explicit)) return null;
       const before = context.state.doc.sliceString(0, context.pos);
+      // Words on a ~ line are lyrics, so Enter must not complete them; chords in [ ] still do.
+      const typed = before.slice(context.state.doc.lineAt(context.pos).from);
+      if (!context.explicit && /^\s*~/.test(typed) && !/\[[^\]]*$/.test(typed)) return null;
       // On touch, lyric, literal and comment lines are prose: no popup unasked.
       const prose = /^\s*(?:[biur]*[-;]|#)/.test(context.state.doc.lineAt(context.pos).text);
       if (isTouch() && !context.explicit && prose && !insideFrontMatter(before)) return null;

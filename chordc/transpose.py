@@ -13,6 +13,7 @@ from typing import Optional
 
 from .chord import (PAREN_PATTERN, key_prefers_flats, parse_chord,
                     transpose_note)
+from .inline_lyrics import MARK_RE
 from .parser import STYLE_RE, line_kind, scan_chord_line
 
 __all__ = ["transpose_source", "shift_key"]
@@ -237,6 +238,13 @@ def transpose_source(text: str, semitones: int = 0,
             out.append(content + newline)
             continue
         first = stripped[0]
+        if first == "~" and not (block or stripped.startswith("<<<")):
+            # quotes and ``#`` are lyrics here: only ``[chord]`` marks move
+            out.append(MARK_RE.sub(lambda m: m.group(0).replace(
+                m.group(1).strip(), _transpose_token(
+                    m.group(1).strip(), offset, prefer_flats, german)),
+                content) + newline)
+            continue
         is_float = first in "<>" and (
             len(stripped) == 1 or stripped[1].isspace()
             or stripped[1] in "-=")

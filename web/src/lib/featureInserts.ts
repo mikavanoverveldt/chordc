@@ -39,6 +39,7 @@ export const INSERT_GROUPS: InsertGroup[] = [
     label: "Text and floats",
     items: [
       { id: "text", feature: "D-10", label: "Text line", text: "- lyric line\n", description: "Annotation or lyric line" },
+      { id: "chords-over-words", feature: "D-14", label: "Chords above words", text: "~ [C]words with [G]chords\n", description: "Each [chord] prints above its syllable" },
       { id: "literal", feature: "D-12", label: "Literal line", text: "; literal   spacing kept\n", description: "Spaces preserved" },
       { id: "columns-2", feature: "D-11", label: "Two columns", text: "- left  right\n", description: "Split on double spaces" },
       { id: "columns-3", feature: "D-11", label: "Three columns", text: "- left  centre  right\n", description: "Three-column text" },

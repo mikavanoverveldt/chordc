@@ -20,7 +20,8 @@ from typing import Optional
 from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
     SUS, POWER, NONE, PART_CLASS, glyph_parts, transpose_note, parse_chord
 from .config import Settings
-from . import symbols
+from . import inline_lyrics, symbols
+from .inline_lyrics import LyricLine
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
 from .fonts import place_parts, sanitize_text, supports_char
@@ -163,7 +164,8 @@ class Layout:
         self.warnings: list = []
         if nns and not (key or doc.key):
             first = next((b for b in doc.blocks
-                          if isinstance(b, ChordRow) and b.bars), None)
+                          if isinstance(b, LyricLine)
+                          or isinstance(b, ChordRow) and b.bars), None)
             if first is None or not first.key:
                 self.warnings.append(Warning(
                     line=first.line if first else 0, col=1,
@@ -429,12 +431,14 @@ class Layout:
                 if b.blank:
                     # an empty source line only spaces two text lines
                     if not b.gap or (idx + 1 < len(blocks) and isinstance(
-                            blocks[idx + 1], TextLine)):
+                            blocks[idx + 1], (TextLine, LyricLine))):
                         self._y += self._row_h(b)
                     continue
                 self._break_before(self._text_est_height(b)
                                    + TEXT_BOTTOM_MARGIN - BOTTOM_MARGIN)
                 self._draw_text(b)
+            elif isinstance(b, LyricLine):
+                inline_lyrics.draw(self, b)
             elif isinstance(b, TabRow):
                 self._break_before(tab_height(self.m, b.lines))
                 self._draw_tab(b)
@@ -512,6 +516,8 @@ class Layout:
             return self.m["sect"]
         if isinstance(b, TextLine):
             return self._text_est_height(b)
+        if isinstance(b, LyricLine):
+            return inline_lyrics.height(self, b)
         if isinstance(b, TabRow):
             return tab_height(self.m, b.lines)
         if isinstance(b, Ruler):
