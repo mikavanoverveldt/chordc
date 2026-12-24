@@ -48,6 +48,16 @@
 @keyframes dialog-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
 @keyframes dialog-out { to { transform: scale(0.98); } }
 
+/* Section outline. */
+.outline-filter { width: 100%; }
+.outline-list { margin: var(--sp-2) 0 0; padding: 0; list-style: none; }
+.outline-row { display: flex; align-items: center; gap: var(--sp-1); border-radius: var(--radius-lg); }
+.outline-row.is-selected { background: var(--pressed); }
+.outline-jump { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: var(--sp-3); min-width: 0; min-height: var(--control); padding: var(--sp-1) var(--sp-2); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.outline-jump span:first-child { overflow-wrap: anywhere; }
+.outline-bars { flex: none; color: var(--text-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.outline-up svg { transform: rotate(180deg); }
+
 /* Where the charts live. */
 .storage-choice { margin-bottom: var(--sp-3); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .storage-choice h3 { display: flex; justify-content: space-between; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-size: inherit; }

@@ -38,6 +38,7 @@ export interface SourceRow {
   line: number;
   top: number;
   bottom: number;
+  bars?: number;
 }
 
 export interface CompileResult {
