@@ -9,9 +9,18 @@ type Props = {
   x: number;
   y: number;
   onClose: () => void;
+  onProgression: () => void;
 };
 
-function InsertGroups({ role, onPick }: { role?: "menuitem"; onPick: (text: string) => void }) {
+function InsertGroups({
+  role,
+  onPick,
+  onProgression,
+}: {
+  role?: "menuitem";
+  onPick: (text: string) => void;
+  onProgression: () => void;
+}) {
   return INSERT_GROUPS.map((group) => (
     <section key={group.id} className="insert-menu-group">
       <h4>{group.label}</h4>
@@ -30,12 +39,25 @@ function InsertGroups({ role, onPick }: { role?: "menuitem"; onPick: (text: stri
           <code>{item.text.trimEnd() || "␣"}</code>
         </button>
       ))}
+      {group.id === "structure" && (
+        <button
+          type="button"
+          role={role}
+          className="insert-menu-item"
+          data-testid="insert-progression"
+          title="Common chord progressions in the chart's key"
+          onClick={onProgression}
+        >
+          <span>Progression…</span>
+          <code>I V vi IV</code>
+        </button>
+      )}
     </section>
   ));
 }
 
 /** Touch: the insert list as a sheet over the editor, which keeps focus and so the keyboard. */
-export function InsertSheet({ onClose }: { onClose: () => void }) {
+export function InsertSheet({ onClose, onProgression }: { onClose: () => void; onProgression: () => void }) {
   useBackClose(true, onClose);
   const editor = useEditor();
   return (
@@ -58,6 +80,10 @@ export function InsertSheet({ onClose }: { onClose: () => void }) {
             editor.insertText(text);
             onClose();
           }}
+          onProgression={() => {
+            onClose();
+            onProgression();
+          }}
         />
       </div>
     </div>
@@ -65,7 +91,7 @@ export function InsertSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** Right-click actions for the source pane; the Insert submenu replaces the old toolbar. */
-export function SourceContextMenu({ x, y, onClose }: Props) {
+export function SourceContextMenu({ x, y, onClose, onProgression }: Props) {
   const editor = useEditor();
   const ref = useRef<HTMLDivElement | null>(null);
   const [insertOpen, setInsertOpen] = useState(false);
@@ -171,7 +197,14 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
           role="menu"
           aria-label="Insert"
         >
-          <InsertGroups role="menuitem" onPick={insert} />
+          <InsertGroups
+            role="menuitem"
+            onPick={insert}
+            onProgression={() => {
+              onClose();
+              onProgression();
+            }}
+          />
         </div>
       )}
     </div>

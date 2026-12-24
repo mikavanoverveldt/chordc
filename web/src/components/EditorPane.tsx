@@ -4,6 +4,7 @@ import { useEditor } from "../app/store";
 import { CodeMirrorEditor } from "../editor/CodeMirrorEditor";
 import { InsertSheet, SourceContextMenu } from "./SourceContextMenu";
 import { KeyRow } from "../editor/KeyRow";
+import { ProgressionDialog } from "./ProgressionDialog";
 import { useTouch } from "../lib/touch";
 import { describeDraftAge } from "../autosave/autosave";
 
@@ -72,6 +73,7 @@ export function EditorPane() {
   const touch = useTouch();
   const [typing, setTyping] = useState(false);
   const [insertOpen, setInsertOpen] = useState(false);
+  const [progressionOpen, setProgressionOpen] = useState(false);
   // A removed editor sends no blur, so look again when the chart changes.
   useEffect(() => {
     setTyping(Boolean(document.activeElement?.classList.contains("cm-content")));
@@ -113,12 +115,16 @@ export function EditorPane() {
             </div>
           )}
           {touch && typing && <KeyRow onInsertMenu={() => setInsertOpen(true)} />}
-          {insertOpen && <InsertSheet onClose={() => setInsertOpen(false)} />}
+          {insertOpen && (
+            <InsertSheet onClose={() => setInsertOpen(false)} onProgression={() => setProgressionOpen(true)} />
+          )}
+          {progressionOpen && <ProgressionDialog onClose={() => setProgressionOpen(false)} />}
           {contextMenu && (
             <SourceContextMenu
               x={contextMenu.x}
               y={contextMenu.y}
               onClose={() => setContextMenu(null)}
+              onProgression={() => setProgressionOpen(true)}
             />
           )}
         </>

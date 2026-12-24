@@ -28,6 +28,16 @@
 .form-field { display: flex; flex-direction: column; gap: var(--sp-1); margin-bottom: var(--sp-3); }
 .form-field > span { color: var(--text-muted); font-size: var(--fs-sm); }
 .form-field input, .form-field select { width: 100%; }
+.progression-list { display: grid; margin: 0; padding: 0; border: 0; }
+.progression-list label { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 0 var(--sp-2); min-height: var(--control); padding: var(--sp-1) var(--sp-2); border-radius: var(--radius); cursor: pointer; }
+.progression-list label:hover { background: var(--hover); }
+.progression-list label:has(:checked) { background: var(--selected); }
+.progression-list input { margin: 0; accent-color: var(--accent); }
+.progression-list span { white-space: nowrap; }
+.progression-list small { margin-left: auto; white-space: nowrap; color: var(--text-muted); text-align: right; }
+.progression-preview { margin: var(--sp-3) 0 var(--sp-1); padding: var(--sp-2) var(--sp-3); min-height: calc(3em + 2 * var(--sp-2)); border: 1px solid var(--border); border-radius: var(--radius); font-family: var(--editor-font); line-height: 1.5; white-space: pre-wrap; }
+.progression-note { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+@media (pointer: coarse) { .progression-list label { min-height: 44px; } }
 .form-error { margin: var(--sp-3) 0 0; color: var(--danger); }
 .home-delete-list { margin: var(--sp-3) 0; }
 .home-delete-list li { display: block; padding: var(--sp-1) 0; color: var(--text-muted); }

@@ -283,6 +283,9 @@ their line. Drag the splitter or use the keyboard to resize panes; narrow
 windows switch to remembered Source/Preview tabs. The editor supports
 section/front-matter folding and `Ctrl+Shift+[` / `]` to fold or unfold
 everything.
+**Progression…** in the Insert menu writes a common progression (axis, 50s,
+ii-V-I, andalusian, circle of fifths, Royal Road, 8-bar blues) in the key at
+the cursor, on its own lines, with a preview.
 
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
