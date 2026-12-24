@@ -6,6 +6,7 @@ import { useEditor } from "../app/store";
 import { errorMessage } from "../app/toasts";
 import { useDesktop } from "../lib/desktop";
 import { browserHost, localPlace } from "../lib/host";
+import { LibraryBackup } from "./LibraryBackup";
 import { Modal } from "./Modal";
 
 /** "Finish in your browser", with a way out. */
@@ -139,8 +140,8 @@ function StorageChoices() {
       <Choice title={browserHost ? "This browser" : "This device"} current={!inDrive}>
         {browserHost ? (
           <p className="muted">
-            Charts are kept inside this browser. Clearing site data deletes them, so Google
-            Drive or an exported copy is safer.
+            Charts are kept inside this browser. Clearing site data deletes them, so back up
+            now and then, or use Google Drive.
           </p>
         ) : (
           <p className="muted" title={folder ?? undefined}>
@@ -159,6 +160,7 @@ function StorageChoices() {
             </button>
           )}
         </div>
+        {browserHost && !inDrive && <LibraryBackup />}
       </Choice>
       {!desktop && !browserHost && (
         <p className="muted">

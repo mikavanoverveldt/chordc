@@ -7,6 +7,7 @@ import type {
   LibraryResponse,
   PollResponse,
   PreferencesResponse,
+  RestoreBackupResponse,
   RestoreResponse,
   TokensResponse,
   TreeResponse,
@@ -32,6 +33,8 @@ export class ApiError extends Error {
 export const DRIVE_SIGNIN_EVENT = "chordc:drive-signin";
 /** Browser build only; `detail` is the text to show while the library loads. */
 export const LIBRARY_PROGRESS_EVENT = "chordc:library-progress";
+/** A restore added files or compilations: whoever lists them reloads. */
+export const LIBRARY_CHANGED_EVENT = "chordc:library-changed";
 
 const noteStatus = (status: number) => {
   if (status === 401) window.dispatchEvent(new Event(DRIVE_SIGNIN_EVENT));
@@ -235,6 +238,12 @@ export class ApiClient {
         method: "DELETE",
         body: { path },
       }),
+    );
+  /** The whole library as a zip. */
+  backup = () => this.blob("/api/backup", { method: "GET" });
+  restoreBackup = (zip: string) =>
+    this.inOrder(() =>
+      this.request<RestoreBackupResponse>("/api/backup", { method: "POST", body: { zip } }),
     );
   restore = (trashId: string) =>
     this.request<RestoreResponse>("/api/file/restore", {

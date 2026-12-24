@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { api } from "../api/client";
+import { api, LIBRARY_CHANGED_EVENT } from "../api/client";
 import type { Compilation, LibraryChart, LibraryResponse } from "../api/types";
 import { useEditor } from "../app/store";
 import { downloadBlob, fileStem, uniqueName } from "../lib/utils";
@@ -158,6 +158,9 @@ export function HomeScreen({
 
   useEffect(() => {
     void load();
+    const reload = () => void load(false);
+    window.addEventListener(LIBRARY_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(LIBRARY_CHANGED_EVENT, reload);
   }, [load]);
 
   const charts = useMemo(() => library?.charts ?? [], [library]);

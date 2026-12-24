@@ -258,6 +258,11 @@ only; the copy is a new chart at the top of the library. Compilations are stored
 in `chordc-compilations.json` in the library folder. Renames and moves made in
 the editor are followed; ones made outside it are not.
 
+**Settings → Library** backs up the whole library (charts, folders and
+compilations) as one zip, and restores such a zip into the library you have open:
+identical charts are skipped, a different chart or compilation with the same name
+is added as `name (2)`, and nothing is overwritten. A zip can be up to 32 MB.
+
 The same folder is browsed from the editor sidebar, with tabs, rename and
 delete. Tabs live in the top bar next to Compile and the single Export menu. Autosave has three modes in
 `chordc-editor.json`: **off** writes nothing, **draft** keeps timestamped local
@@ -375,7 +380,7 @@ app (see [Google Drive](#google-drive)), so that both see the same charts:
 
 Two limits of the browser-only site: Google signs you out after an hour, so you
 sign in again; and charts kept in this browser are lost when its site data is
-cleared, so export the ones that matter or keep them in Drive.
+cleared, so back up the library (**Settings → Library**) or keep it in Drive.
 
 ## Library API
 

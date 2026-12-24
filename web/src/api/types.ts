@@ -168,6 +168,17 @@ export interface RestoreResponse {
   renamed: boolean;
 }
 
+export interface RestoreBackupResponse {
+  ok: boolean;
+  /** Charts added, and charts that were here already. */
+  added: number;
+  skipped: number;
+  /** Added under a numbered name. */
+  copies: string[];
+  compilations: number;
+  failures: string[];
+}
+
 export type Provenance = "default" | "config" | "front_matter" | "override";
 
 export interface EffectiveOption {
