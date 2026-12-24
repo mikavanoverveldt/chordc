@@ -104,6 +104,13 @@ The editor's highlighting and source transposition follow the same rule.
 * `||` at the end of a row draws a double bar after its last bar. A dropped
   token never leaves `_` glue that joins the following cells.
 * `TAB`, `TAB1`..`TAB7` as a whole cell = a row of 1–7 TAB staff lines.
+* A line starting `STRUM` = a strum pattern, one eighth note per token: `D`
+  down, `U` up, `x` mute, `-` no strum, `>` before or after a stroke = accent
+  (`STRUM >D - D U - U x U`). Arrows are drawn with the count beneath
+  (`1 & 2 &`; `1 2 3` in x:8), restarting each bar of the meter (a change on
+  the row right below counts); more than 32 eighths wrap. A `#` comment may
+  follow. At least half of the words must be strokes, else the line is read as
+  usual.
 * `RULER` / `SOLID` / `DASHED` / `DOTTED` (+ optional width digit 1–9) = a
   ruler line of that style and width.
 * `NC` and `N.C.` are the same no-chord marker: the cell renders the marker

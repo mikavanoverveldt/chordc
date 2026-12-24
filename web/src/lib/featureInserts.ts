@@ -84,6 +84,7 @@ export const INSERT_GROUPS: InsertGroup[] = [
     items: [
       { id: "tab", feature: "C-20", label: "TAB staff", text: "TAB\n", description: "Six-line TAB block" },
       { id: "tab-four", feature: "C-20", label: "TAB4 staff", text: "TAB4\n", description: "Four-line TAB block" },
+      { id: "strum", feature: "C-20", label: "Strum pattern", text: "STRUM D - D U - U D U\n", description: "Stroke arrows with counts (x mute, > accent)" },
       { id: "ruler", feature: "C-20", label: "Ruler", text: "RULER\n", description: "Horizontal rule" },
       { id: "ruler-dashed", feature: "C-20", label: "Dashed ruler", text: "DASHED3\n", description: "Dashed rule, width 3" },
       { id: "colour", feature: "C-21", label: "Colour marker", text: "p1 ", description: "Colour the next chord" },

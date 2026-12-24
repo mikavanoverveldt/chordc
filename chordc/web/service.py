@@ -52,7 +52,7 @@ _VOCABULARY = {
     "navigation": sorted({"fine", "d.c.", "dc", "d.s.", "ds", "$", "o",
                           "segno", "coda", "to coda", "al coda", "al fine",
                           "d.c. al fine", "d.c. al coda", "d.s. al coda"}),
-    "directives": ["TAB", "TAB1", "TAB7", "RULER", "SOLID", "DASHED",
+    "directives": ["TAB", "TAB1", "TAB7", "STRUM", "RULER", "SOLID", "DASHED",
                    "DOTTED", "diamond", "fermata"],
     "sectionWords": ["Intro", "Verse", "Pre-Chorus", "Chorus", "Bridge",
                      "Solo", "Tag", "Outro", "Coda"],

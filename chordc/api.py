@@ -1623,6 +1623,7 @@ def _tokenize(text: str, spans: list, line_numbers: list) -> None:
             body_start = j + 1
 
     from .parser import FLOAT_RE, STYLE_RE, line_kind
+    from .strum import scan as scan_strum
     in_block = False
     depth = 0
     for k in range(body_start, len(lines)):
@@ -1678,6 +1679,17 @@ def _tokenize(text: str, spans: list, line_numbers: list) -> None:
         if kind == "section":
             spans.append(_span("section_title", stripped, n, indent,
                                indent + len(stripped), start))
+        elif kind == "strum":
+            words = [(0, "STRUM", True), *scan_strum(stripped)]
+            for at, word, ok in words:
+                spans.append(_span("tab" if ok else "unknown", word, n,
+                                   indent + at, indent + at + len(word),
+                                   start))
+            end = words[-1][0] + len(words[-1][1])
+            if "#" in stripped[end:]:
+                at = stripped.index("#", end)
+                spans.append(_span("comment", stripped[at:], n, indent + at,
+                                   indent + len(stripped), start))
         elif kind == "lyrics":
             _text_spans(line.rstrip(), indent, n, start, spans)
         else:
