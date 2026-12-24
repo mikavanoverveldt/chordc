@@ -34,6 +34,12 @@ function InsertGroups({ role, onPick }: { role?: "menuitem"; onPick: (text: stri
   ));
 }
 
+const SECTION_ACTIONS = [
+  { step: -1, label: "Move section up", keys: "Alt+Shift+↑" },
+  { step: 1, label: "Move section down", keys: "Alt+Shift+↓" },
+  { step: 0, label: "Duplicate section", keys: "Ctrl+Shift+D" },
+] as const;
+
 /** Touch: the insert list as a sheet over the editor, which keeps focus and so the keyboard. */
 export function InsertSheet({ onClose }: { onClose: () => void }) {
   useBackClose(true, onClose);
@@ -53,6 +59,22 @@ export function InsertSheet({ onClose }: { onClose: () => void }) {
         </button>
       </div>
       <div className="insert-sheet-list">
+        <section className="insert-menu-group">
+          <h4>Section at the cursor</h4>
+          {SECTION_ACTIONS.map(({ step, label }) => (
+            <button
+              key={step}
+              type="button"
+              className="insert-menu-item"
+              onClick={() => {
+                editor.editorRef.current?.section(step);
+                onClose();
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </section>
         <InsertGroups
           onPick={(text) => {
             editor.insertText(text);
@@ -174,6 +196,25 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
           <InsertGroups role="menuitem" onPick={insert} />
         </div>
       )}
+      <div className="more-menu-divider" role="separator" />
+      {SECTION_ACTIONS.map(({ step, label, keys }) => (
+        <button
+          key={step}
+          type="button"
+          role="menuitem"
+          className="more-menu-item"
+          aria-keyshortcuts={keys.replace("Ctrl", "Control").replace("↑", "ArrowUp").replace("↓", "ArrowDown")}
+          onMouseEnter={() => setInsertOpen(false)}
+          onClick={() => {
+            editor.editorRef.current?.section(step);
+            editor.editorRef.current?.focus();
+            onClose();
+          }}
+        >
+          {label}
+          <span className="menu-hint" aria-hidden="true">{keys}</span>
+        </button>
+      ))}
     </div>
   );
 }

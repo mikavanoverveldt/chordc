@@ -54,6 +54,7 @@ import {
 } from "./decorations";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { isTouch } from "../lib/touch";
+import { sectionCommand } from "./moveSection";
 import { frontMatterLineCount } from "../lib/frontmatter";
 
 const setTokens = StateEffect.define<TokenLine[]>();
@@ -445,6 +446,10 @@ export function CodeMirrorEditor() {
         EditorView.lineWrapping,
         keymap.of([
           indentWithTab,
+          // Ahead of the defaults, which copy a line on Alt+Shift+arrows.
+          { key: "Alt-Shift-ArrowUp", run: sectionCommand(-1) },
+          { key: "Alt-Shift-ArrowDown", run: sectionCommand(1) },
+          { key: "Mod-Shift-d", run: sectionCommand(0), preventDefault: true },
           ...defaultKeymap,
           ...historyKeymap,
           ...searchKeymap,
@@ -521,6 +526,9 @@ export function CodeMirrorEditor() {
         if (position === null) return;
         view.dispatch({ selection: { anchor: position } });
         view.focus();
+      },
+      section(step) {
+        sectionCommand(step)(view);
       },
       foldAll() {
         foldAllSections(view);

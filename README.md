@@ -282,7 +282,10 @@ A failed compile keeps the last good pages marked **stale**; warnings jump to
 their line. Drag the splitter or use the keyboard to resize panes; narrow
 windows switch to remembered Source/Preview tabs. The editor supports
 section/front-matter folding and `Ctrl+Shift+[` / `]` to fold or unfold
-everything.
+everything. `Alt+Shift+Up` / `Down` moves the section at the cursor past its
+neighbour, and `Ctrl+Shift+D` (`Cmd` on a Mac) duplicates it, numbering the
+copy (`Verse 2`); both are also in the source's right-click menu and, on touch,
+under **Insert**.
 
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
