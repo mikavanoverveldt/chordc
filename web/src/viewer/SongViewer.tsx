@@ -32,10 +32,11 @@ import { SheetPage, usePdf } from "./SheetPage";
 import { prettyKey, SongList, songTitle } from "./SongList";
 import type { SongSet } from "./types";
 import { useReadingGestures, useWakeLock } from "./touchReading";
+import { useTrim } from "./trimMargins";
 import { useSong } from "./useSong";
 import { ViewButton } from "./ViewButton";
 import { viewItems } from "./viewMenu";
-import { runViewShortcut, type ViewContext } from "./viewOptions";
+import { runViewShortcut, useViewOption, type ViewContext } from "./viewOptions";
 
 export type SongViewerProps = {
   path: string;
@@ -122,7 +123,9 @@ export function SongViewer(props: SongViewerProps) {
   if (song.status === "error") held.current = null;
   const { doc, from, error: drawError } = usePdf(held.current?.pdf ?? null);
   const error = song.error ?? drawError;
-  const natural = held.current ?? { width: 612, height: 792 };
+  const [trim] = useViewOption("trim", false);
+  const crop = useTrim(doc, trim);
+  const natural = crop ?? held.current ?? { width: 612, height: 792 };
 
   const index = set.charts.findIndex((chart) => chart.path === path);
   const chart = set.charts[index];
@@ -594,9 +597,9 @@ export function SongViewer(props: SongViewerProps) {
               </div>
             ) : (
               <div className={`viewer-pages ${song.pdf ? "" : "is-waiting"}`}>
-                {doc ? (
+                {doc && crop !== undefined ? (
                   Array.from({ length: pageCount }, (_, number) => (
-                    <SheetPage key={number} doc={doc} pageNumber={number + 1} width={pageWidth} height={pageHeight} />
+                    <SheetPage key={number} doc={doc} pageNumber={number + 1} width={pageWidth} height={pageHeight} crop={crop} />
                   ))
                 ) : (
                   <>

@@ -6,6 +6,7 @@ import type { ViewItem } from "./viewOptions";
 
 export const viewItems: ViewItem[] = [
   // How the sheet looks
+  { id: "trim", type: "toggle", label: "Trim margins" },
 
   // What is on the sheet
 
