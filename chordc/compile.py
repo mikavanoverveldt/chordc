@@ -7,6 +7,7 @@ an explicit :class:`~chordc.config.Settings` and returns the layout result.
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass, replace
 from typing import Optional
@@ -49,6 +50,8 @@ class RenderOptions:
     capo_shapes: bool = False
     #: markdown lyrics page (SPEC 5.6); ``None`` falls back to front matter
     lyrics: Optional[str] = None
+    #: contents page before a book of several charts (SPEC 5.6)
+    toc: bool = False
 
     def merged(self, **overrides) -> "RenderOptions":
         known = {f for f in self.__dataclass_fields__}
@@ -73,6 +76,8 @@ class RenderOptions:
         if self.spelling not in (None, "auto", "sharps", "flats"):
             raise ValueError(
                 "spelling must be auto, sharps or flats")
+        if not isinstance(self.toc, bool):
+            raise ValueError("toc must be true or false")
         if not isinstance(self.capo_shapes, bool):
             raise ValueError("capo_shapes must be true or false")
         if self.lyrics is not None and not isinstance(self.lyrics, str):
@@ -223,6 +228,7 @@ def compile_sources(sources: list[str], settings: Settings,
     warnings = []
     first_lay = None
     metadata = {}
+    entries = []
     for idx, source in enumerate(sources):
         chart_opts = child_opts
         if source_dates and source_dates[idx]:
@@ -235,11 +241,21 @@ def compile_sources(sources: list[str], settings: Settings,
             for warning in result.warnings:
                 warning.file = labels[idx]
         offset = len(pages)
+        name = os.path.splitext(os.path.basename(
+            labels[idx] if labels else ""))[0]
+        entries.append((lay.title or name or "Untitled", lay.artist,
+                        result.metadata.get("sheet_key", ""), offset))
         for row in result.rows:
             row.page += offset
         pages.extend(result.pages)
         rows.extend(result.rows)
         warnings.extend(result.warnings)
+    if opts.toc and len(sources) > 1:
+        from .toc import contents_pages
+        contents = contents_pages(first_lay, settings, entries)
+        for row in rows:
+            row.page += len(contents)
+        pages[:0] = contents
     _renumber_footers(pages, settings)
     metadata["title"] = first_lay.title if first_lay else metadata.get("title", "")
     metadata["artist"] = (first_lay.artist if first_lay

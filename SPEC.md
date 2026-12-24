@@ -428,8 +428,11 @@ title text (not the box). Custom: `P1 #f53497`,
 ### 5.6 Lyrics page & compilation
 * Lyrics page: markdown subset (`#`..`####`, `*italic*`, `**bold**`,
   `***both***`, `---` rule, `>` blockquote, `+` page break). Font auto-scaled.
-* Compilation: several charts + optional lyrics + TOC (alignment, numbering,
-  separators, zebra stripes) in one PDF.
+* Compilation: several charts + optional lyrics + TOC in one PDF.
+* Contents page (`--toc`, two or more charts): in front of the book, one
+  clickable line per chart with title (else file name), artist, key as printed
+  and first page, numbered like the footers. Long lists continue on further
+  contents pages.
 
 ---
 
