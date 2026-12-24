@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import * as pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { drawPage, pageBox, useDevicePixelRatio } from "../preview/sheet";
+import { darkenInk, STAGE_DARK } from "./stageDark";
+import { useViewOption } from "./viewOptions";
 
 export function usePdf(pdf: ArrayBuffer | null) {
   const [loaded, setLoaded] = useState<{ doc: PDFDocumentProxy; from: ArrayBuffer } | null>(null);
@@ -52,6 +54,7 @@ export function SheetPage({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const dpr = useDevicePixelRatio();
+  const [dark] = useViewOption(STAGE_DARK, false);
 
   useEffect(() => {
     let alive = true;
@@ -60,7 +63,8 @@ export function SheetPage({
       const natural = (await doc.getPage(pageNumber)).getViewport({ scale: 1 });
       const box = pageBox(natural.width, natural.height, width, dpr);
       if (!alive) return;
-      const canvas = await drawPage(doc, pageNumber, box.scale * dpr, (next) => (task = next));
+      const ink = dark ? darkenInk : undefined;
+      const canvas = await drawPage(doc, pageNumber, box.scale * dpr, (next) => (task = next), ink);
       if (!alive) return;
       // Stretched to the box, so a resize scales the old bitmap meanwhile.
       canvas.style.cssText = "display:block;width:100%;height:100%";
@@ -72,7 +76,7 @@ export function SheetPage({
       alive = false;
       task?.cancel();
     };
-  }, [doc, pageNumber, width, dpr]);
+  }, [doc, pageNumber, width, dpr, dark]);
 
   return (
     <div
