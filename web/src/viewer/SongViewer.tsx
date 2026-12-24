@@ -30,12 +30,13 @@ import { attachPinch, type PinchHandlers, type Point } from "../preview/pinch";
 import { printSheet, removePrintSheet } from "./printSheet";
 import { SheetPage, usePdf } from "./SheetPage";
 import { prettyKey, SongList, songTitle } from "./SongList";
+import { SPREAD_GAP, spreadWidth, twoPageItem } from "./twoPageSpread";
 import type { SongSet } from "./types";
 import { useReadingGestures, useWakeLock } from "./touchReading";
 import { useSong } from "./useSong";
 import { ViewButton } from "./ViewButton";
 import { viewItems } from "./viewMenu";
-import { runViewShortcut, type ViewContext } from "./viewOptions";
+import { runViewShortcut, useViewOption, type ViewContext } from "./viewOptions";
 
 export type SongViewerProps = {
   path: string;
@@ -129,14 +130,20 @@ export function SongViewer(props: SongViewerProps) {
   const previous = set.charts[index - 1];
   const next = set.charts[index + 1];
 
-  const fit = listHidden
-    ? Math.min(WIDE_MAX, desk.width)
-    : Math.min(desk.width, (desk.height * natural.width) / natural.height);
+  const pageCount = doc?.numPages ?? 0;
+  const [twoPages] = useViewOption(twoPageItem.id, false);
+  const paired = twoPages ? spreadWidth(desk, natural, pageCount) : null;
+  const spread = paired !== null;
+  const fit =
+    paired ??
+    (listHidden
+      ? Math.min(WIDE_MAX, desk.width)
+      : Math.min(desk.width, (desk.height * natural.width) / natural.height));
   const pageWidth = Math.max(160, Math.floor(zoom === null ? fit : natural.width * zoom));
   const pageHeight = Math.round((pageWidth * natural.height) / natural.width);
   const scale = pageWidth / natural.width;
-  const pageCount = doc?.numPages ?? 0;
-  const sides = listHidden && (desk.width - pageWidth) / 2 + (touch ? 4 : DESK_PAD) >= SIDE_ROOM;
+  const sheetWidth = spread ? 2 * pageWidth + SPREAD_GAP : pageWidth;
+  const sides = listHidden && (desk.width - sheetWidth) / 2 + (touch ? 4 : DESK_PAD) >= SIDE_ROOM;
 
   const nns = Boolean(song.compileOptions.nns);
   const nnsTitle = nns ? "Nashville numbers do not change with the key" : undefined;
@@ -183,6 +190,12 @@ export function SongViewer(props: SongViewerProps) {
     } else node.scrollTop = position.current * node.scrollHeight;
   }, [pageHeight]);
 
+  // Going into or out of pairs keeps the page being read, at the top of its row.
+  useLayoutEffect(() => {
+    goToPage(spread ? page - ((page - 1) % 2) : page);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spread]);
+
   /** Where each page starts, as a scroll position. */
   const pageTops = () => {
     const pages = Array.from(scroller.current?.querySelectorAll<HTMLElement>(".sheet-page") ?? []);
@@ -195,7 +208,9 @@ export function SongViewer(props: SongViewerProps) {
     position.current = node.scrollTop / (node.scrollHeight || 1);
     const atEnd = node.scrollTop > 0 && node.scrollTop + node.clientHeight >= node.scrollHeight - 2;
     const seen = pageTops().filter((top) => top <= node.scrollTop + node.clientHeight / 3).length;
-    setPage(atEnd ? pageCount : Math.max(1, seen));
+    const number = atEnd ? pageCount : Math.max(1, seen);
+    // A pair goes by its left page.
+    setPage(spread ? number - ((number - 1) % 2) : number);
   };
 
   const goToPage = (number: number) => {
@@ -537,12 +552,12 @@ export function SongViewer(props: SongViewerProps) {
             <button
               type="button"
               className="icon-button"
-              aria-label={listHidden ? "Fit width" : "Fit page"}
-              title={listHidden ? "Fit width (0)" : "Fit page (0)"}
+              aria-label={listHidden && !spread ? "Fit width" : "Fit page"}
+              title={listHidden && !spread ? "Fit width (0)" : "Fit page (0)"}
               aria-pressed={zoom === null}
               onClick={() => setZoom(null)}
             >
-              {listHidden ? <FitWidthIcon /> : <FitPageIcon />}
+              {listHidden && !spread ? <FitWidthIcon /> : <FitPageIcon />}
             </button>
           </div>
 
@@ -593,7 +608,15 @@ export function SongViewer(props: SongViewerProps) {
                 </button>
               </div>
             ) : (
-              <div className={`viewer-pages ${song.pdf ? "" : "is-waiting"}`}>
+              <div
+                className={`viewer-pages ${spread ? "is-spread" : ""} ${song.pdf ? "" : "is-waiting"}`}
+                // Fitted, each pair gets a screenful, so a turn shows the next two and nothing else.
+                style={
+                  spread
+                    ? { gap: SPREAD_GAP, gridAutoRows: zoom === null ? `minmax(${desk.height}px, max-content)` : undefined }
+                    : undefined
+                }
+              >
                 {doc ? (
                   Array.from({ length: pageCount }, (_, number) => (
                     <SheetPage key={number} doc={doc} pageNumber={number + 1} width={pageWidth} height={pageHeight} />
