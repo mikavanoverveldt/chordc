@@ -236,6 +236,13 @@ with title, artist, key, capo, pages and edit time. Search and filter it, drag
 charts between folders, then open, edit, rename, duplicate, move, export or
 delete them.
 
+Search `chords: F G Em Am` or `chords: 4 5 3m 6m` (`4-5-3m-6m`) to list the
+charts playing that progression in any key, with the section it is in. Only the
+distances between the chords count, so `1 4 5` also finds `4 b7 1`. `C` finds
+`C7` and `Cmaj7`, `Em` finds `Em7`; repeated chords count once, `%` and repeats
+are played out, a slash bass matters only if you type it, and a match stays
+inside one section.
+
 **New chart** (the button, `Ctrl+N` or the sidebar) writes the file straight
 away, named after the title, into the folder the library or sidebar is showing
 you; an existing name gets a number. The sample stays unsaved until you save it

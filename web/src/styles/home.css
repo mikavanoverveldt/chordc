@@ -99,7 +99,7 @@
 .home-title, .home-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-title { min-width: 0; font-weight: 600; }
 /* Always visible beside a long title, never the larger part. */
-.home-row-book { flex: none; max-width: 40%; overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+.home-row-book, .home-row-found { flex: none; max-width: 40%; overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
 .home-artist, .home-col-capo, .home-col-pages, .home-edited { color: var(--text-muted); }
 .home-edited { overflow: hidden; font-size: var(--fs-sm); white-space: nowrap; }
 .home-edited-time { grid-area: 1 / 1; overflow: hidden; }
@@ -220,6 +220,9 @@
   .home-row { height: 48px; grid-template-rows: auto auto; align-content: center; row-gap: 0; }
   .home-row > * { grid-row: 1 / 3; }
   .home-row .home-title-cell { grid-area: 1 / 2; }
+  /* Its own line, so the sections do not squeeze the title. */
+  .home-row .home-title-cell:has(.home-row-found) { flex-wrap: wrap; row-gap: 0; }
+  .home-row .home-row-found { flex-basis: 100%; max-width: 100%; }
   .home-row .home-artist { grid-area: 2 / 2; font-size: var(--fs-sm); line-height: 1.3; }
   .home-row .home-col-key { grid-column: 3; }
   .home-row .home-col-edited { grid-column: 4; }

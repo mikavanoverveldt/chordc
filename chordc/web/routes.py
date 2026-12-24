@@ -112,6 +112,8 @@ def _get(host, path: str, q) -> Response:
         return json_response(host.app.list_tree())
     if path == "/api/library":
         return json_response(host.app.library())
+    if path == "/api/search":
+        return json_response(host.app.search_chords(q("chords")))
     if path == "/api/file":
         rel, source, revision = host.app.read_revision(q("path"))
         payload = {"ok": True, "path": rel, "revision": revision}

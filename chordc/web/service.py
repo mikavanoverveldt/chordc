@@ -22,7 +22,7 @@ import unicodedata
 from pathlib import Path, PureWindowsPath
 from typing import Any, Optional
 
-from .. import api
+from .. import api, progression
 from ..compile import RenderOptions, compile_source
 from ..config import Settings, load_config
 from ..parser import parse
@@ -209,6 +209,8 @@ class EditorService:
         self.base_settings = settings or load_config(config_path)
         self.config_path = config_path
         self._library_cache: dict[tuple, dict] = {}
+        #: the last library listing, which ``chords:`` searches
+        self._listed: list[dict] = []
         self._lock = threading.Lock()
         self._purge_trash()
 
@@ -800,7 +802,7 @@ class EditorService:
         charts: list[dict] = []
         folders: list[dict] = []
         cache: dict[tuple, dict] = {}
-        entries = self.entries()
+        entries = self._listed = self.entries()
         self._prefetch(entries)
         for entry in entries:
             if entry["kind"] == "folder":
@@ -856,6 +858,26 @@ class EditorService:
                 "lyrics": sum(1 for item in charts if item["lyrics"]),
             },
         }
+
+    def _search_entries(self) -> list[dict]:
+        return self._listed or self.entries()
+
+    def search_chords(self, query: str) -> dict:
+        """Charts playing a progression, with the sections it is in."""
+        german = self.base_settings.german_read()
+        wanted = progression.read_query(query, german)
+        matches = {}
+        for entry in self._search_entries():
+            if entry["kind"] == "folder":
+                continue
+            try:
+                found = progression.find(
+                    self._library_source(entry), wanted, german)
+            except Exception:
+                continue  # the library row already reports a broken chart
+            if found is not None:
+                matches[entry["path"]] = found
+        return {"ok": True, "matches": matches}
 
     def sample(self) -> str:
         from .sample import SAMPLE_SHEET

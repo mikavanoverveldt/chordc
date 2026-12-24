@@ -31,6 +31,7 @@ import {
 } from "../lib/drag";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { SelectionMenu } from "./home/SelectionMenu";
+import { FoundIn, ProgressionEmpty, useProgressionSearch } from "./home/progressionSearch";
 import { ExportMenu } from "./ExportMenu";
 import { FolderButton } from "./FolderButton";
 import { LibraryDeleteDialog } from "./LibraryDeleteDialog";
@@ -213,9 +214,15 @@ export function HomeScreen({
     [charts],
   );
 
+  const progression = useProgressionSearch(query, library);
+  const matches = progression?.matches;
+  const needle = progression ? "" : query;
   const rows = useMemo(
-    () => visibleCharts(charts, library?.recent ?? [], section, keyFilter, query, sort, books),
-    [books, charts, keyFilter, library?.recent, query, section, sort],
+    () => visibleCharts(
+      matches ? charts.filter((chart) => matches[chart.path]) : charts,
+      library?.recent ?? [], section, keyFilter, needle, sort, books,
+    ),
+    [books, charts, keyFilter, library?.recent, matches, needle, section, sort],
   );
 
   const visiblePaths = useMemo(() => rows.map((chart) => chart.path), [rows]);
@@ -246,15 +253,15 @@ export function HomeScreen({
   }, [books, library, section]);
 
   useEffect(() => {
-    // Before the library arrives there are no rows to prune against.
-    if (!library) return;
+    // Before the library (or a chord search) arrives there are no rows to prune against.
+    if (!library || progression?.pending) return;
     setSelectedPaths((prev) => {
       const visible = new Set(visiblePaths);
       const next = prev.filter((path) => visible.has(path));
       return next.length === prev.length ? prev : next;
     });
     setAnchorPath((prev) => (prev && visiblePaths.includes(prev) ? prev : null));
-  }, [library, visiblePaths]);
+  }, [library, progression?.pending, visiblePaths]);
 
   useEffect(() => {
     if (selectAllRef.current) {
@@ -1077,7 +1084,7 @@ export function HomeScreen({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={touch ? "Search" : "Search by title, artist or key"}
+              placeholder={touch ? "Search" : "Title, artist, key or chords: C F G"}
               onKeyDown={(event) => {
                 // Put the on-screen keyboard away so the results show.
                 if (touch && event.key === "Enter") event.currentTarget.blur();
@@ -1184,7 +1191,13 @@ export function HomeScreen({
               </EmptyState>
             )}
             {!loading && !error && charts.length > 0 && rows.length === 0 && (
-              filtering ? (
+              progression ? (
+                <ProgressionEmpty
+                  search={progression}
+                  narrowed={section.kind !== "all" || keyFilter !== "any"}
+                  onClear={clearFilters}
+                />
+              ) : filtering ? (
                 <EmptyState
                   title="No charts match."
                   actions={
@@ -1311,6 +1324,7 @@ export function HomeScreen({
                           {copyOf.get(chart.path)}
                         </span>
                       )}
+                      <FoundIn sections={matches?.[chart.path]} />
                       {chart.errors > 0 && (
                         <span
                           className="home-row-error"
