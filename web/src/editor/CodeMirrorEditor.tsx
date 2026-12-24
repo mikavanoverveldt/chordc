@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { EditorState, StateEffect, StateField, Compartment, RangeSet, Prec } from "@codemirror/state";
+import { EditorSelection, EditorState, StateEffect, StateField, Compartment, RangeSet, Prec } from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -12,7 +12,6 @@ import {
   hoverTooltip,
   keymap,
   lineNumbers,
-  rectangularSelection,
   tooltips,
   type DecorationSet,
 } from "@codemirror/view";
@@ -52,6 +51,7 @@ import {
   tokenRanges,
   whitespaceRanges,
 } from "./decorations";
+import { multiCursor } from "./multiCursor";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { isTouch } from "../lib/touch";
 import { frontMatterLineCount } from "../lib/frontmatter";
@@ -183,12 +183,14 @@ const caretOutOfMetadata = EditorState.transactionFilter.of((transaction) => {
   if (!transaction.selection && !transaction.docChanged) return transaction;
   const doc = transaction.newDoc;
   const start = bodyFrom(doc, frontMatterLineCount(doc.toString()));
-  const { anchor, head } = transaction.newSelection.main;
-  if (start < 0 || (anchor >= start && head >= start)) return transaction;
-  return [
-    transaction,
-    { selection: { anchor: Math.max(start, anchor), head: Math.max(start, head) }, sequential: true },
-  ];
+  const { ranges, main } = transaction.newSelection;
+  if (start < 0 || ranges.every((range) => range.from >= start)) return transaction;
+  // With several cursors, those in the hidden lines are dropped.
+  const body = ranges.filter((range) => range.from >= start);
+  const selection = body.length
+    ? EditorSelection.create(body, Math.max(0, body.indexOf(main)))
+    : { anchor: Math.max(start, main.anchor), head: Math.max(start, main.head) };
+  return [transaction, { selection, sequential: true }];
 });
 
 const metadataCompartment = new Compartment();
@@ -422,7 +424,7 @@ export function CodeMirrorEditor() {
         highlightActiveLineGutter(),
         highlightActiveLine(),
         // Fingers get the native caret, selection handles and copy/paste bar.
-        touch ? touchExtensions : [drawSelection(), rectangularSelection()],
+        touch ? touchExtensions : [drawSelection(), multiCursor],
         dropCursor(),
         // Inside the compartment, so clearing history also drops the restored one.
         historyCompartment.of([history(), past ? historyField.init(() => past) : []]),
