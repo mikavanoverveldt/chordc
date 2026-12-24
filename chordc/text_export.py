@@ -1,0 +1,181 @@
+"""A chart as aligned monospace text, to paste into a chat or a mail."""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from .compile import RenderOptions, compile_source
+from .config import Settings
+from .layout import Layout
+from .lyrics import parse_markdown
+from .parser import (Bar, ChordRow, Item, PageBreak, SectionTitle, TextLine)
+
+__all__ = ["chart_text"]
+
+_MARKS = {"$": "Segno", "\u00a7": "Segno", "o": "To Coda", "O": "Coda",
+          "fine": "Fine"}
+
+
+def _item(lay: Layout, it: Item) -> str:
+    """One slot, with pushes and ties written as in a chart (SPEC 3)."""
+    if it.simile is not None:
+        text = "%%" if it.simile_wide else "%"
+    elif it.rest:
+        text = it.rest
+    elif it.slash:
+        text = "/"
+    elif it.chord is None:
+        text = ""
+    elif it.chord.nc:
+        text = "N.C."
+    else:
+        text = lay._chord_text(lay.chord_of(it))
+    text = "(" * it.bracket_open + text + ")" * it.bracket_close
+    if it.diamond:
+        text = f"<{text}>"
+    if it.push:
+        text = "<" * it.push + text
+    if it.tie:
+        text += "^"
+    if it.fermata:
+        text = f"{text} (hold)".lstrip()
+    return text
+
+
+def _cell(lay: Layout, bar: Bar, volta: Optional[str]) -> str:
+    parts = [volta or "", (bar.timesig or "").replace(":", "/"),
+             *(_item(lay, it) for it in bar.items)]
+    return " ".join(p for p in parts if p) + ("^" if bar.tie_over else "")
+
+
+def _place(labels: list) -> str:
+    """``(column, text)`` pairs on one line; a label never covers another."""
+    line = ""
+    for col, text in labels:
+        gap = max(col - len(line), 1 if line else 0)
+        line += " " * gap + text
+    return line
+
+
+def _rows(lay: Layout) -> dict:
+    """``id(block) -> rows`` of cells, transposed, for every chord row."""
+    out = {}
+    volta = None
+    for block in lay.doc.blocks:
+        if not isinstance(block, ChordRow):
+            continue
+        if block.key:
+            lay.key_pc = lay._row_key_pc(block.key)
+        rows = []
+        for chunk in lay._row_chunks(block):
+            cells = []
+            for bar in chunk.bars:
+                cells += [None] * bar.indent
+                cells.append((bar, _cell(lay, bar, bar.volta
+                                         if bar.volta != volta else None)))
+                volta = bar.volta
+            rows.append((chunk, cells))
+        out[id(block)] = rows
+    return out
+
+
+def _row(lay: Layout, row: ChordRow, cells: list, widths: list,
+         repeats: bool) -> list[str]:
+    note = lay._transpose_text
+    out = []
+    if row.key and not getattr(row, "_visual_tail", False):
+        out.append("Key: " + note(f"[{row.key}]"))
+    if row.float_left:
+        out.append(note(row.float_left))
+    line, above, times, previous = "", [], "", None
+    for col, cell in enumerate(cells):
+        if cell is None:
+            line += "|" if previous else " "
+            line += " " * (widths[col] + (4 if repeats else 2))
+            previous = None
+            continue
+        bar, text = cell
+        line += "|"
+        if repeats:
+            line += ": " if bar.repeat_open else "  "
+        else:
+            line += " "
+        start = len(line)
+        line += text.ljust(widths[col])
+        line += (" :" if bar.repeat_close else "  ") if repeats else " "
+        for marker in (bar.marker if bar.marker_pos == "start" else None,
+                       *(a.annotation for a in bar.items),
+                       bar.marker if bar.marker_pos == "end" else None,
+                       bar.end_marker):
+            if marker:
+                words = " ".join(_MARKS.get(w, w) for w in marker.split())
+                above.append((start, note(words)))
+        if bar.repeat_close and bar.repeat_times:
+            if col == len(cells) - 1:
+                times = " " + bar.repeat_times
+            else:
+                above.append((start, bar.repeat_times))
+        previous = bar
+    if previous:
+        line += "|" + times
+    if row.float_right:
+        line += "  " + note(row.float_right)
+    if above:
+        out.append(_place(above))
+    out.append(line)
+    return out
+
+
+def chart_text(source: str, settings: Settings,
+               options: Optional[RenderOptions] = None) -> str:
+    """``source`` as plain text, with the chords the PDF would show."""
+    lay, result = compile_source(source, settings, options)
+    meta = result.metadata
+    lay.key_pc = lay._key_pc(lay.key_name)  # layout left it at the last row's
+    rows = _rows(lay)
+    every = [row for chunks in rows.values() for row in chunks]
+    repeats = any(c and (c[0].repeat_open or c[0].repeat_close)
+                  for _row_, cells in every for c in cells)
+    widths = [1] * max((len(cells) for _row_, cells in every), default=0)
+    for _chunk, cells in every:
+        for col, cell in enumerate(cells):
+            if cell:
+                widths[col] = max(widths[col], len(cell[1]))
+
+    head = [lay.kicker, " - ".join(x for x in (lay.title, lay.artist) if x)]
+    tempo = str(lay.tempo).strip()
+    head.append(", ".join(x for x in (
+        meta.get("sheet_key") and f"Key: {meta['sheet_key']}",
+        lay.capo and f"Capo {lay.capo}"
+        + (" (shapes)" if lay.capo_shapes else ""),
+        str(lay.time_signature).replace(":", "/"),
+        f"{tempo} bpm" if tempo.isdigit() else tempo) if x))
+    out = [x for x in head if x] + [""]
+
+    for block in lay.doc.blocks:
+        if isinstance(block, ChordRow):
+            for chunk, cells in rows[id(block)]:
+                out += _row(lay, chunk, cells, widths, repeats)
+        elif isinstance(block, SectionTitle):
+            cols = [lay._transpose_text(c) for c in block.columns]
+            title = f"[{lay._transpose_text(block.text)}]"
+            out += ["", "  ".join(
+                [title, *(c for c in cols[block.box + 1:] if c)])]
+        elif isinstance(block, TextLine):
+            text = lay._transpose_text(block.text)
+            out.append(("  " if block.block and text else "") + text)
+        elif isinstance(block, PageBreak):
+            out.append("")
+
+    lyrics = options.lyrics if options and options.lyrics is not None \
+        else lay.doc.lyrics
+    if lyrics and lyrics.strip():
+        out.append("")
+        out += ["".join(t for t, _style in b.spans)
+                for b in parse_markdown(lyrics)]
+
+    lines: list[str] = []
+    for line in (x.rstrip() for x in out):
+        if line or (lines and lines[-1]):
+            lines.append(line)
+    return "\n".join(lines).strip("\n") + "\n"

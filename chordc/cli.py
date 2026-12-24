@@ -256,6 +256,30 @@ def _build_transpose_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _build_text_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="chordc text",
+        description="Print a chart as aligned monospace text, for a chat "
+                    "or a mail.",
+    )
+    p.add_argument("input", metavar="FILE", help="chart file ('-' for stdin)")
+    p.add_argument("-t", "--transpose", type=int, default=0, metavar="N",
+                   help="transpose all chords by N semitones")
+    p.add_argument("-k", "--key", default=None, metavar="KEY",
+                   help="transpose the chart into this key")
+    p.add_argument("--source-key", default=None, metavar="KEY",
+                   help="key the chart is written in (default: front matter)")
+    p.add_argument("--nns", action="store_true",
+                   help="write chords as Nashville numbers")
+    p.add_argument("--capo-shapes", action="store_true",
+                   help="write capo-relative shapes (front-matter capo)")
+    p.add_argument("-o", "--output", default=None,
+                   help="output text file (default: stdout)")
+    p.add_argument("--config", default=None, metavar="FILE",
+                   help="YAML configuration file")
+    return p
+
+
 def _build_watch_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="chordc watch",
@@ -354,6 +378,30 @@ def _transpose(argv: list[str]) -> int:
     return 0
 
 
+def _text(argv: list[str]) -> int:
+    args = _build_text_parser().parse_args(argv)
+    from .text_export import chart_text
+    try:
+        text = chart_text(
+            _read_input(args.input), load_config(args.config),
+            RenderOptions(transpose=args.transpose, key=args.key,
+                          source_key=args.source_key, nns=args.nns,
+                          capo_shapes=args.capo_shapes).validate())
+        if args.output in (None, "-"):
+            # a redirected Windows console is not UTF-8 by itself
+            if hasattr(sys.stdout, "reconfigure"):
+                sys.stdout.reconfigure(encoding="utf-8")
+            sys.stdout.write(text)
+        else:
+            with open(args.output, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            print(f"wrote {args.output}")
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def _watch(argv: list[str]) -> int:
     args = _build_watch_parser().parse_args(argv)
     if args.interval <= 0:
@@ -443,6 +491,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         return _watch(argv[1:])
     if argv and argv[0] == "transpose":
         return _transpose(argv[1:])
+    if argv and argv[0] == "text":
+        return _text(argv[1:])
     if argv and argv[0] == "serve":
         return _serve(argv[1:])
     if argv and argv[0] == "app":

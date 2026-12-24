@@ -28,6 +28,7 @@ from ..config import Settings, load_config
 from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
+from ..text_export import chart_text
 from ..transpose import transpose_source
 
 TEXT_SUFFIXES = {".txt", ".text", ".chord", ".chart", ".crd", ".chords",
@@ -923,12 +924,16 @@ class EditorService:
                 source_key=render.source_key, german=settings.german_read())
             return out.encode("utf-8"), "text/plain; charset=utf-8", \
                 self.download_name(filename, ".txt")
+        if fmt == "chat":
+            out = chart_text(source, settings, render)
+            return out.encode("utf-8"), "text/plain; charset=utf-8", \
+                self.download_name(filename, ".txt")
         if fmt == "warnings":
             _, result = compile_source(source, settings, render)
             data = json.dumps(api.diagnostics(result), indent=2).encode("utf-8")
             return data, "application/json; charset=utf-8", \
                 self.download_name(filename, ".json")
-        raise ServiceError("format must be pdf, html, txt or warnings")
+        raise ServiceError("format must be pdf, html, txt, chat or warnings")
 
     @staticmethod
     def download_name(filename: Any, suffix: str) -> str:

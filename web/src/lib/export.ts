@@ -2,12 +2,13 @@ import { api } from "../api/client";
 import { isTouch } from "./touch";
 import { downloadBlob, fileStem } from "./utils";
 
-export type ExportFormat = "pdf" | "html" | "txt" | "warnings";
+export type ExportFormat = "pdf" | "html" | "txt" | "chat" | "warnings";
 
 export const EXPORT_FORMATS: Array<{ id: ExportFormat; label: string }> = [
   { id: "pdf", label: "PDF" },
   { id: "html", label: "HTML" },
   { id: "txt", label: "Text" },
+  { id: "chat", label: "Copy as text" },
   { id: "warnings", label: "Warnings JSON" },
 ];
 
