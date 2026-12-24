@@ -236,6 +236,10 @@ with title, artist, key, capo, pages and edit time. Search and filter it, drag
 charts between folders, then open, edit, rename, duplicate, move, export or
 delete them.
 
+A sheet on screen in the viewer for 30 seconds counts as played. The list then
+has a **Played** column ("3 weeks ago · 4×"); sort by it, and again to put the
+songs you have neglected first. The history is kept on this device only.
+
 **New chart** (the button, `Ctrl+N` or the sidebar) writes the file straight
 away, named after the title, into the folder the library or sidebar is showing
 you; an existing name gets a number. The sample stays unsaved until you save it

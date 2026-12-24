@@ -13,6 +13,7 @@ import {
 } from "../lib/export";
 import { useBackClose } from "../lib/backClose";
 import { localPlace } from "../lib/host";
+import { readPlayed } from "../lib/recentlyPlayed";
 import {
   deleteLibraryFiles,
   duplicateLibraryFiles,
@@ -56,6 +57,7 @@ import {
   EmptyState,
   KeySymbol,
   LibraryLoading,
+  PlayedCell,
   RowEdit,
   SortHeader,
   relativeTime,
@@ -184,6 +186,8 @@ export function HomeScreen({
   }, [library, toast]);
   // A column no chart fills is left out.
   const hasCapo = charts.some((chart) => chart.capo != null);
+  const played = useMemo(() => readPlayed(library?.folder), [library]);
+  const hasPlayed = charts.some((chart) => played[chart.path]);
   const selectedSet = useMemo(() => new Set(selectedPaths), [selectedPaths]);
   const selectedCharts = useMemo(
     () => charts.filter((chart) => selectedSet.has(chart.path)),
@@ -214,8 +218,8 @@ export function HomeScreen({
   );
 
   const rows = useMemo(
-    () => visibleCharts(charts, library?.recent ?? [], section, keyFilter, query, sort, books),
-    [books, charts, keyFilter, library?.recent, query, section, sort],
+    () => visibleCharts(charts, library?.recent ?? [], section, keyFilter, query, sort, books, played),
+    [books, charts, keyFilter, library?.recent, played, query, section, sort],
   );
 
   const visiblePaths = useMemo(() => rows.map((chart) => chart.path), [rows]);
@@ -325,7 +329,7 @@ export function HomeScreen({
       if (prev.field === field) {
         return { field, direction: prev.direction === "asc" ? "desc" : "asc" };
       }
-      return { field, direction: field === "edited" ? "desc" : "asc" };
+      return { field, direction: field === "edited" || field === "played" ? "desc" : "asc" };
     });
   };
 
@@ -873,7 +877,7 @@ export function HomeScreen({
 
   return (
     <div
-      className={`home ${dragPaths.length ? "is-moving" : ""} ${hasCapo ? "has-capo" : ""}`}
+      className={`home ${dragPaths.length ? "is-moving" : ""} ${hasCapo ? "has-capo" : ""} ${hasPlayed ? "has-played" : ""} ${hasPlayed && sort.field === "played" ? "is-by-played" : ""}`}
       data-testid="home-screen"
     >
       <div className="sr-only" aria-live="polite" data-testid="home-drag-live">
@@ -1143,6 +1147,7 @@ export function HomeScreen({
               <SortHeader field="key" label="Key" className="home-col-key" sort={sort} onSort={sortBy} />
               {hasCapo && <span role="columnheader" className="home-col-capo">Capo</span>}
               <SortHeader field="pages" label="Pages" className="home-col-pages" sort={sort} onSort={sortBy} />
+              {hasPlayed && <SortHeader field="played" label="Played" className="home-col-played" sort={sort} onSort={sortBy} />}
               <SortHeader field="edited" label="Edited" className="home-col-edited" sort={sort} onSort={sortBy} />
             </div>
 
@@ -1331,6 +1336,7 @@ export function HomeScreen({
                     <span role="cell" className="home-col-pages">
                       {chart.pages || ""}
                     </span>
+                    {hasPlayed && <PlayedCell played={played[chart.path]} />}
                     <span role="cell" className="home-edited home-col-edited">
                       <span className="home-edited-time">{relativeTime(chart.edited)}</span>
                       <RowEdit title={chart.title} onEdit={() => void editChart(chart.path)} />
