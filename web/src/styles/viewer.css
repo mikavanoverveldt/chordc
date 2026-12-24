@@ -86,6 +86,10 @@
 .viewer-pages.is-waiting { opacity: 0.6; transition: opacity var(--dur-enter) ease 250ms; }
 .viewer-pages .sheet-page { flex: none; background: var(--preview-paper); box-shadow: var(--elev-1); }
 .viewer-pages .preview-skeleton { flex: none; }
+/* Half-page turns: the next page's top over this page's, taps and drags going through to the sheet. */
+.half-turn { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.half-turn-top { position: absolute; top: 0; overflow: hidden; background: var(--preview-backdrop); border-bottom: 2px solid var(--accent); }
+.half-turn-top > canvas { position: absolute; background: var(--preview-paper); box-shadow: var(--elev-1); }
 .viewer-side { position: absolute; top: 50%; display: flex; align-items: center; gap: var(--sp-3); max-width: 176px; min-height: 60px; padding: var(--sp-2); translate: 0 -50%; border: 0; border-radius: var(--radius-lg); background: transparent; color: var(--text-muted); }
 .viewer-side:hover { background: var(--selected); color: var(--text); }
 .viewer-side.is-previous { left: var(--sp-4); text-align: left; }
