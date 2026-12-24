@@ -28,6 +28,7 @@ from ..config import Settings, load_config
 from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
+from ..set_book import compile_set
 from ..transpose import transpose_source
 
 TEXT_SUFFIXES = {".txt", ".text", ".chord", ".chart", ".crd", ".chords",
@@ -929,6 +930,29 @@ class EditorService:
             return data, "application/json; charset=utf-8", \
                 self.download_name(filename, ".json")
         raise ServiceError("format must be pdf, html, txt or warnings")
+
+    def export_set(self, charts: Any, options: Any, contents: Any,
+                   title: Any) -> tuple[bytes, str, str]:
+        """``charts`` are ``{name, source, options}`` in playing order."""
+        if not (isinstance(charts, list) and charts
+                and all(isinstance(chart, dict) for chart in charts)):
+            raise ServiceError("there are no songs to export")
+        title = str(title or "").strip() or "Set"
+        try:
+            settings, _ = api._split_options(self._options(options),
+                                             self.base_settings)
+            songs = []
+            for chart in charts:
+                songs.append((
+                    str(chart.get("name") or "chart"),
+                    self._check_source(chart.get("source")),
+                    *api._split_options(self._options(chart.get("options")),
+                                        self.base_settings)))
+            result = compile_set(songs, settings, title, contents is not False)
+        except ValueError as exc:
+            raise ServiceError(str(exc)) from None
+        data = render_pdf_bytes(result, settings, title=title)
+        return data, "application/pdf", self.download_name(title, ".pdf")
 
     @staticmethod
     def download_name(filename: Any, suffix: str) -> str:

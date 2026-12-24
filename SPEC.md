@@ -430,6 +430,10 @@ title text (not the box). Custom: `P1 #f53497`,
   `***both***`, `---` rule, `>` blockquote, `+` page break). Font auto-scaled.
 * Compilation: several charts + optional lyrics + TOC (alignment, numbering,
   separators, zebra stripes) in one PDF.
+* A set exported from the editor: an optional contents page (number, title,
+  key as written on the sheet, page; each row links to its song), then every
+  song from a new page. Contents pages count in the page numbers. The PDF
+  outline lists the songs, their sections beneath.
 
 ---
 

@@ -58,6 +58,8 @@ class PdfRenderer:
         if keywords:
             c.setKeywords(keywords)
         self._outline_n = 0
+        #: sections nest under the songs of a set book (see set_book.py)
+        self._section_level = 0
         for page in result.pages:
             c.setPageSize((page.width, page.height))
             self._page(c, page)
@@ -67,12 +69,17 @@ class PdfRenderer:
     # -- internals ------------------------------------------------------
     def _page(self, c, page: Page) -> None:
         for p in page.prims:
+            if p.kind == "anchor":
+                c.bookmarkPage(p.text)
+                c.addOutlineEntry(p.meta["label"], p.text, level=0, closed=1)
+                self._section_level = 1
             if (p.kind == "text" and p.text
                     and p.meta.get("role") == "section"):
                 key = f"chordc-section-{self._outline_n}"
                 self._outline_n += 1
                 c.bookmarkPage(key)
-                c.addOutlineEntry(p.text.strip(), key, level=0, closed=0)
+                c.addOutlineEntry(p.text.strip(), key,
+                                  level=self._section_level, closed=0)
             try:
                 self._prim(c, page, p)
             except Exception as exc:  # pragma: no cover - never fail a page
@@ -83,6 +90,9 @@ class PdfRenderer:
         y = page.height - p.y
         if kind == "text":
             self._text(c, page, p, y)
+        elif kind == "link":    # to the page holding the anchor ``p.text``
+            c.linkRect("", p.text, (p.x, y - p.height, p.x + p.width, y),
+                       thickness=0)
         elif kind == "line":
             c.saveState()
             c.setStrokeColor(_rgb(p.color))

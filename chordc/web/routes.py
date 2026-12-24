@@ -215,9 +215,14 @@ def _post(host, path: str, read_json: ReadJson) -> Response:
             data.get("id"), data.get("path"), data.get("source")))
     if path == "/api/export":
         data = read_json()
-        payload, content_type, filename = host.app.export_bytes(
-            data.get("source", ""), data.get("options") or {},
-            data.get("format"), data.get("filename"))
+        if "charts" in data:    # a whole set as one PDF
+            payload, content_type, filename = host.app.export_set(
+                data.get("charts"), data.get("options") or {},
+                data.get("contents"), data.get("title"))
+        else:
+            payload, content_type, filename = host.app.export_bytes(
+                data.get("source", ""), data.get("options") or {},
+                data.get("format"), data.get("filename"))
         disposition = "inline" if data.get("inline") else "attachment"
         return payload, content_type, 200, {
             "Content-Disposition": f'{disposition}; filename="{filename}"'}

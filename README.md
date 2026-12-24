@@ -258,6 +258,11 @@ only; the copy is a new chart at the top of the library. Compilations are stored
 in `chordc-compilations.json` in the library folder. Renames and moves made in
 the editor are followed; ones made outside it are not.
 
+A compilation's menu (right-click, or `⋯` on touch) has **Export as one PDF**
+and **Print set**: every song in the order the list shows, each on a new page,
+with page numbers running through the set. A contents page with each song's
+number, title, key and page, clickable in the PDF, can be switched off.
+
 The same folder is browsed from the editor sidebar, with tabs, rename and
 delete. Tabs live in the top bar next to Compile and the single Export menu. Autosave has three modes in
 `chordc-editor.json`: **off** writes nothing, **draft** keeps timestamped local
