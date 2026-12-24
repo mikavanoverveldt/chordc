@@ -297,6 +297,10 @@ letters (Tier 4.2).
   A front-matter `kicker` renders small above the title, and a front-matter
   `tempo` renders above the artist (a number as a quarter note and `=120`,
   other text as written); an absent field means no kicker. Thin rule underneath.
+* `info_line: true` (`--info-line`) prints `Key G · 4/4 · Shuffle · Capo 2`
+  under the rule on every chart page, from front-matter `key`, `time`, `feel`
+  and `capo`; absent fields are left out. The key is the sounding key and follows
+  transposition. The footer then omits `Capo N`.
 * Footer: URL/source, page number, `last edited` date. `page_numbers` selects
   `1/3` (`page N of M`, default), `1` (`N`) or `off`. `footer: false`
   hides the whole footer. Lyrics and book pages count in the total. The edited

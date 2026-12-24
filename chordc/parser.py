@@ -297,6 +297,7 @@ class Document:
     key: Optional[str] = None
     time_signature: Optional[str] = None
     tempo: Optional[str] = None
+    feel: str = ""
     capo: Optional[int] = None
     url: str = ""
     date: str = ""
@@ -312,7 +313,7 @@ class Document:
 # --------------------------------------------------------------------------
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
-               "time", "tempo", "url", "date", "lyrics", "subtitle",
+               "time", "tempo", "feel", "url", "date", "lyrics", "subtitle",
                "copyright"}
 
 
@@ -1004,6 +1005,7 @@ class Parser:
         self.doc.time_signature = (meta.get("time_signature")
                                    or meta.get("time") or None)
         self.doc.tempo = meta.get("tempo") or None
+        self.doc.feel = meta.get("feel", "")
         self.doc.url = meta.get("url", "")
         self.doc.date = meta.get("date", "")
         self.doc.lyrics = meta.get("lyrics", "")
