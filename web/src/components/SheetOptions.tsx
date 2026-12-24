@@ -112,6 +112,7 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       meta("capo", "Song"), meta("tempo", "Song"), meta("time", "Song"),
       number("transpose", "Transpose (semitones)", 0, -48, 48, "Fit"),
       number("bars_per_row", "Bars per row", 4, 1, 16, "Fit"),
+      select("bar_numbers", "Bar numbers", [["off", "Off"], ["row", "Continuous"], ["section", "Per section"]], "off", "Fit"),
       segmented("font_size", "Chord font size", [["XS", "XS"], ["S", "S"], ["M", "M"]], "M", "Fit"),
     ] },
     { id: "page", label: "Page", rows: [

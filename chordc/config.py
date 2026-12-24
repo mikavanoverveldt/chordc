@@ -99,6 +99,7 @@ class Settings:
     # -- layout --------------------------------------------------------
     font_size: str = "M"                    # M | S | XS
     bars_per_row: int = 4
+    bar_numbers: str = "off"                # off | row | section
     align: str = "left"                     # left | center | right
     offset_left: float = 0.0               # narrows the chord grid (pt)
     offset_right: float = 0.0

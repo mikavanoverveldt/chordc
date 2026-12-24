@@ -21,6 +21,7 @@ from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
     SUS, POWER, NONE, PART_CLASS, glyph_parts, transpose_note, parse_chord
 from .config import Settings
 from . import symbols
+from .bar_numbers import bar_numbers, draw_bar_number
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
 from .fonts import place_parts, sanitize_text, supports_char
@@ -169,6 +170,7 @@ class Layout:
                     line=first.line if first else 0, col=1,
                     message="Nashville numbers need a key; assuming C "
                             "(set 'key:' or add a [key] line)"))
+        self.bar_numbers = bar_numbers(doc.blocks, settings.bar_numbers)
         self.pages: list[Page] = []
         self.rows: list[RowInfo] = []
         self._cur: Optional[Page] = None
@@ -1666,6 +1668,8 @@ class Layout:
         if over:
             self._move(self._cur.prims[first_prim:], over)
             shift += over
+        if occ and self.bar_numbers:
+            draw_bar_number(self, slots[occ[0]], info.left, y + over)
         self._y += self.m["row"] + shift
         info.bottom = self._y
         self._above = "row"
