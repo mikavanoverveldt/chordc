@@ -245,9 +245,11 @@ Opening a song (double-click, Enter or **Open**) shows its finished sheet beside
 the other songs of the list you came from. There you can change the key for
 viewing, printing and exporting only (the chart file is never written), zoom,
 print or export. The sidebar button (or `Ctrl+B`, as in the editor) hides the
-song list and fills the width. `Space`, `PageDown` and the arrows turn the page,
-`+`, `-` and `0` zoom. **Edit** (on a row, in the viewer, or in the menu) opens
-the editor, and **View sheet** there goes back to the sheet, unsaved changes
+song list and fills the width. `Space`, `PageDown` and the arrows turn the page
+(so does a page-turner pedal) and, past the last page, open the next song of the
+list; `PageUp` at the top goes back to the end of the previous one. A held key
+stops at the end of the song. `+`, `-` and `0` zoom. **Edit** (on a row, in
+the viewer, or in the menu) opens the editor, and **View sheet** there goes back to the sheet, unsaved changes
 included.
 
 A **compilation** (a set list, for example) works like a folder, except that a

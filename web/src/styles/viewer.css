@@ -91,6 +91,9 @@
 .viewer-side-text { display: grid; min-width: 0; gap: 2px; }
 .viewer-side-text > :first-child { font-size: var(--fs-sm); }
 .viewer-side-text > :last-child { overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+/* The song a page turn has just opened, named for a moment. */
+.viewer-turned { position: absolute; z-index: 10; top: var(--sp-4); right: var(--sp-4); left: var(--sp-4); display: flex; justify-content: center; pointer-events: none; }
+.viewer-turned span { overflow: hidden; padding: var(--sp-2) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--elev-2); font-size: var(--fs-lg); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 
 .viewer-problem { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); min-height: 100%; text-align: center; }
 .viewer-problem > svg { color: var(--danger); }
