@@ -52,6 +52,7 @@ import {
   tokenRanges,
   whitespaceRanges,
 } from "./decorations";
+import { chordRename, openChordRename } from "./renameChord";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { isTouch } from "../lib/touch";
 import { frontMatterLineCount } from "../lib/frontmatter";
@@ -442,6 +443,7 @@ export function CodeMirrorEditor() {
         highlightCompartment.of(highlightExtensions(editor.preferences.syntaxHighlighting)),
         diagnosticField,
         diagnosticTooltip,
+        chordRename,
         EditorView.lineWrapping,
         keymap.of([
           indentWithTab,
@@ -550,6 +552,9 @@ export function CodeMirrorEditor() {
       },
       openSearch() {
         openSearchPanel(view);
+      },
+      renameChord() {
+        openChordRename(view);
       },
       getValue() {
         return view.state.doc.toString();

@@ -174,6 +174,19 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
           <InsertGroups role="menuitem" onPick={insert} />
         </div>
       )}
+      <button
+        type="button"
+        role="menuitem"
+        className="more-menu-item"
+        aria-keyshortcuts="F2"
+        onMouseEnter={() => setInsertOpen(false)}
+        onClick={() => {
+          onClose();
+          editor.editorRef.current?.renameChord();
+        }}
+      >
+        Rename chord <kbd>F2</kbd>
+      </button>
     </div>
   );
 }

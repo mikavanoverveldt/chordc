@@ -95,6 +95,15 @@
 .cm-diag-tooltip { max-width: 340px; padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); line-height: 1.5; }
 .cm-diag-tooltip p { margin: 0; }
 .cm-diag-tooltip strong { margin-right: var(--sp-2); }
+.cm-rename-chord { padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); line-height: 1.5; }
+.cm-rename-chord div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.cm-rename-chord :is(strong, select, input) { font-family: var(--editor-font); }
+.cm-rename-chord input { width: 8em; }
+.cm-rename-chord p { margin: var(--sp-1) 0 0; color: var(--text-muted); }
+.cm-rename-chord p:only-child { margin: 0; }
+.cm-rename-chord p.text-error { color: var(--danger); }
+.cm-rename-match { border-radius: 2px; background: var(--selected); outline: 1px solid var(--accent); }
+@media (pointer: coarse) { .cm-rename-chord :is(select, input) { font-size: 16px; } }
 .cm-host .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul {
   min-width: 220px;
   max-height: 16em;
