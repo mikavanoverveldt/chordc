@@ -65,6 +65,7 @@ the title.
 | `--nns` | off | Nashville numbers relative to the song key |
 | `--lyrics FILE` | off | append a markdown lyrics page (`-` for stdin) |
 | `--one-page` | off | retry S/XS until the chart fits one page |
+| `--keep-sections` | off | a section that would split over two pages but fits on one starts on the next page (setting `keep_sections`) |
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
 | `--no-footer` | off | do not draw the footer line |
 | `--page-numbers {1,1/3,off}` | `1/3` | footer page number: `N`, `page N of M`, or none |

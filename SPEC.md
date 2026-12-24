@@ -342,6 +342,9 @@ letters (Tier 4.2).
   tighter row pitch for the whole document, down to about 40 pt at M, the
   widest at which everything fits. If even that does not fit, the pitch stays
   at its default and pages break where the next block does not fit.
+* With `keep_sections`, a section (title or boxed / delimiting float, up to the
+  next one or a `+` break) that would split but fits on one page starts on the
+  next page. A longer one still splits, never leaving its title behind alone.
 * Chords are **left aligned** by default; centre and right are settings.
 * Bar lines are drawn as thin vertical strokes. A double bar is always two
   thin strokes (thin + thin); section doubles sit closer than `||` ones.
