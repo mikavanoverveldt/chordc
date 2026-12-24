@@ -43,6 +43,16 @@
 .source-context-menu > .more-menu-item:focus-visible { outline: none; }
 .source-context-menu { position: fixed; z-index: 60; min-width: 192px; user-select: none; }
 .export-menu-panel { transform-origin: top right; user-select: none; }
+.view-menu-panel { max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; }
+.view-menu-panel > * { flex: none; }
+@media (pointer: coarse) { .view-menu-panel .menu-hint { display: none; } }
+.view-menu-end, .view-menu-check { display: flex; align-items: center; gap: var(--sp-2); }
+.view-menu-check { width: 16px; }
+.view-menu-choice { display: flex; flex-direction: column; border-block: 1px solid var(--border); padding-block: var(--sp-1); }
+.view-menu-choice:first-child { border-top: 0; }
+.view-menu-choice:last-child { border-bottom: 0; }
+.view-menu-choice + .view-menu-choice { border-top: 0; }
+.view-menu-heading { display: flex; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-1) var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); }
 .source-context-submenu {
   position: absolute;
   top: -1px;

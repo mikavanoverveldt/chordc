@@ -40,7 +40,7 @@ export function menuKeys(event: KeyboardEvent<HTMLElement>) {
   const menu = (event.target as HTMLElement).closest('[role="menu"]');
   if (!menu) return;
   const items = Array.from(
-    menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'),
+    menu.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]:not(:disabled)'),
   ).filter((item) => item.closest('[role="menu"]') === menu);
   const at = items.indexOf(document.activeElement as HTMLButtonElement);
   let next: HTMLButtonElement | undefined;
