@@ -1,5 +1,6 @@
 import type {
   CompilationBody,
+  SetBreak,
   CompileResult,
   DriveStatus,
   EffectiveOptionsResponse,
@@ -253,6 +254,10 @@ export class ApiClient {
     name?: string;
     add?: (string | { path: string; copy?: boolean })[];
     remove?: string[];
+    /** Member paths in running order. */
+    order?: string[];
+    /** Replaces the dividers. */
+    breaks?: SetBreak[];
   }) =>
     this.inOrder(() =>
       this.request<{ ok: boolean; id: string; name: string; added: string[]; removed: string[] }>(

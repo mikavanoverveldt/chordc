@@ -29,6 +29,7 @@ from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
 from ..transpose import transpose_source
+from .breaks import listed_breaks, place_breaks, shift_breaks, tidy_breaks
 
 TEXT_SUFFIXES = {".txt", ".text", ".chord", ".chart", ".crd", ".chords",
                  ".sheet"}
@@ -113,7 +114,9 @@ def _drop_references(data: dict, root: str) -> bool:
     """Forget ``root`` and everything below it; True if anything changed."""
     changed = False
     for book in data["compilations"]:
-        kept = [c for c in book["charts"] if not _under(c["path"], root)]
+        stays = [not _under(c["path"], root) for c in book["charts"]]
+        kept = [c for c, stay in zip(book["charts"], stays) if stay]
+        shift_breaks(book, stays)
         changed = changed or len(kept) != len(book["charts"])
         book["charts"] = kept
     return changed
@@ -124,6 +127,22 @@ def _find_compilation(data: dict, compilation_id: Any) -> dict:
         if book["id"] == compilation_id:
             return book
     raise FileNotFoundError("that compilation does not exist")
+
+
+def _reordered(charts: list, order: list) -> list:
+    """``charts`` with those named in ``order`` in that order. One it leaves
+    out (not listed by the library right now) keeps its place."""
+    rank = {path: index for index, path in enumerate(order)}
+    named = iter(sorted((c for c in charts if c["path"] in rank),
+                        key=lambda c: rank[c["path"]]))
+    return [next(named) if c["path"] in rank else c for c in charts]
+
+
+def _set_breaks(book: dict, breaks: Any) -> None:
+    try:
+        place_breaks(book, breaks)
+    except ValueError as exc:
+        raise ServiceError(str(exc)) from None
 
 
 def _compilation_name(data: dict, name: Any, own: Optional[dict] = None) -> str:
@@ -570,9 +589,15 @@ class EditorService:
                 f"{self.COMPILATIONS} is not in a format this editor knows")
         for book in books:
             charts = {}
+            stays = []
             for chart in book["charts"]:
-                if isinstance(chart, dict) and _safe_reference(chart.get("path")):
-                    charts.setdefault(chart["path"], chart)
+                stays.append(isinstance(chart, dict)
+                             and _safe_reference(chart.get("path"))
+                             and chart["path"] not in charts)
+                if stays[-1]:
+                    charts[chart["path"]] = chart
+            tidy_breaks(book)
+            shift_breaks(book, stays)
             book["charts"] = list(charts.values())
         return data
 
@@ -618,7 +643,8 @@ class EditorService:
         return self.rel(path)
 
     @_locked
-    def create_compilation(self, name: Any, charts: Any = None) -> dict:
+    def create_compilation(self, name: Any, charts: Any = None,
+                           breaks: Any = None) -> dict:
         """Charts need not exist, so that a deleted compilation can be undone."""
         data = self._load_compilations()
         name = _compilation_name(data, name)
@@ -635,19 +661,26 @@ class EditorService:
                 {"copy": True} if chart.get("copy") is True else {})})
         book = {"id": secrets.token_hex(8), "name": name,
                 "charts": list(entries.values())}
+        if breaks is not None:
+            _set_breaks(book, breaks)
         data["compilations"].append(book)
         self._save_compilations(data)
         return {"ok": True, "id": book["id"], "name": name}
 
     @_locked
     def update_compilation(self, compilation_id: Any, name: Any = None,
-                           add: Any = None, remove: Any = None) -> dict:
+                           add: Any = None, remove: Any = None,
+                           order: Any = None, breaks: Any = None) -> dict:
         data = self._load_compilations()
         book = _find_compilation(data, compilation_id)
-        add, remove = ([] if value is None else value for value in (add, remove))
+        add, remove, order = ([] if value is None else value
+                              for value in (add, remove, order))
         if not (isinstance(add, list) and isinstance(remove, list)
                 and all(isinstance(path, str) for path in remove)):
             raise ServiceError("add and remove must be lists of paths")
+        if not (isinstance(order, list)
+                and all(isinstance(path, str) for path in order)):
+            raise ServiceError("order must be a list of paths")
         # An item is a path, or {"path", "copy"} to bring a copy back as one.
         add = [item if isinstance(item, dict) else {"path": item} for item in add]
         if not all(isinstance(item.get("path"), str) for item in add):
@@ -664,9 +697,14 @@ class EditorService:
                    if charts.pop(path, None) is not None]
         added = [path for path in wanted if path not in charts]
         charts.update((path, wanted[path]) for path in added)
-        if added or removed or new_name != book["name"]:
+        entries = _reordered(list(charts.values()), order)
+        if (entries != book["charts"] or new_name != book["name"]
+                or breaks is not None):
+            shift_breaks(book, [c["path"] not in removed for c in book["charts"]])
             book["name"] = new_name
-            book["charts"] = list(charts.values())
+            book["charts"] = entries
+            if breaks is not None:
+                _set_breaks(book, breaks)
             self._save_compilations(data)
         return {"ok": True, "id": book["id"], "name": new_name,
                 "added": added, "removed": removed}
@@ -678,7 +716,8 @@ class EditorService:
         data["compilations"].remove(book)
         self._save_compilations(data)
         return {"ok": True, "compilation": {"name": book["name"],
-                                            "charts": book["charts"]}}
+                                            "charts": book["charts"],
+                                            **listed_breaks(book)}}
 
     @_locked
     def copy_for_compilation(self, compilation_id: Any, rel: Any,
@@ -838,6 +877,7 @@ class EditorService:
                 "id": book["id"], "name": book["name"],
                 "charts": [c["path"] for c in present],
                 "copies": [c["path"] for c in present if c.get("copy") is True],
+                **listed_breaks(book, listed),
             })
         return {
             "ok": True,

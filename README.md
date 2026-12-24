@@ -254,7 +254,12 @@ A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves
 or deletes the chart. Editing a song from a compilation asks whether to edit the
 original, which changes it everywhere, or to make a copy for this compilation
-only; the copy is a new chart at the top of the library. Compilations are stored
+only; the copy is a new chart at the top of the library. Named breaks (`Set 2`,
+`Break`, `Encore`) go between songs (**Add break above**, or **Add break at end**
+on the compilation) and are moved, renamed or removed from their **⋯** button.
+They show in the song list and are not songs, so next/previous skips them. A
+compilation with breaks keeps its running order: the order listed when the first
+break was added, with songs added later at the end. Compilations are stored
 in `chordc-compilations.json` in the library folder. Renames and moves made in
 the editor are followed; ones made outside it are not.
 

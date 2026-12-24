@@ -4,6 +4,7 @@ import type { Compilation, LibraryResponse } from "./api/types";
 import { parseRoute, routeHash, type Route } from "./app/route";
 import { useEditor } from "./app/store";
 import { replaceHash } from "./lib/backClose";
+import { inRunningOrder } from "./lib/setBreaks";
 import { isTouch } from "./lib/touch";
 import { browserHost } from "./lib/host";
 import { errorMessage } from "./app/toasts";
@@ -38,12 +39,14 @@ function folderSet(library: LibraryResponse, path: string): SongSet {
 /** The set for a reload or a direct link into a compilation, by title. */
 function compilationSet(library: LibraryResponse, book: Compilation): SongSet {
   const members = new Set(book.charts);
+  const byTitle = library.charts
+    .filter((chart) => members.has(chart.path))
+    .sort((a, b) => a.title.localeCompare(b.title));
   return {
     label: book.name,
     compilation: book.id,
-    charts: library.charts
-      .filter((chart) => members.has(chart.path))
-      .sort((a, b) => a.title.localeCompare(b.title)),
+    charts: book.breaks ? inRunningOrder(byTitle, book.charts) : byTitle,
+    breaks: book.breaks,
   };
 }
 
@@ -172,6 +175,7 @@ function Shell() {
           return {
             label: member?.name ?? set.label,
             compilation: set.compilation,
+            breaks: set.breaks && member?.breaks,
             charts: set.charts.flatMap((c) =>
               members && !members.has(c.path) ? [] : (fresh.get(c.path) ?? []),
             ),

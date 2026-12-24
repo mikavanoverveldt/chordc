@@ -133,14 +133,17 @@ export function SortHeader({
   className,
   sort,
   onSort,
+  fixed,
 }: {
   field: SortField;
   label: string;
   className?: string;
   sort: SortState;
   onSort: (field: SortField) => void;
+  /** The list has its own order. */
+  fixed?: boolean;
 }) {
-  const active = sort.field === field;
+  const active = !fixed && sort.field === field;
   return (
     <span
       role="columnheader"
@@ -150,6 +153,8 @@ export function SortHeader({
       <button
         type="button"
         className={`home-sort-button ${active ? "is-active" : ""}`}
+        disabled={fixed}
+        title={fixed ? "A set with breaks stays in its running order" : undefined}
         onClick={() => onSort(field)}
       >
         {label}

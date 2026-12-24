@@ -31,6 +31,8 @@ import {
 } from "../lib/drag";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { SelectionMenu } from "./home/SelectionMenu";
+import { useSetBreaks } from "./home/useSetBreaks";
+import { inRunningOrder } from "../lib/setBreaks";
 import { ExportMenu } from "./ExportMenu";
 import { FolderButton } from "./FolderButton";
 import { LibraryDeleteDialog } from "./LibraryDeleteDialog";
@@ -213,10 +215,29 @@ export function HomeScreen({
     [charts],
   );
 
-  const rows = useMemo(
-    () => visibleCharts(charts, library?.recent ?? [], section, keyFilter, query, sort, books),
-    [books, charts, keyFilter, library?.recent, query, section, sort],
-  );
+  // A compilation with breaks is listed in its running order, whatever the sort.
+  const running = !!openBook?.breaks?.length;
+  const rows = useMemo(() => {
+    const visible = visibleCharts(charts, library?.recent ?? [], section, keyFilter, query, sort, books);
+    return running ? inRunningOrder(visible, openBook!.charts) : visible;
+  }, [books, charts, keyFilter, library?.recent, openBook, query, running, section, sort]);
+  // Breaks are placed between the songs of the whole set, not of a search.
+  const wholeSet = !!openBook && !query.trim() && keyFilter === "any";
+  const setBreaks = useSetBreaks({
+    book: wholeSet ? openBook : undefined,
+    reload: () => load(false),
+    toast,
+    say: setDropMessage,
+  });
+  /** A compilation's songs as its list shows them, which the first break keeps. */
+  const listedOrder = (book: Compilation) =>
+    visibleCharts(charts, [], { kind: "compilation", id: book.id }, "any", "", sort, books)
+      .map((chart) => chart.path);
+  const addBreakAbove = (path: string) => {
+    setBarMenu(null);
+    setSelectedPaths([]);
+    void setBreaks.add(openBook!, path, listedOrder(openBook!));
+  };
 
   const visiblePaths = useMemo(() => rows.map((chart) => chart.path), [rows]);
   const allVisibleSelected =
@@ -338,6 +359,7 @@ export function HomeScreen({
     label: sectionLabel(section, library?.folders ?? [], books),
     charts: rows,
     compilation: openBook?.id,
+    breaks: wholeSet ? openBook?.breaks : undefined,
   });
 
   const openChart = (path: string) => {
@@ -499,6 +521,7 @@ export function HomeScreen({
           await api.updateCompilation({
             id: book.id,
             add: back.map((path) => ({ path, copy: book.copies.includes(path) })),
+            ...(book.breaks && { order: book.charts, breaks: book.breaks }),
           });
           await load(false);
           setSelectedPaths(back);
@@ -851,6 +874,14 @@ export function HomeScreen({
           disabled: selectedCharts.length === 0,
           run: () => exportButtonRef.current?.click(),
         },
+        ...(wholeSet
+          ? [{
+              id: "break",
+              label: "Add break above…",
+              disabled: selectedCharts.length !== 1,
+              run: () => addBreakAbove(selectedCharts[0].path),
+            }]
+          : []),
         ...(openBook
           ? [
               {
@@ -1138,12 +1169,12 @@ export function HomeScreen({
                   onChange={selectAllVisible}
                 />
               </span>
-              <SortHeader field="title" label="Title" className="home-col-title" sort={sort} onSort={sortBy} />
+              <SortHeader field="title" label="Title" className="home-col-title" fixed={running} sort={sort} onSort={sortBy} />
               <span role="columnheader" className="home-col-artist">Artist</span>
-              <SortHeader field="key" label="Key" className="home-col-key" sort={sort} onSort={sortBy} />
+              <SortHeader field="key" label="Key" className="home-col-key" fixed={running} sort={sort} onSort={sortBy} />
               {hasCapo && <span role="columnheader" className="home-col-capo">Capo</span>}
-              <SortHeader field="pages" label="Pages" className="home-col-pages" sort={sort} onSort={sortBy} />
-              <SortHeader field="edited" label="Edited" className="home-col-edited" sort={sort} onSort={sortBy} />
+              <SortHeader field="pages" label="Pages" className="home-col-pages" fixed={running} sort={sort} onSort={sortBy} />
+              <SortHeader field="edited" label="Edited" className="home-col-edited" fixed={running} sort={sort} onSort={sortBy} />
             </div>
 
             {loading && (
@@ -1247,7 +1278,8 @@ export function HomeScreen({
                   place.scrollTop = event.currentTarget.scrollTop;
                 }}
               >
-                {rows.map((chart, index) => (
+                {rows.flatMap((chart, index) => [
+                  ...setBreaks.rows(chart.path),
                   <div
                     key={chart.path}
                     role="row"
@@ -1335,8 +1367,8 @@ export function HomeScreen({
                       <span className="home-edited-time">{relativeTime(chart.edited)}</span>
                       <RowEdit title={chart.title} onEdit={() => void editChart(chart.path)} />
                     </span>
-                  </div>
-                ))}
+                  </div>,
+                ]).concat(setBreaks.rows(null))}
               </div>
             )}
 
@@ -1430,6 +1462,16 @@ export function HomeScreen({
                         {copyLabel}
                       </button>
                     )}
+                    {wholeSet && selectedCharts.length === 1 && (
+                      <button
+                        type="button"
+                        className="button"
+                        onClick={() => addBreakAbove(selectedCharts[0].path)}
+                        data-testid="home-action-break"
+                      >
+                        Add break above
+                      </button>
+                    )}
                     {openBook && (
                       <button
                         type="button"
@@ -1479,6 +1521,8 @@ export function HomeScreen({
           />
         )}
 
+        {setBreaks.menu}
+
         {bookMenu && (
           <ContextMenu
             x={bookMenu.x}
@@ -1486,6 +1530,12 @@ export function HomeScreen({
             label={`Actions for ${bookMenu.book.name}`}
             items={[
               { id: "rename", label: "Rename", run: () => void renameBook(bookMenu.book) },
+              {
+                id: "break",
+                label: "Add break at end…",
+                disabled: !bookMenu.book.charts.length,
+                run: () => void setBreaks.add(bookMenu.book, null, listedOrder(bookMenu.book)),
+              },
               { id: "delete", label: "Delete", run: () => void deleteBook(bookMenu.book) },
             ]}
             onClose={() => setBookMenu(null)}
