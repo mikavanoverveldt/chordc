@@ -12,6 +12,7 @@ export interface EditorHandle {
   undo(): void;
   redo(): void;
   openSearch(): void;
+  toggleComment(): void;
   getValue(): string;
   getCursorLine(): number;
 }

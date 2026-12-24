@@ -53,6 +53,7 @@ import {
   whitespaceRanges,
 } from "./decorations";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
+import { commentToggle, toggleComment } from "./toggleComment";
 import { isTouch } from "../lib/touch";
 import { frontMatterLineCount } from "../lib/frontmatter";
 
@@ -443,6 +444,8 @@ export function CodeMirrorEditor() {
         diagnosticField,
         diagnosticTooltip,
         EditorView.lineWrapping,
+        // Before defaultKeymap, which binds Mod-/ too.
+        commentToggle,
         keymap.of([
           indentWithTab,
           ...defaultKeymap,
@@ -550,6 +553,9 @@ export function CodeMirrorEditor() {
       },
       openSearch() {
         openSearchPanel(view);
+      },
+      toggleComment() {
+        toggleComment(view);
       },
       getValue() {
         return view.state.doc.toString();
