@@ -183,6 +183,14 @@ export function SongViewer(props: SongViewerProps) {
     } else node.scrollTop = position.current * node.scrollHeight;
   }, [pageHeight]);
 
+  // Turned back into this song (StageLock): once its own pages are up, show the last of them.
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    if (!node || !song.pdf || from !== song.pdf || node.dataset.openAtEnd !== path) return;
+    delete node.dataset.openAtEnd;
+    node.scrollTop = node.scrollHeight;
+  }, [path, from, song.pdf]);
+
   /** Where each page starts, as a scroll position. */
   const pageTops = () => {
     const pages = Array.from(scroller.current?.querySelectorAll<HTMLElement>(".sheet-page") ?? []);

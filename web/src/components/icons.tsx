@@ -303,6 +303,15 @@ export function FileName({ name }: { name: string }) {
   );
 }
 
+export function LockIcon(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M3.5 8.5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1z" />
+      <path d="M5.5 7.5v-2a2.5 2.5 0 0 1 5 0v2" />
+    </svg>
+  );
+}
+
 export function CheckIcon({ size = 16, className = "check-icon" }: IconProps) {
   return (
     <svg {...baseProps({ size, className })} strokeWidth={1.75}>

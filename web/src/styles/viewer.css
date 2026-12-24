@@ -99,6 +99,21 @@
 .viewer-problem h2 { font-size: var(--fs-lg); }
 .viewer-problem p { max-width: 48ch; margin: 0; color: var(--text-muted); overflow-wrap: anywhere; }
 
+/* -- stage lock: the sheet, and a lock to hold ----------------------- */
+:root[data-stage-lock] :is(.viewer-list, .viewer-overlay, .viewer-bar, .viewer-side, .viewer-problem .button) { display: none; }
+:root[data-stage-lock] .viewer-desk { padding-top: env(safe-area-inset-top); }
+:root[data-stage-lock] .viewer-scroll { outline: 0; }
+/* A narrow sheet reaches the corner: the lock gets a strip the sheet never scrolls under. */
+@media (max-width: 939.98px) and (orientation: portrait) { :root[data-stage-lock] .viewer-desk { padding-top: calc(60px + env(safe-area-inset-top)); } }
+@media (max-width: 939.98px) and (orientation: landscape) { :root[data-stage-lock] .viewer-desk { padding-right: calc(60px + env(safe-area-inset-right)); } }
+.stage-lock { position: absolute; z-index: 10; top: max(var(--sp-2), env(safe-area-inset-top)); right: max(var(--sp-2), env(safe-area-inset-right)); display: flex; flex-direction: row-reverse; align-items: center; gap: var(--sp-2); pointer-events: none; user-select: none; }
+.stage-lock button { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--surface); box-shadow: var(--elev-1); color: var(--text-muted); opacity: 0.6; pointer-events: auto; touch-action: none; -webkit-touch-callout: none; }
+.stage-lock button:is(:hover, :focus-visible, .is-holding) { color: var(--text); opacity: 1; }
+.stage-lock circle { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; }
+.stage-lock .stage-lock-ring { position: absolute; inset: 0; rotate: -90deg; }
+.stage-lock .is-holding circle { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 1s linear; }
+.stage-lock-hint:not(:empty) { padding: var(--sp-1) var(--sp-3); border-radius: var(--radius); background: var(--surface); box-shadow: var(--elev-1); font-size: var(--fs-sm); }
+
 /* -- printing: only the sheet, one PDF page per sheet of paper ------ */
 .print-sheet { display: none; }
 @media print {
