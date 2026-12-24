@@ -1,0 +1,53 @@
+/* -- responsive ---------------------------------------------------- */
+@media (max-width: 900px) {
+  .workspace.with-sidebar .sidebar { position: absolute; inset: 0 auto 0 0; flex-basis: auto; width: min(280px, 86vw); box-shadow: var(--elev-2); }
+  .app:has(.sidebar) .topbar-lead { width: auto; padding: 0; }
+  .split-split { grid-template-columns: minmax(0, 1fr); }
+  .split-split .split-handle, .split-split .preview { display: none; }
+  .split-editor .preview, .split-preview .editor-pane { display: none; }
+}
+/* Narrow: top-bar actions drop to icons, tabs take their own row. */
+@media (max-width: 720px) {
+  .topbar { flex: none; flex-wrap: wrap; row-gap: 0; }
+  .topbar > :not(.topbar-tabs) { height: var(--bar); }
+  .topbar > .topbar-lead { margin-right: auto; }
+  .topbar-actions { align-items: center; }
+  .topbar-tabs { order: 10; flex: 1 0 100%; padding-bottom: var(--sp-2); }
+  .topbar .button { width: var(--control); min-width: 0; padding: 0; }
+  .topbar .button-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .topbar .button-caret { display: none; }
+  .toast-host { top: var(--sp-2); bottom: auto; --toast-from: -8px; }
+  .source-context-submenu, .source-context-submenu.is-left { position: static; width: min(300px, 80vw); max-height: 50dvh; border: 0; box-shadow: none; }
+}
+/* Touch targets. */
+@media (pointer: coarse) {
+  :root { --control: 40px; --control-sm: 34px; --bar: 52px; }
+  .home-row { height: 48px; }
+  .tab .tab-close { opacity: 1; }
+  .tab-label { padding-right: 40px; }
+  .tab-label .tab-unsaved { position: static; translate: none; }
+}
+/* Phone width: brand and actions share a row, and only the open tab offers to close. */
+@media (pointer: coarse) and (max-width: 720px) {
+  .topbar { column-gap: var(--sp-1); }
+  .topbar-lead { gap: 0; }
+  .brand-button .brand-word { display: none; }
+  .brand-button { display: inline-flex; align-items: center; justify-content: center; width: var(--control); padding: 0; }
+  .brand-home { display: block; }
+  .topbar-actions { gap: 0; }
+}
+@media (pointer: coarse) and (max-width: 900px) {
+  .tab-scroll { scroll-snap-type: x proximity; }
+  .tab { flex: none; width: auto; min-width: 88px; max-width: 180px; scroll-snap-align: start; }
+  .tab:not(.is-active) .tab-close { display: none; }
+  .tab:not(.is-active) .tab-label { padding-right: var(--sp-3); }
+}
+/* Keep the bars and the drawer clear of notches and the home indicator. */
+@media (pointer: coarse) {
+  .topbar { padding-top: env(safe-area-inset-top); padding-right: max(var(--sp-2), env(safe-area-inset-right)); padding-left: max(var(--sp-2), env(safe-area-inset-left)); }
+  .pane-tabs { padding-right: max(var(--sp-2), env(safe-area-inset-right)); padding-left: max(var(--sp-2), env(safe-area-inset-left)); }
+  .workspace.with-sidebar .sidebar { box-sizing: content-box; padding-left: env(safe-area-inset-left); }
+}
+@media (pointer: coarse) and (min-width: 721px) {
+  .topbar { flex-basis: calc(var(--bar) + env(safe-area-inset-top)); }
+}

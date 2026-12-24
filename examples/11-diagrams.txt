@@ -1,0 +1,17 @@
+---
+title: Chord Diagrams
+artist: chordc
+key: C
+date: 2026-10-20
+---
+
+: Built-in diagrams
+.. C G Am F
+C G Am F
+
+: One chord at a time
+C. Dm7. G7. C.
+
+: Explicit definitions
+// Bb x13331 Cm7 x35343 F#m7b5 233242
+.. Bb Cm7 F#m7b5

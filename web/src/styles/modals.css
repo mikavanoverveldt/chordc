@@ -1,0 +1,94 @@
+/* -- modals -------------------------------------------------------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 600; /* above CodeMirror tooltips (500) */
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: max(var(--sp-5), 12vh) var(--sp-4);
+  background: var(--scrim);
+}
+.modal, .settings-window {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--elev-3);
+  overflow: hidden;
+}
+.modal { display: flex; flex-direction: column; width: min(400px, 100%); max-height: 80dvh; }
+.modal-header { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-4) 0 var(--sp-5); }
+.modal-header h2, .settings-header h2 { font-size: var(--fs-lg); }
+.modal-body { min-height: 0; padding: var(--sp-4) var(--sp-5) var(--sp-5); overflow: auto; }
+.modal-body p { overflow-wrap: anywhere; }
+.modal-body p:last-child { margin-bottom: 0; }
+.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); margin: var(--sp-5) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) 0; }
+.modal-actions .button { min-width: 80px; }
+.form-field { display: flex; flex-direction: column; gap: var(--sp-1); margin-bottom: var(--sp-3); }
+.form-field > span { color: var(--text-muted); font-size: var(--fs-sm); }
+.form-field input, .form-field select { width: 100%; }
+.form-error { margin: var(--sp-3) 0 0; color: var(--danger); }
+.home-delete-list { margin: var(--sp-3) 0; }
+.home-delete-list li { display: block; padding: var(--sp-1) 0; color: var(--text-muted); }
+
+/* Stacked choices: the safe one first and filled, each saying what it does. */
+.conflict-choices { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-4); }
+.conflict-choices .button { flex-direction: column; align-items: flex-start; gap: 0; height: auto; padding: var(--sp-2) var(--sp-3); text-align: left; white-space: normal; }
+.conflict-choices span { color: var(--text-muted); font-size: var(--fs-sm); font-weight: 400; }
+.conflict-choices .primary span { color: inherit; }
+
+/* Dialogs enter quietly; the exit is shorter and travels less. */
+.modal-backdrop { animation: scrim-in var(--dur-enter) var(--ease-out); }
+.modal { animation: dialog-in var(--dur-enter) var(--ease-out); }
+.modal-backdrop[data-closing] { pointer-events: none; animation: scrim-out var(--dur-exit) var(--ease-out) forwards; }
+[data-closing] > .modal { animation: dialog-out var(--dur-exit) var(--ease-out) forwards; }
+@keyframes scrim-in { from { opacity: 0; } }
+@keyframes scrim-out { to { opacity: 0; } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+@keyframes dialog-out { to { transform: scale(0.98); } }
+
+/* Where the charts live. */
+.storage-choice { margin-bottom: var(--sp-3); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.storage-choice h3 { display: flex; justify-content: space-between; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-size: inherit; }
+.storage-current { color: var(--text-muted); font-size: var(--fs-sm); font-weight: 400; }
+.storage-choice p { margin: 0 0 var(--sp-2); }
+.storage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+
+/* -- touch: dialogs stay above the keyboard ------------------------- */
+@media (pointer: coarse) {
+  /* --vvh is the height left visible by the on-screen keyboard. */
+  .modal-backdrop {
+    bottom: auto;
+    height: var(--vvh, 100dvh);
+    align-items: safe center;
+    padding: max(var(--sp-3), env(safe-area-inset-top)) max(var(--sp-4), env(safe-area-inset-right)) max(var(--sp-3), env(safe-area-inset-bottom)) max(var(--sp-4), env(safe-area-inset-left));
+  }
+  .modal { max-height: 100%; }
+  .modal-body { overscroll-behavior: contain; }
+  /* Swallows the tap that closes a menu; dimmed only behind a bottom sheet. */
+  .menu-scrim { position: fixed; inset: 0; z-index: 39; }
+}
+
+/* -- touch: menus become bottom sheets on phones -------------------- */
+@media (pointer: coarse) {
+  :root .source-context-menu.library-context-menu { max-height: calc(var(--vvh, 100dvh) - 16px); overflow: auto; overscroll-behavior: contain; }
+  :root :is(.library-context-menu, .export-menu-panel) .more-menu-item { flex: none; min-height: 48px; }
+}
+@media (pointer: coarse) and (max-width: 720px) {
+  :root .menu-scrim { z-index: 590; background: var(--scrim); animation: scrim-in var(--dur-enter) var(--ease-out); }
+  :root .source-context-menu.library-context-menu,
+  :root .export-menu .export-menu-panel {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 600;
+    max-height: calc(var(--vvh, 100dvh) - 48px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--sp-2) max(var(--sp-2), env(safe-area-inset-right)) max(var(--sp-2), env(safe-area-inset-bottom)) max(var(--sp-2), env(safe-area-inset-left));
+    border-width: 1px 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    transform-origin: bottom center;
+  }
+  :root :is(.library-context-menu, .export-menu-panel) .menu-hint { display: none; }
+}

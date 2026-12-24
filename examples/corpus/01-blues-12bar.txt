@@ -1,0 +1,21 @@
+---
+title: Twelve Bar Blues
+artist: Traditional
+key: C
+tempo: 120
+time: 4/4
+date: 2026-10-20
+---
+
+# A straight 12-bar blues in C. The repeats are written as x2 groups,
+# then spelled out for the last two lines.
+: Head
+(C7 F7) x2
+(C7 G7) x2
+F7 F7 C7 C7
+G7 F7 C7 G7
+
+: Solo
+%4
+%4
+%4

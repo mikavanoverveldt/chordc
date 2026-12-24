@@ -1,0 +1,33 @@
+---
+title: Freight Train
+artist: Hank Rivers
+key: G
+tempo: 138
+time: 4/4
+date: 2026-10-20
+---
+
+: Intro
+<G <<G G G7
+
+: Verse
+G G7 C G
+G Em D D7
+G G7 C G
+D7 G G G
+
+: Chorus
+C C G G
+C C D D7
+G G7 C G
+D7 G G fermata
+
+: Solo
+G7^ G7, C, C
+G G7 D7 D7 diamond
+G7^ G7, C, C
+D7 D7 G G
+
+: Outro
+<G <<G G G
+G diamond G fermata

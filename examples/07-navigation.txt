@@ -1,0 +1,19 @@
+---
+title: Navigation Signs
+artist: chordc
+key: C
+date: 2026-10-20
+---
+
+# Segno, coda, D.C./D.S. and fine markers all live above the bar line.
+: Verse
+$ C G Am F
+To Coda
+C Am F G
+: Chorus
+C F G C
+D.S. al Coda
+: Coda
+o C Am F
+G C
+fine

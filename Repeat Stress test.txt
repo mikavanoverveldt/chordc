@@ -1,0 +1,9 @@
+---
+title: Repeat Stress test
+artist: The Maker
+key: C
+---
+
+: Verse
+C G Am F
+C G F G

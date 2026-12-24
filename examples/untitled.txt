@@ -1,0 +1,27 @@
+---
+title: Live Editor Demo Part 2
+artist: chordc
+key: C
+date: 2026-10-20
+---
+# Edit on the left. The preview updates automatically.
+: Intro
+C G Am F
+C G F G
+
+: Verse
+C G
+-When the morning comes and the light is new
+Am F
+-We will sing it out  and carry it through
+
+: Chorus
+F G C Am
+F G C C
+
+: Bridge
+Dm7_G7 Cmaj7
+Am7 "optional" Fmaj7
+
+: Tag
+( Am F C G ) x2

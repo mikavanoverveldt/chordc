@@ -1,0 +1,8 @@
+---
+title: Simple Song
+artist: Traditional
+key: G
+date: 2026-10-20
+---
+G C D G
+Em C D G

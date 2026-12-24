@@ -1,0 +1,14 @@
+---
+title: With Lyrics
+artist: DeepCharter
+key: A
+date: 2026-10-20
+---
+: Verse
+A E F#m D
+A E D A
+-this is a lyric line
+-another lyric line
+
+: Chorus
+D A E F#m

@@ -1,0 +1,32 @@
+---
+title: Sunday Morning
+artist: Grace Choir
+key: Eb
+tempo: 76
+time: 4/4
+date: 2026-10-20
+---
+
+: Refrain
+Eb _ Bb "lift" Cm _ Ab "hold"
+Eb _ Bb "lift" Ab _ Bb "hold"
+Eb _ Bb Cm _ Ab
+Ab _ Bb Eb _ Eb
+
+: Verse
+Ab _ Bb "walk" Eb _ Cm "on"
+Ab _ Bb "walk" Eb _ Eb "home"
+
+: Refrain
+Eb _ Bb "lift" Cm _ Ab "hold"
+Eb _ Bb "lift" Ab _ Bb "hold"
+Eb _ Bb Cm _ Ab
+Ab _ Bb Eb _ Eb
+
+: Vamp
+P1 Eb _ Bb Cm _ Ab P0
+Ab _ Bb Eb _ Eb
+
+: Ending
+Eb _ Bb Cm _ Ab
+Ab _ Bb Eb fermata

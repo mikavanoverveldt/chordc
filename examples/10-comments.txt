@@ -1,0 +1,18 @@
+---
+# a comment is ignored inside the front matter too
+title: Comments And Warnings
+artist: chordc
+key: G
+date: 2026-10-20
+---
+
+# a whole comment line, ignored everywhere
+: Comments
+C G Am F   # trailing comment after a chord line
+# another comment between rows
+G C F G
+
+: Unknown Syntax (best effort)
+C G xyz Am F
+p1 C G Am F
+C G Am F

@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# front-end tooling is development-only
+web/node_modules/
+web/tsconfig.tsbuildinfo
+web/playwright-report/
+web/test-results/
+
+# local run/verification output
+artifacts/
+pids.tmp
+
+# editor preferences written by `chordc serve`
+chordc-editor.json
+chordc-compilations.json
+
+# local build settings for the browser-only site
+web/.env*.local

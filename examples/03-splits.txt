@@ -1,0 +1,9 @@
+---
+title: Split Bars
+artist: DeepCharter
+key: D
+date: 2026-10-20
+---
+D _ A Bm _ G
+D _ A G _ A
+Em _ A D _ G

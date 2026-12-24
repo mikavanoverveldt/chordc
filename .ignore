@@ -1,0 +1,17 @@
+# Generated or bulky files that agent search tools (ripgrep etc.) should skip.
+# The agent can still open any of these by explicit path.
+
+# Built editor bundle and pdf.js worker
+chordc/web/static/
+
+# Front-end tooling output
+web/node_modules/
+web/package-lock.json
+web/playwright-report/
+web/test-results/
+artifacts/
+
+# Binary and generated outputs
+*.pdf
+*.png
+chordc/fonts_data/

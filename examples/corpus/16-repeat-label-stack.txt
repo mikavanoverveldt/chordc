@@ -1,0 +1,13 @@
+---
+title: Repeat Label Stack
+artist: Backend Regression
+key: C
+date: 2026-10-20
+---
+
+# section title + start nav + volta + repeat count in one row
+= Chorus
+$ ( C G 1. Am ) x3
+
+: Verse
+C G Am F

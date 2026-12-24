@@ -1,0 +1,36 @@
+---
+title: Stress Test With A Very Long Title That Runs Off The Page And Must Be Truncated
+artist: An Equally Long Artist Or Band Name That Also Will Not Fit
+key: C
+date: 2026-10-20
+---
+
+# comments are ignored everywhere, including right here in the body
+: A Section Title That Is Quite Long And Has To Be Fitted To The Width
+
+C G Am F
+Dm7b5/Ab Cmaj7/Eb F#m7b5/Bb G13/F
+C F G C
+Dm7 _ G7 Cmaj7 _ F#m7b5 Bb _ Eb Ab _ Db
+X C G Am
+* G7 C F
+-this is a deliberately very long lyric line that must first shrink and then wrap onto a continuation line with a hanging indent so it stays inside the page
+-short  middle  right
+: Eight Bars In A Row
+C Am F G C Am F G
+: Long Chords
+Dm7b5/Ab G13/F Cmaj7/Eb F#m7b5/Bb
+: Annotations
+Dm7 "a very long annotation that does not fit in a single bar at all" G7 "x" C F
+: Repeats
+( C G Am F ) x3
+( C G
+  Am F ) x2
+: Voltas
+1. C G 2. Am F
+1.-3. C F +4. G C
+: Navigation
+$ C G
+fine
+D.C. al fine
+o C G O

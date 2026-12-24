@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="chordc-token" content="__CHORDC_TOKEN__" />
+    <script src="/static/theme-init.js"></script>
+    <meta
+      name="description"
+      content="Local chord-chart editor powered by the chordc compiler."
+    />
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+    <title>chordc editor</title>
+    <!-- Phones and tablets show a word while the scripts load. -->
+    <style>
+      .boot { display: none; }
+      @media (pointer: coarse) {
+        .boot { display: grid; place-items: center; height: 100%; font: 600 20px ui-monospace, Menlo, monospace; }
+      }
+    </style>
+    <script type="module" crossorigin src="/static/assets/index-BRqp3PrF.js"></script>
+    <link rel="modulepreload" crossorigin href="/static/assets/react-Db_U75-Y.js">
+    <link rel="modulepreload" crossorigin href="/static/assets/codemirror-01NrbXLZ.js">
+    <link rel="modulepreload" crossorigin href="/static/assets/pdfjs-BPaIPGy9.js">
+    <link rel="stylesheet" crossorigin href="/static/assets/index-AkDxd80P.css">
+  </head>
+  <body>
+    <div id="root"><div class="boot">chordc…</div></div>
+    <noscript>
+      <div class="noscript">
+        The chordc editor needs JavaScript. You can still compile from the command line:
+        <code>chordc chart.txt -o chart.pdf</code>
+      </div>
+    </noscript>
+  </body>
+</html>

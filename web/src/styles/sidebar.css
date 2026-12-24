@@ -1,0 +1,113 @@
+/* -- workspace and sidebar ----------------------------------------- */
+.workspace { position: relative; display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; }
+.workspace-main { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
+.pane-tabs { display: flex; flex: none; gap: var(--sp-1); padding: var(--sp-1) var(--sp-2); background: var(--surface-2); }
+.pane-tab {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  height: var(--control);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+}
+.pane-tab.is-active { background: var(--selected); color: var(--text); }
+.pane-tab-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
+
+.sidebar {
+  z-index: 12;
+  display: flex;
+  flex: 0 0 var(--side);
+  flex-direction: column;
+  width: var(--side);
+  min-height: 0;
+  background: var(--surface-2);
+}
+.sidebar-header { display: flex; flex: none; align-items: center; justify-content: space-between; height: var(--bar); padding: 0 var(--sp-2) 0 var(--sp-4); user-select: none; }
+.sidebar-title { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; font-weight: 600; white-space: nowrap; }
+.sidebar-count { color: var(--text-muted); font-size: var(--fs-sm); font-weight: 400; }
+.sidebar-actions { display: flex; }
+
+.sidebar-search { position: relative; margin: 0 var(--sp-2) var(--sp-2); }
+.sidebar-search > svg { position: absolute; top: 50%; left: var(--sp-2); translate: 0 -50%; color: var(--text-muted); pointer-events: none; }
+.sidebar-search input:is([type="search"]) { width: 100%; padding: 0 var(--sp-6); }
+.sidebar-search input::-webkit-search-cancel-button { display: none; }
+.sidebar-search button { position: absolute; top: 2px; right: 2px; }
+
+/* -- tree ----------------------------------------------------------- */
+.tree-area { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.tree-scroll { flex: 1; min-height: 0; padding: 0 var(--sp-2) var(--sp-4); overflow: hidden auto; overscroll-behavior: contain; user-select: none; }
+.tree-list { margin: 0; padding: 0; list-style: none; }
+.tree-list li { position: relative; }
+.tree-row { position: relative; display: flex; align-items: center; min-width: 0; border-radius: var(--radius); }
+.tree-row:hover { background: var(--hover); }
+.tree-row:active { background: var(--pressed); }
+.tree-row:has(.tree-name.is-active) { background: var(--selected); }
+.tree-row.is-dragging { opacity: 0.4; }
+.tree-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: var(--control);
+  padding: 0 var(--sp-2) 0 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  text-align: left;
+}
+.tree-name:focus-visible { outline-offset: -2px; }
+.tree-name.is-active { font-weight: 600; }
+/* The caret column stays empty on files, so their names line up with folders'. */
+.tree-caret { display: inline-flex; flex: none; justify-content: center; width: 16px; color: var(--text-muted); }
+.folder-name[aria-expanded="true"] .tree-caret svg { transform: rotate(90deg); }
+.tree-label { display: flex; flex: 1; min-width: 0; white-space: pre; }
+.tree-head { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tree-tail { flex: none; }
+.tree-label mark { background: var(--pressed); color: inherit; }
+/* Ring: open in a tab. Filled: unsaved. */
+.tree-mark { flex: none; width: 6px; height: 6px; margin-left: var(--sp-2); border: 1px solid var(--text-muted); border-radius: 50%; }
+.tree-mark.is-dirty { border: 0; background: var(--text); }
+/* Row actions take the mark's place; the start of the name never moves. */
+.tree-actions { position: absolute; top: 2px; right: 2px; display: flex; visibility: hidden; }
+.tree-row:hover .tree-actions, .tree-row:focus-within .tree-actions { visibility: visible; }
+.tree-row:hover .tree-name, .tree-row:focus-within .tree-name { padding-right: 56px; }
+.tree-row:hover .tree-mark, .tree-row:focus-within .tree-mark { display: none; }
+.tree-none { height: var(--control); color: var(--text-muted); font-size: var(--fs-sm); line-height: var(--control); }
+
+/* Drop target: the folder with its contents, or the whole list for the root. */
+.tree-list li::after, .tree-area::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--text);
+  border-radius: var(--radius);
+  background: var(--hover);
+  opacity: 0;
+  pointer-events: none;
+}
+.tree-list li.is-drop-target::after, .tree-area.is-drop-target::after { opacity: 1; }
+.tree-area::after { inset: 0 var(--sp-1); }
+
+.sidebar-empty { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4); }
+.tree-scroll .sidebar-empty { padding-inline: var(--sp-2); }
+.sidebar-empty p { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.sidebar-footer { display: flex; flex: none; align-items: center; gap: var(--sp-2); height: var(--bar); padding: 0 var(--sp-4); color: var(--text-muted); font-size: var(--fs-sm); }
+button.sidebar-footer, button.home-folder { border: 0; background: none; text-align: left; }
+button.sidebar-footer:hover, button.home-folder:hover { color: var(--text); }
+button.sidebar-footer:focus-visible { outline-offset: -2px; }
+.folder-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-choices { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-1); max-height: 50vh; overflow: auto; }
+.folder-choices .button { justify-content: flex-start; }
+
+/* Phones and tablets: every row shows its one actions button. */
+@media (pointer: coarse) {
+  .sidebar { --control-sm: 40px; }
+  .tree-actions { top: 0; right: 0; visibility: visible; }
+  .tree-row .tree-name { padding-right: 44px; }
+  .tree-row:hover .tree-mark, .tree-row:focus-within .tree-mark { display: block; }
+}
+.drawer-backdrop { position: absolute; inset: 0; z-index: 11; padding: 0; border: 0; background: var(--scrim); }

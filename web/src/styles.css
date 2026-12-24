@@ -1,0 +1,15 @@
+@import "./styles/base.css";
+@import "./styles/menus.css";
+@import "./styles/shell.css";
+@import "./styles/sidebar.css";
+@import "./styles/panes.css";
+@import "./styles/preview.css";
+@import "./styles/status.css";
+@import "./styles/modals.css";
+@import "./styles/settings.css";
+@import "./styles/home.css";
+@import "./styles/viewer.css";
+@import "./styles/toasts.css";
+@import "./styles/loading.css";
+@import "./styles/syntax.css";
+@import "./styles/responsive.css";

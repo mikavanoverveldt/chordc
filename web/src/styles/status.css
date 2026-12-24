@@ -1,0 +1,59 @@
+/* -- status bar ---------------------------------------------------- */
+.statusbar {
+  display: flex;
+  flex: 0 0 28px;
+  align-items: center;
+  gap: var(--sp-4);
+  min-width: 0;
+  padding: 0 var(--sp-4);
+  overflow: hidden;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  user-select: none;
+}
+.statusbar > * { flex: none; }
+.status-compile, .status-problems, .status-state { display: inline-flex; align-items: center; gap: var(--sp-2); }
+/* A reserved width, so a new compile time never pushes its neighbours. */
+.statusbar > .status-compile { min-width: 15ch; }
+.statusbar > .status-compile.is-stale, .statusbar > .status-compile.is-error { flex: 0 1 auto; min-width: 0; }
+.status-compile > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.status-compile.is-stale svg, .status-problems.has-warnings, .status-state.is-conflict { color: var(--warning); }
+.status-compile.is-error svg, .status-problems.has-errors { color: var(--danger); }
+.statusbar > .status-spacer { flex: 1; }
+.status-line { min-width: 8ch; text-align: right; }
+.status-state { justify-content: flex-end; min-width: 14ch; }
+.status-state.is-dirty, .status-state.is-saving, .status-state.just-saved { color: var(--text); }
+.status-link, .status-save { height: 24px; padding: 0 var(--sp-2); margin: 0 calc(-1 * var(--sp-2)); border: 0; border-radius: var(--radius); background: transparent; }
+.status-problems { height: 24px; padding: 0 var(--sp-2); margin: 0 calc(-1 * var(--sp-2)); border: 0; border-radius: var(--radius); background: transparent; text-decoration: underline; cursor: pointer; }
+.status-problems:hover { background: var(--selected); }
+.status-problems:focus-visible { outline-offset: -2px; }
+.status-link:hover { background: var(--selected); color: var(--text); }
+.status-link:focus-visible { outline-offset: -2px; }
+.status-save { margin: 0; background: var(--fill); color: var(--text); }
+.status-save:hover:not(:disabled) { background: var(--selected); }
+
+@media (max-width: 720px) {
+  .statusbar { gap: var(--sp-3); padding: 0 var(--sp-3); overflow-x: auto; scrollbar-width: none; }
+  .statusbar > .status-compile, .status-line, .status-state { min-width: 0; }
+}
+@media (max-width: 480px) {
+  .status-line, .statusbar .status-link { display: none; }
+}
+
+/* Phones and tablets: finger-sized, clear of the home indicator. */
+@media (pointer: coarse) {
+  .statusbar { --control-sm: 40px; flex-basis: calc(40px + env(safe-area-inset-bottom)); padding: 0 max(var(--sp-3), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--sp-3), env(safe-area-inset-left)); }
+  .status-link, .status-save, .status-problems { height: var(--control-sm); }
+  .status-save { padding: 0 var(--sp-4); }
+}
+@media (pointer: coarse) and (max-width: 480px) {
+  .statusbar > .status-compile:not(.is-error, .is-stale) { display: none; }
+  .statusbar > .status-compile.is-stale > span { display: none; }
+  .status-state { overflow: hidden; }
+}
+/* The autosave note gives way first. */
+@media (pointer: coarse) {
+  .statusbar > .status-link { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}

@@ -1,0 +1,36 @@
+---
+title: Two Rivers
+artist: Anna & Paul
+key: C
+tempo: 92
+time: 4/4
+date: 2026-10-20
+---
+
+: Tune
+C G Am F
+C G F C
+
+: Harmony Notes
+- High harmony    Low harmony    Both
+- sing the third above    hold the root    land together
+- soft    soft    swell
+
+: Words
+C G Am F
+-two rivers meet beneath the bridge
+C G F C
+-one runs warm and one runs cold
+Am F C G
+-we are two rivers  you and I
+Am F G C
+-meeting where the valley folds
+
+: Literal Spacing
+; C           G           Am          F
+; keep        these       columns     aligned
+; even        when        the         spaces matter
+
+: Tune
+C G Am F
+C G F C

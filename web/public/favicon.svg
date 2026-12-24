@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- chordc: one bar of slash notation closed by a final bar line. -->
+  <rect width="16" height="16" rx="3.5" fill="#b3261e"/>
+  <path fill="#fbfaf7" d="M2 3h1v10H2zM4.75 11.5l2.5-7H9l-2.5 7zM10 3h1v10h-1zM12 3h2v10h-2z"/>
+</svg>

@@ -1,0 +1,38 @@
+---
+title: Paper Boats
+artist: Mira Lane
+key: C
+tempo: 68
+time: 3/4
+date: 2026-10-20
+---
+# chordc: {"minor_style": "lower"}
+
+# Lower-case roots are minor; the style also writes them lower-case.
+: Verse 1
+C G am F
+-we folded little paper boats and let them go
+C G F C
+-down the gutter river where the streetlights glow
+
+: Chorus
+F G C Am
+-and if they sink  we'll build again  we always do
+F G C C
+-paper boats  paper boats  carry me to you
+
+: Interlude
+Am F C G
+Am F G G
+
+: Verse 2
+C G Am F
+-the morning finds us drying off the kitchen floor
+C G F C
+-a hundred little paper boats and room for more
+
+: Chorus
+F G C Am
+-and if they sink  we'll build again  we always do
+F G C C
+-paper boats  paper boats  carry me to you

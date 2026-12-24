@@ -1,0 +1,23 @@
+---
+title: Deutsche Noten
+artist: DeepCharter
+key: G
+tempo: 96
+time: 4/4
+date: 2026-10-20
+---
+# chordc: {"note_reading": "german", "note_writing": "german"}
+
+# German note reading: H is B natural, B is B flat.
+# Set with: chordc --note-reading german --note-writing german.
+: Strophe
+G C D G
+Em H7 C D
+G C B D
+G D G G
+
+: Refrain
+C G H7 Em
+C G D G
+C G H7 Em
+C D G G

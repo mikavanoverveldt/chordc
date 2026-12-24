@@ -1,0 +1,38 @@
+---
+title: Mountain Road
+artist: The Ridge Runners
+key: A
+capo: 2
+tempo: 108
+time: 4/4
+date: 2026-10-20
+---
+
+# Written in A, played with a capo at fret 2 (G shapes).
+: Verse
+A D A E
+A D E A
+A D A E
+D E A A
+
+: Chorus
+D A E A
+D A E E
+D A E A
+D E A A
+
+: Break
+A D A E
+A D E A
+
+: Verse
+A D A E
+A D E A
+A D A E
+D E A A
+
+: Chorus
+D A E A
+D A E E
+D A E A
+D E A A

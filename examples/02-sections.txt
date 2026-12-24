@@ -1,0 +1,15 @@
+---
+title: Sections Demo
+artist: DeepCharter
+key: C
+date: 2026-10-20
+---
+: Intro
+C G Am F
+: Verse 1
+C G Am F
+C G F C
+-lyrics can go here
+: Chorus
+F G C Am
+F G C C

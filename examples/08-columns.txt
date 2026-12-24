@@ -1,0 +1,26 @@
+---
+title: Text Columns
+artist: chordc
+key: C
+date: 2026-10-20
+---
+
+# Up to three columns per text line, separated by a double space.
+: Three Columns Of Text
+C G Am F
+- Left heading    Centre heading    Right heading
+- This left note is long enough that it has to shrink or wrap onto a second line    short    a right note that is also fairly long and wraps
+- Left    Centre    Right
+
+: Literal Lines
+; C          G          Am         F
+; These  words  keep  their  spacing
+; and  line  up  freely
+
+: Chords Over Lyric Rows
+C G Am F
+- verse line one
+- verse line two
+G C F G
+- chorus line one
+- chorus line two

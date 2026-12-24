@@ -1,0 +1,26 @@
+---
+title: Wide Open
+artist: DeepCharter
+key: D
+tempo: 128
+time: 4/4
+date: 2026-10-20
+---
+# chordc: {"orientation": "landscape", "bars_per_row": 8}
+
+# Landscape A4 with eight bars per row.
+: Main
+D A Bm G D A G A
+D A Bm G D A G G
+D A Bm G D A G A
+D A G A D D D D
+
+: Bridge
+Bm G D A Bm G A A
+Bm G D A G A D D
+
+: Main
+D A Bm G D A G A
+D A Bm G D A G G
+D A Bm G D A G A
+D A G A D D D D

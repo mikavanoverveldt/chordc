@@ -1,0 +1,9 @@
+---
+title: Annotated Chart
+artist: DeepCharter
+key: Bb
+date: 2026-10-20
+---
+: Theme
+Bb "IV" _ Eb "I" F7
+Bb "theme" G7 "V" Cm7 F7

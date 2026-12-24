@@ -1,0 +1,61 @@
+---
+title: City Lights
+artist: The DeepCharters
+key: G
+tempo: 124
+time: 4/4
+url: https://example.org/city-lights
+date: 2026-10-20
+---
+
+: Intro
+G D Em C
+G D C C
+
+: Verse 1
+G D Em C
+G D C C
+G D Em C
+Am C D D
+
+: Pre-Chorus
+C G D Em?
+C G D D
+
+: Chorus
+G C D D
+Em C G G
+G C D D
+C D G G
+
+: Verse 2
+G D Em C
+G D C C
+G D Em C
+Am C D D
+
+: Pre-Chorus 2
+C G D Em
+C G D D
+
+: Chorus 2
+% % % %
+% % % %
+
+$ 
+: Bridge
+Em C G D
+Em C D D
+
+$ 
+: Tag
+1. G C D D
+2. C D G G
+
+D.S. al Coda
+
+: Coda
+C G D D
+G G G G
+
+fine

@@ -1,0 +1,31 @@
+---
+title: Blue Autumn
+artist: DeepCharter Quartet
+key: Bb
+tempo: 132
+time: 4/4
+date: 2026-10-20
+---
+
+# A 32-bar AABA standard. The A section is written once and repeated
+# with simile marks; the bridge introduces altered dominants.
+: A
+Bbmaj7 G7 | Cm7 F7
+% % % %
+Dm7b5 G7b9 | Cm7 F7
+% % % %
+
+: B (bridge)
+Ebmaj7 Ab7 | Dm7 G7
+Cm7 F7 | Bbmaj7 G7
+Cm7b5 F7b9 | Bbmaj7 Gm7
+C7 F7 | Bbmaj7 Bb7
+
+: A
+Ebmaj7 G7 | Cm7 F7
+% % % %
+Dm7b5 G7b9 | Cm7 F7
+% % % %
+
+: Tag
+Bbmaj7 Cm7 | Bbmaj7 Bb6

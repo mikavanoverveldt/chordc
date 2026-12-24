@@ -1,0 +1,88 @@
+// Static site in dist/browser/: the Vite bundle plus py/ (Pyodide, wheels, chordc).
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "vite";
+
+const web = fileURLToPath(new URL("..", import.meta.url));
+const root = path.join(web, "..");
+const out = path.join(root, "dist", "browser");
+const py = path.join(out, "py");
+const pyodide = path.join(web, "node_modules", "pyodide");
+const cache = path.join(web, "node_modules", ".cache", "chordc-wheels");
+const sha256 = (data) => createHash("sha256").update(data).digest("hex");
+
+const lock = JSON.parse(fs.readFileSync(path.join(pyodide, "pyodide-lock.json"), "utf8"));
+const { version } = JSON.parse(fs.readFileSync(path.join(pyodide, "package.json"), "utf8"));
+const fromPyodide = (name) => {
+  const { file_name, sha256 } = lock.packages[name];
+  return { url: `https://cdn.jsdelivr.net/pyodide/v${version}/full/${file_name}`, sha256 };
+};
+const WHEELS = [
+  fromPyodide("pyyaml"),
+  fromPyodide("pillow"),
+  {
+    url: "https://files.pythonhosted.org/packages/4a/3c/bf68d44f160b44685fc714f746a954c71d0091b3dc4fd3c8670154b44841/reportlab-5.1.0-py3-none-any.whl",
+    sha256: "59fdbaec5efe437095ad1d7292ec9a271c8ca2d3ec75e889c6e61400929b90df",
+  },
+];
+
+async function wheel({ url, sha256: expected }) {
+  const name = url.split("/").pop();
+  const file = path.join(cache, name);
+  if (!fs.existsSync(file)) {
+    console.log(`fetching ${url}`);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+    fs.writeFileSync(file, Buffer.from(await response.arrayBuffer()));
+  }
+  const data = fs.readFileSync(file);
+  if (sha256(data) !== expected) {
+    fs.rmSync(file);
+    throw new Error(`${name}: sha256 mismatch (removed from the cache)`);
+  }
+  fs.writeFileSync(path.join(py, name), data);
+  return name;
+}
+
+// Sorted entries with fixed dates and modes, so the same sources give the same name.
+const ZIP = `
+import pathlib, sys, zipfile
+root, target = pathlib.Path(sys.argv[1]), sys.argv[2]
+files = {p.relative_to(root).as_posix(): p for p in (root / "chordc").rglob("*") if p.is_file()}
+with zipfile.ZipFile(target, "w") as archive:
+    for name, path in sorted(files.items()):
+        if name.startswith("chordc/web/static/") or name == "chordc/desktop.py" or "__pycache__" in name:
+            continue
+        info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+        info.create_system, info.external_attr = 3, 0o644 << 16
+        archive.writestr(info, path.read_bytes(), zipfile.ZIP_DEFLATED, 9)
+`;
+
+function zipChordc() {
+  const target = path.join(py, "chordc.zip");
+  const ran = ["python", "python3"].some(
+    (exe) => spawnSync(exe, ["-c", ZIP, root, target], { stdio: "inherit" }).status === 0,
+  );
+  if (!ran) throw new Error("zipping chordc needs Python on PATH");
+  const name = `chordc-${sha256(fs.readFileSync(target)).slice(0, 16)}.zip`;
+  fs.renameSync(target, path.join(py, name));
+  return name;
+}
+
+await build({ root: web, configFile: path.join(web, "vite.browser.config.ts") });
+fs.copyFileSync(path.join(web, "public-browser", "_headers"), path.join(out, "_headers"));
+for (const name of ["LICENSE", "THIRD_PARTY_NOTICES.txt"]) {
+  fs.copyFileSync(path.join(root, name), path.join(out, name));
+}
+fs.mkdirSync(path.join(py, "pyodide"), { recursive: true });
+fs.mkdirSync(cache, { recursive: true });
+for (const name of ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) {
+  fs.copyFileSync(path.join(pyodide, name), path.join(py, "pyodide", name));
+}
+const packages = [];
+for (const source of WHEELS) packages.push(await wheel(source));
+const manifest = { pyodide: "pyodide/", packages, chordc: zipChordc() };
+fs.writeFileSync(path.join(py, "manifest.json"), JSON.stringify(manifest) + "\n");

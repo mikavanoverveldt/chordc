@@ -1,0 +1,31 @@
+---
+title: Static Drive
+artist: The Amplifiers
+key: E
+tempo: 152
+time: 4/4
+date: 2026-10-20
+---
+
+: Riff
+E E D A
+E E D A
+TAB7
+E5 E5 D5 A5
+
+: Verse
+E D A E
+E D A A
+
+: Chorus
+A E D E
+A E D D
+A E D E
+A D E E
+
+: Lead
+RULER
+
+: Verse
+E D A E
+E D A A

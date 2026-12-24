@@ -1,0 +1,31 @@
+---
+title: Clave Nights
+artist: DeepCharter Trio
+key: Dm
+tempo: 104
+time: 4/4
+date: 2026-10-20
+---
+
+# Rests, a metre change and two-bar similes.
+: Intro
+r4 r4 r4 r4
+r2 r2 r1
+
+: Theme
+3:4 Dm r4 r4
+Gm A7 Dm
+Dm r2 r2
+Gm A7 Dm
+
+: Montuno
+Dm Gm Dm A7
+% %
+Dm Gm A7 Dm
+% %
+
+: Theme
+3:4 Dm r4 r4
+Gm A7 Dm
+Dm r2 r2
+Gm A7 Dm

@@ -1,0 +1,105 @@
+/* -- preview ------------------------------------------------------- */
+.preview { background: var(--preview-backdrop); }
+.preview-toolbar {
+  display: flex;
+  flex: 0 0 var(--bar);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+  user-select: none;
+}
+.toolbar-group { display: flex; flex: none; align-items: center; gap: var(--sp-1); }
+.toolbar-sep { flex: none; width: var(--sp-1); }
+.preview-toolbar .icon-button[aria-pressed="true"] { background: var(--selected); color: var(--text); }
+.page-count { display: flex; align-items: center; gap: var(--sp-1); color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
+.preview-toolbar .page-input { width: 32px; height: var(--control-sm); padding: 0; text-align: center; }
+.preview-toolbar .page-input:disabled { border-color: transparent; background: transparent; color: inherit; }
+.zoom-label { min-width: 48px; height: var(--control); border: 0; border-radius: var(--radius); background: transparent; color: var(--text-muted); font-size: var(--fs-sm); }
+.zoom-label:hover { background: var(--selected); color: var(--text); }
+
+/* The desk: the scroller, with notices floating over it so the sheet never moves. */
+.preview-desk { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.preview-scroll { flex: 1; min-height: 0; padding: var(--sp-2) var(--sp-4) var(--sp-5); overflow: auto; scrollbar-gutter: stable both-edges; overscroll-behavior: contain; }
+.preview-scroll:focus-visible { outline-offset: -2px; }
+.preview-pages { display: flex; flex-direction: column; align-items: center; gap: var(--sp-5); width: max-content; min-width: 100%; margin: 0 auto; }
+/* The page is paper: white in every theme, with one close shadow. */
+.preview-page { position: relative; flex: none; background: var(--preview-paper); box-shadow: var(--elev-1); }
+.preview-canvas { display: block; width: 100%; height: 100%; }
+.preview-overlay { position: absolute; inset: 0; }
+/* Rows are full-width targets; the tint sits inside the margins and multiplies, so ink stays black. */
+.preview-row { position: absolute; left: 0; width: 100%; border: 0; background: transparent; mix-blend-mode: multiply; }
+.preview-row::before { content: ""; position: absolute; inset: 0 3%; border-radius: var(--radius); }
+.preview-row:hover::before { background: color-mix(in srgb, var(--editor-selection) 28%, transparent); }
+.preview-row.is-active::before { background: color-mix(in srgb, var(--editor-selection) 55%, transparent); }
+[data-theme="dark"] .preview-row.is-active::before { background: color-mix(in srgb, var(--editor-selection) 20%, transparent); }
+.preview-row:focus-visible { outline-offset: -2px; }
+
+.preview-skeleton { padding: 8%; }
+.preview-skeleton span { display: block; width: 100%; height: 2%; margin-bottom: 6%; background: color-mix(in srgb, var(--text-muted) 12%, var(--preview-paper)); }
+.preview-skeleton span:first-child { width: 40%; height: 3%; margin-bottom: 12%; }
+
+.preview-empty { display: grid; align-content: center; justify-items: center; gap: var(--sp-2); height: 100%; min-height: 220px; padding: var(--sp-4); text-align: center; }
+.preview-empty h2 { font-size: var(--fs-lg); }
+.preview-empty p { max-width: 34ch; margin: 0; color: var(--text-muted); text-wrap: balance; }
+
+.preview-desk .preview-banner {
+  position: absolute;
+  z-index: 2;
+  top: var(--sp-2);
+  left: var(--sp-3);
+  right: var(--sp-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-2);
+  max-width: 560px;
+  max-height: 40%;
+  margin-inline: auto;
+  padding: var(--sp-2) var(--sp-3);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--elev-2);
+}
+.preview-banner strong { color: var(--warning); white-space: nowrap; }
+.preview-banner span { min-width: 0; overflow-wrap: anywhere; }
+.banner-error strong { color: var(--danger); }
+.preview-page-error, .preview-error { position: absolute; inset: 0; padding: var(--sp-5); overflow: auto; background: var(--surface); }
+.preview-html-fallback { margin-top: var(--sp-3); zoom: 0.7; }
+.preview-html-fallback .chordc-doc { background: var(--preview-paper) !important; }
+
+/* -- phones and tablets -------------------------------------------- */
+@media (pointer: coarse) {
+  .preview-toolbar .page-input { width: 40px; }
+  .preview-scroll { padding-left: max(var(--sp-4), var(--safe-left)); padding-right: max(var(--sp-4), var(--safe-right)); }
+  .zoom-label:hover { background: transparent; color: var(--text-muted); }
+  .preview-row:hover:not(.is-active)::before { background: transparent; }
+  .preview-row:active::before { background: color-mix(in srgb, var(--editor-selection) 55%, transparent); }
+}
+/* Small phone: keep the fit button on screen. */
+@media (pointer: coarse) and (max-width: 400px) {
+  .preview-toolbar { gap: var(--sp-1); padding: 0 var(--sp-1); }
+  .preview-toolbar .toolbar-group { gap: 0; }
+  .preview-toolbar .toolbar-sep { display: none; }
+  .preview-toolbar .zoom-label { min-width: 40px; }
+}
+/* Landscape phone: the toolbar floats over a corner and the sheet gets its height. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .preview { position: relative; }
+  .preview-toolbar {
+    position: absolute;
+    z-index: 3;
+    right: max(var(--sp-2), var(--safe-right));
+    bottom: var(--sp-2);
+    height: var(--bar);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--elev-2);
+  }
+  .preview-scroll { padding-top: var(--sp-2); padding-bottom: calc(var(--bar) + var(--sp-4)); }
+}

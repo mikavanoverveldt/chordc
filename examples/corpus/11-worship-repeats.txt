@@ -1,0 +1,35 @@
+---
+title: Hallelujah Rising
+artist: Cornerstone Worship
+key: D
+tempo: 72
+time: 4/4
+date: 2026-10-20
+---
+
+: Intro
+D A Bm G
+D A G G
+
+: Verse
+( D A ( Bm G ) D )
+( D A ( G G ) D )
+
+: Chorus
+Bm G D A
+Bm G A A
+Bm G D A
+G A D D
+
+: Instrumental
+X D A Bm G
+X D A G G
+
+: Bridge
+G D A Bm
+G D A A
+%%
+
+: Outro
+* A D D
+D || D
