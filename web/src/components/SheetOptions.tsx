@@ -135,6 +135,11 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       segmented("dim_style", "Diminished", [["dim", "Bdim"], ["circle", "B°"]], "dim"),
       segmented("hdim_style", "Half-diminished", [["m7b5", "Bm7♭5"], ["circle", "Bø7"]], "m7b5"),
     ] },
+    { id: "diagrams", label: "Diagrams", rows: [
+      row("left_handed", "Left-handed diagrams", undefined,
+        <Switch label="Left-handed diagrams" onChange={checked => editor.setOption("left_handed", checked)}
+          checked={Boolean(editor.options.left_handed ?? editor.preferences.chartDefaults.left_handed ?? value("left_handed", false))} />),
+    ] },
     { id: "fonts", label: "Fonts", rows: [
       select("chord_font", "Chords", chordFonts, "chordsheet-font"),
       select("text_font", "Other text", textFonts, "PatrickHand"),

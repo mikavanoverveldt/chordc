@@ -62,6 +62,7 @@ the title.
 | `--dim-style`, `--hdim-style` | `dim`, `m7b5` | `circle` for `°` / `ø` |
 | `--diagram-dict DICT` | `guitar` | `guitar`, `ukulele`, `mandolin`, `none` |
 | `--no-diagrams` | off | never draw chord diagrams |
+| `--left-handed` | off | mirror chord diagrams for left-handed players |
 | `--nns` | off | Nashville numbers relative to the song key |
 | `--lyrics FILE` | off | append a markdown lyrics page (`-` for stdin) |
 | `--one-page` | off | retry S/XS until the chart fits one page |
@@ -130,6 +131,10 @@ a deterministic low-position search fills gaps. Diagrams are vector drawings
 above the chord row; the row grows to make room, and narrow split-bar slots
 shrink the diagram or omit it. Fingering numbers from an explicit `//`
 definition are drawn under the grid. See `examples/11-diagrams.txt`.
+
+`--left-handed` (in the editor: App settings for every chart, Sheet options for
+one) mirrors every diagram, fingering, barres and position label included.
+`//` definitions are still written low string first.
 
 ## Examples and corpus
 

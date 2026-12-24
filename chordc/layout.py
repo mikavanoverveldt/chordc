@@ -2454,7 +2454,9 @@ class Layout:
         """Draw ``d`` above the bar (or equal bar part) starting at ``x``;
         all grids of a row start 65 pt above the baseline."""
         width, _h = diagram_extent(d, gap)
-        x0 = min(float(int(x + 14.17)), self._cur.width - PAGE_INSET - width - 4.0)
+        # a mirrored position label hangs out to the right of the grid
+        edge = 2 * gap if self.s.left_handed else 4.0
+        x0 = min(float(int(x + 14.17)), self._cur.width - PAGE_INSET - width - edge)
         top = y - 70.65 - self._diagram_raise(d, self._row_diagram_lane)
         self._diagram_prims(d, x0, top, gap)
 
@@ -2518,7 +2520,7 @@ class Layout:
             self._y += row_h
 
     def _diagram_prims(self, d, x: float, y: float, gap: float) -> None:
-        diagram_prims(self._cur.prims, d, x, y, gap)
+        diagram_prims(self._cur.prims, d, x, y, gap, self.s.left_handed)
 
     # ------------------------------------------------------------------
     def chord_of(self, it: Item) -> Optional[Chord]:

@@ -16,6 +16,10 @@ export function AppSettingsWindow() {
   const preferences = editor.preferences;
   const update = editor.updatePreferences;
 
+  // A chart default, not an app preference: it goes to the compiler. Off removes the key.
+  const setLeftHanded = (on: boolean) =>
+    update({ chartDefaults: { ...preferences.chartDefaults, left_handed: on || undefined } });
+
   const appearance: SettingsRow[] = [
     {
       id: "theme",
@@ -174,6 +178,17 @@ export function AppSettingsWindow() {
       ),
     },
     {
+      id: "left-handed",
+      group: "Compile",
+      label: "Left-handed diagrams",
+      hint: "Mirrors chord diagrams in every chart.",
+      changed: Boolean(preferences.chartDefaults.left_handed),
+      onReset: () => setLeftHanded(false),
+      control: (
+        <Switch label="Left-handed diagrams" checked={Boolean(preferences.chartDefaults.left_handed)} onChange={setLeftHanded} />
+      ),
+    },
+    {
       id: "autosave",
       group: "Save",
       label: "Autosave",
@@ -251,6 +266,7 @@ export function AppSettingsWindow() {
       continue;
     }
     const key = keys[row.id as keyof typeof keys];
+    if (!key) continue;
     row.changed = preferences[key] !== DEFAULT_PREFERENCES[key];
     row.onReset = () => update({ [key]: DEFAULT_PREFERENCES[key] });
   }

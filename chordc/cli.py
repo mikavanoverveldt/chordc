@@ -105,6 +105,8 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="built-in chord diagram dictionary")
     p.add_argument("--no-diagrams", action="store_true",
                    help="do not draw chord diagrams")
+    p.add_argument("--left-handed", action="store_true",
+                   help="mirror chord diagrams for left-handed players")
     p.add_argument("--one-page", action="store_true",
                    help="retry with smaller presets until the chart fits one page")
     p.add_argument("--capo-shapes", action="store_true",
@@ -160,6 +162,8 @@ def _settings_from_args(args) -> Settings:
         overrides["diagram_dict"] = args.diagram_dict
         if args.diagram_dict == "none":
             overrides["show_diagrams"] = False
+    if args.left_handed:
+        overrides["left_handed"] = True
     if args.no_footer:
         overrides["footer"] = False
     if args.page_numbers:

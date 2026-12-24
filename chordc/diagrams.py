@@ -440,12 +440,13 @@ def diagram_extent(d: Diagram, gap: float) -> tuple[float, float]:
 
 
 def diagram_prims(prims, d: Diagram, x: float, y: float,
-                  gap: float) -> float:
+                  gap: float, left_handed: bool = False) -> float:
     """Append the primitives of ``d`` to ``prims``; return its height.
 
     ``x`` is the bass string, ``y`` the top of the x/o marker band (the top
     fret line is ``0.9 * gap`` below it), ``gap`` the string spacing
-    (constant, so 4-string grids are narrower).
+    (constant, so 4-string grids are narrower).  ``left_handed`` mirrors the
+    drawing about the middle of the grid, so ``x`` is then the treble string.
     """
     from .layout import Prim
 
@@ -454,6 +455,7 @@ def diagram_prims(prims, d: Diagram, x: float, y: float,
     if n < 2:
         return 0.0
     start, rows = _plot(frets)
+    first = len(prims)
     fgap = gap * 1.5
     width = (n - 1) * gap
     top = y + gap * 0.9
@@ -514,4 +516,13 @@ def diagram_prims(prims, d: Diagram, x: float, y: float,
     for k, ch in enumerate(fingering):
         if ch != "0":
             text(x + k * gap, top + height + gap * 0.625, ch, gap * 0.66)
+    if left_handed:
+        # positions flip, glyphs do not; the position label changes sides
+        axis = 2 * x + width
+        for p in prims[first:]:
+            p.x = axis - p.x - (p.width if p.kind == "rect" else 0)
+            if p.kind == "line":
+                p.x2 = axis - p.x2
+            elif p.align == "right":
+                p.align = "left"
     return diagram_extent(d, gap)[1]

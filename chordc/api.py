@@ -676,6 +676,9 @@ _OPTION_SPECS: list[dict] = [
     _entry("show_diagrams", "Show diagrams", "Diagrams", "boolean",
            default=True, help="draw chord diagrams",
            cli=["--no-diagrams"], target="render"),
+    _entry("left_handed", "Left-handed diagrams", "Diagrams", "boolean",
+           default=False, help="mirror chord diagrams for left-handed players",
+           cli=["--left-handed"]),
 
     # -- Text ----------------------------------------------------------
     _entry("title", "Title", "Text", "text", default=None,

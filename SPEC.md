@@ -424,6 +424,9 @@ title text (not the box). Custom: `P1 #f53497`,
   search fills gaps and replaces voicings that contain non-chord tones.
 * A diagram displays fingering numbers when the definition (or guitar
   dictionary entry) provides a fingering string (Tier 4.5).
+* The `left_handed` setting mirrors each drawn diagram about the middle of its
+  grid: bass string on the right, position label right of the grid, glyphs
+  unmirrored. Definitions are still written low string first.
 
 ### 5.6 Lyrics page & compilation
 * Lyrics page: markdown subset (`#`..`####`, `*italic*`, `**bold**`,
