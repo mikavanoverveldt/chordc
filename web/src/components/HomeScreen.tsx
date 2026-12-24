@@ -338,6 +338,7 @@ export function HomeScreen({
     label: sectionLabel(section, library?.folders ?? [], books),
     charts: rows,
     compilation: openBook?.id,
+    notes: openBook?.notes,
   });
 
   const openChart = (path: string) => {
@@ -498,7 +499,11 @@ export function HomeScreen({
           const back = removed.filter((path) => present.has(path));
           await api.updateCompilation({
             id: book.id,
-            add: back.map((path) => ({ path, copy: book.copies.includes(path) })),
+            add: back.map((path) => ({
+              path,
+              copy: book.copies.includes(path),
+              note: book.notes?.[path],
+            })),
           });
           await load(false);
           setSelectedPaths(back);
@@ -525,6 +530,20 @@ export function HomeScreen({
       toast(`Renamed to ${name}`, "success");
     } catch (failure) {
       toast(`Could not rename: ${(failure as Error).message}`, "error");
+    }
+  };
+
+  const editNote = async (book: Compilation, chart: LibraryChart) => {
+    const before = book.notes?.[chart.path] ?? "";
+    const question = `Note for “${chart.title}” in ${book.name} (leave empty for none):`;
+    const note = window.prompt(question, before)?.trim();
+    if (note === undefined || note === before) return;
+    try {
+      await api.updateCompilation({ id: book.id, notes: { [chart.path]: note } });
+      await load(false);
+      toast(note ? `Saved the note for ${chart.title}` : `Removed the note for ${chart.title}`, "success");
+    } catch (failure) {
+      toast(`Could not save the note: ${(failure as Error).message}`, "error");
     }
   };
 
@@ -853,6 +872,13 @@ export function HomeScreen({
         },
         ...(openBook
           ? [
+              {
+                id: "note",
+                label: selectedChart && openBook.notes?.[selectedChart.path] ? "Edit note" : "Add note",
+                disabled: !selectedChart,
+                title: selectedChart ? "A note for this compilation" : "Select one chart for a note",
+                run: () => selectedChart && void editNote(openBook, selectedChart),
+              },
               {
                 id: "remove",
                 label: "Remove from compilation",
@@ -1311,6 +1337,12 @@ export function HomeScreen({
                           {copyOf.get(chart.path)}
                         </span>
                       )}
+                      {openBook?.notes?.[chart.path] && (
+                        <span className="home-row-note" title={openBook.notes[chart.path]}>
+                          <span className="sr-only">Note: </span>
+                          {openBook.notes[chart.path]}
+                        </span>
+                      )}
                       {chart.errors > 0 && (
                         <span
                           className="home-row-error"
@@ -1428,6 +1460,18 @@ export function HomeScreen({
                         data-testid="home-action-copy"
                       >
                         {copyLabel}
+                      </button>
+                    )}
+                    {openBook && (
+                      <button
+                        type="button"
+                        className="button"
+                        disabled={!selectedChart}
+                        title={selectedChart ? "A note for this compilation" : "Select one chart for a note"}
+                        onClick={() => selectedChart && void editNote(openBook, selectedChart)}
+                        data-testid="home-action-note"
+                      >
+                        {selectedChart && openBook.notes?.[selectedChart.path] ? "Edit note" : "Add note"}
                       </button>
                     )}
                     {openBook && (

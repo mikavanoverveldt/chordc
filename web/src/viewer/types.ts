@@ -6,4 +6,6 @@ export type SongSet = {
   charts: LibraryChart[];
   /** Id of the compilation this set is, if it is one. */
   compilation?: string;
+  /** The compilation's note per song path. */
+  notes?: Record<string, string>;
 };

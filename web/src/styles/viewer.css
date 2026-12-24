@@ -20,6 +20,7 @@
 .viewer-row-title, .viewer-row-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viewer-row-title { font-weight: 600; }
 .viewer-row-artist { min-height: 1.4em; color: var(--text-muted); }
+.viewer-row-note { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; font-size: var(--fs-sm); font-style: italic; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .viewer-row-key { flex: none; color: var(--text-muted); }
 .viewer-row[aria-current="true"] .viewer-row-key { color: var(--text); }
 .viewer-none { padding: 0 var(--sp-2); color: var(--text-muted); overflow-wrap: anywhere; }

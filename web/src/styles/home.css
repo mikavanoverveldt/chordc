@@ -100,6 +100,10 @@
 .home-title { min-width: 0; font-weight: 600; }
 /* Always visible beside a long title, never the larger part. */
 .home-row-book { flex: none; max-width: 40%; overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+/* A compilation's note takes a second line under the title. */
+.home-row-note { order: 1; flex-basis: 100%; overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); font-style: italic; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.home-title-cell:has(.home-row-note) { flex-wrap: wrap; row-gap: 0; }
+.home .home-row:has(.home-row-note) { height: auto; min-height: 48px; padding-block: var(--sp-1); }
 .home-artist, .home-col-capo, .home-col-pages, .home-edited { color: var(--text-muted); }
 .home-edited { overflow: hidden; font-size: var(--fs-sm); white-space: nowrap; }
 .home-edited-time { grid-area: 1 / 1; overflow: hidden; }

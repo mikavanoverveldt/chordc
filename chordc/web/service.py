@@ -140,6 +140,28 @@ def _compilation_name(data: dict, name: Any, own: Optional[dict] = None) -> str:
     return name
 
 
+def _note(value: Any) -> str:
+    """A song's note in one compilation, as one line; empty for none."""
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ServiceError("a note must be text")
+    note = " ".join(value.split())
+    if len(note) > 200:
+        raise ServiceError("note is too long (max 200 characters)")
+    if any(unicodedata.category(char) in ("Cc", "Cs") for char in note):
+        raise ServiceError("note contains an invalid character")
+    return note
+
+
+def _entry(path: str, item: dict) -> dict:
+    """A new member; ``item`` may say it is a copy or carry a note."""
+    note = _note(item.get("note"))
+    return {"path": path,
+            **({"copy": True} if item.get("copy") is True else {}),
+            **({"note": note} if note else {})}
+
+
 def _locked(method):
     """Serialize folder mutations; the HTTP server is threaded."""
     @functools.wraps(method)
@@ -631,8 +653,7 @@ class EditorService:
                     and _safe_reference(chart.get("path"))):
                 raise ServiceError("each chart needs a relative path")
             path = self._reference_path(chart["path"])
-            entries.setdefault(path, {"path": path, **(
-                {"copy": True} if chart.get("copy") is True else {})})
+            entries.setdefault(path, _entry(path, chart))
         book = {"id": secrets.token_hex(8), "name": name,
                 "charts": list(entries.values())}
         data["compilations"].append(book)
@@ -641,14 +662,18 @@ class EditorService:
 
     @_locked
     def update_compilation(self, compilation_id: Any, name: Any = None,
-                           add: Any = None, remove: Any = None) -> dict:
+                           add: Any = None, remove: Any = None,
+                           notes: Any = None) -> dict:
         data = self._load_compilations()
         book = _find_compilation(data, compilation_id)
         add, remove = ([] if value is None else value for value in (add, remove))
         if not (isinstance(add, list) and isinstance(remove, list)
                 and all(isinstance(path, str) for path in remove)):
             raise ServiceError("add and remove must be lists of paths")
-        # An item is a path, or {"path", "copy"} to bring a copy back as one.
+        notes = {} if notes is None else notes
+        if not isinstance(notes, dict):
+            raise ServiceError("notes must be an object of paths and notes")
+        # An item is a path, or {"path", "copy", "note"} to bring one back.
         add = [item if isinstance(item, dict) else {"path": item} for item in add]
         if not all(isinstance(item.get("path"), str) for item in add):
             raise ServiceError("add and remove must be lists of paths")
@@ -657,14 +682,23 @@ class EditorService:
         wanted: dict[str, dict] = {}
         for item in add:
             path = self._new_reference(item["path"])
-            wanted.setdefault(path, {"path": path, **(
-                {"copy": True} if item.get("copy") is True else {})})
+            wanted.setdefault(path, _entry(path, item))
         charts = {chart["path"]: chart for chart in book["charts"]}
         removed = [path for path in dict.fromkeys(remove)
                    if charts.pop(path, None) is not None]
         added = [path for path in wanted if path not in charts]
         charts.update((path, wanted[path]) for path in added)
-        if added or removed or new_name != book["name"]:
+        noted = False
+        for path, value in notes.items():
+            if path not in charts:
+                raise ServiceError("that chart is not in this compilation")
+            note = _note(value)
+            if note != charts[path].get("note", ""):
+                noted = True
+                charts[path] = {**charts[path], "note": note}
+                if not note:
+                    del charts[path]["note"]
+        if added or removed or noted or new_name != book["name"]:
             book["name"] = new_name
             book["charts"] = list(charts.values())
             self._save_compilations(data)
@@ -834,7 +868,10 @@ class EditorService:
         listed = {chart["path"] for chart in charts}
         for book in sorted(books, key=lambda item: item["name"].casefold()):
             present = [c for c in book["charts"] if c["path"] in listed]
+            notes = {c["path"]: c["note"] for c in present
+                     if isinstance(c.get("note"), str) and c["note"]}
             compilations.append({
+                **({"notes": notes} if notes else {}),
                 "id": book["id"], "name": book["name"],
                 "charts": [c["path"] for c in present],
                 "copies": [c["path"] for c in present if c.get("copy") is True],

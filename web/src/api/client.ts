@@ -251,8 +251,9 @@ export class ApiClient {
   updateCompilation = (body: {
     id: string;
     name?: string;
-    add?: (string | { path: string; copy?: boolean })[];
+    add?: (string | { path: string; copy?: boolean; note?: string })[];
     remove?: string[];
+    notes?: Record<string, string>;
   }) =>
     this.inOrder(() =>
       this.request<{ ok: boolean; id: string; name: string; added: string[]; removed: string[] }>(

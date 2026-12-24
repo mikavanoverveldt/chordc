@@ -111,10 +111,12 @@ export interface Compilation {
   charts: string[];
   /** Members that were made as a copy for this compilation. */
   copies: string[];
+  /** Each song's note in this compilation, by path. */
+  notes?: Record<string, string>;
 }
 
 /** A compilation as deleting returns it and creating takes it. */
-export type CompilationBody = { name: string; charts?: { path: string; copy?: boolean }[] };
+export type CompilationBody = { name: string; charts?: { path: string; copy?: boolean; note?: string }[] };
 
 export interface LibraryResponse {
   ok: boolean;

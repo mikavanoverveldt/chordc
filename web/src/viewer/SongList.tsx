@@ -103,6 +103,12 @@ export function SongList({
             >
               <span className="viewer-row-text">
                 <span className="viewer-row-title">{songTitle(chart)}</span>
+                {set.notes?.[chart.path] && (
+                  <span className="viewer-row-note">
+                    <span className="sr-only">Note: </span>
+                    {set.notes[chart.path]}
+                  </span>
+                )}
                 <span className="viewer-row-artist">{chart.artist}</span>
               </span>
               <span className="viewer-row-key">{prettyKey(chart.key)}</span>

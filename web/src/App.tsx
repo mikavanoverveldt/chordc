@@ -41,6 +41,7 @@ function compilationSet(library: LibraryResponse, book: Compilation): SongSet {
   return {
     label: book.name,
     compilation: book.id,
+    notes: book.notes,
     charts: library.charts
       .filter((chart) => members.has(chart.path))
       .sort((a, b) => a.title.localeCompare(b.title)),
@@ -172,6 +173,7 @@ function Shell() {
           return {
             label: member?.name ?? set.label,
             compilation: set.compilation,
+            notes: member?.notes,
             charts: set.charts.flatMap((c) =>
               members && !members.has(c.path) ? [] : (fresh.get(c.path) ?? []),
             ),
