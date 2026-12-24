@@ -44,6 +44,9 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="render chords as Nashville numbers")
     p.add_argument("--lyrics", default=None, metavar="FILE",
                    help="append a markdown lyrics page ('-' for stdin)")
+    p.add_argument("--lyrics-only", action="store_true",
+                   help="header, section titles and words in large type; "
+                        "no chords")
     p.add_argument("--title", default=None, help="override the title")
     p.add_argument("--artist", default=None, help="override the artist")
     p.add_argument("--kicker", default=None,
@@ -182,6 +185,7 @@ def _options_from_args(args) -> RenderOptions:
         show_diagrams=False if args.no_diagrams else None,
         one_page=args.one_page,
         capo_shapes=args.capo_shapes,
+        lyrics_only=args.lyrics_only,
     ).validate()
 
 

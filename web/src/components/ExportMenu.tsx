@@ -11,6 +11,7 @@ const EXTENSIONS: Record<ExportFormat, string> = {
   pdf: ".pdf",
   html: ".html",
   txt: ".txt",
+  words: "",
   warnings: ".json",
 };
 
@@ -130,7 +131,7 @@ export function ExportMenu({
                 role="menuitem"
                 className="more-menu-item"
                 disabled={!canExport}
-                title={canExport ? `Download ${item.label}` : "Fix the compile error before exporting"}
+                title={!canExport ? "Fix the compile error before exporting" : item.id === "words" ? "Copy the words as plain text" : `Download ${item.label}`}
                 onClick={() => void download(item.id)}
               >
                 {item.label}

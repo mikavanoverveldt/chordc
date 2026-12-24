@@ -5,6 +5,7 @@ import { useEditor } from "../app/store";
 import { downloadBlob, fileStem, uniqueName } from "../lib/utils";
 import { useTouch } from "../lib/touch";
 import {
+  copyWords,
   downloadExport,
   exportToFile,
   shareExports,
@@ -676,6 +677,16 @@ export function HomeScreen({
   const exportSelected = async (format: ExportFormat) => {
     const chosen = charts.filter((chart) => selectedSet.has(chart.path));
     if (!chosen.length) return;
+    if (format === "words") {
+      // One clipboard, so every selected song goes in together.
+      try {
+        await copyWords(chosen.map((chart) => async () => ({ source: (await api.readFile(chart.path)).source, name: chart.name })));
+        toastExported(editor.toast, "Exported the words");
+      } catch (failure) {
+        editor.toast("Export failed: " + (failure as Error).message, "error");
+      }
+      return;
+    }
     let progress: string | null = null;
     let exported = 0;
     let lastFilename = "";

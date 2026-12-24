@@ -64,6 +64,7 @@ the title.
 | `--no-diagrams` | off | never draw chord diagrams |
 | `--nns` | off | Nashville numbers relative to the song key |
 | `--lyrics FILE` | off | append a markdown lyrics page (`-` for stdin) |
+| `--lyrics-only` | off | words sheet for the singer: header, section titles and words |
 | `--one-page` | off | retry S/XS until the chart fits one page |
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
 | `--no-footer` | off | do not draw the footer line |
@@ -181,6 +182,10 @@ page break. The body font auto-scales to fit the available height (set
 all chart and lyrics pages. `lyrics: *inline text*` in the front matter is a
 one-line alternative; `--lyrics -` reads the lyrics from stdin (but not when
 the chart itself also comes from stdin).
+
+`--lyrics-only` (Sheet options: Words only) prints the header, section titles
+and the chart's text lines in large type, without chords, diagrams or signs.
+**Export > Copy words** puts the same words on the clipboard as plain text.
 
 ## Transposing source text
 

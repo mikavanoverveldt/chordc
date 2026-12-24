@@ -49,6 +49,8 @@ class RenderOptions:
     capo_shapes: bool = False
     #: markdown lyrics page (SPEC 5.6); ``None`` falls back to front matter
     lyrics: Optional[str] = None
+    #: header, section titles and words in large type; no chords (SPEC 5.7)
+    lyrics_only: bool = False
 
     def merged(self, **overrides) -> "RenderOptions":
         known = {f for f in self.__dataclass_fields__}
@@ -77,6 +79,8 @@ class RenderOptions:
             raise ValueError("capo_shapes must be true or false")
         if self.lyrics is not None and not isinstance(self.lyrics, str):
             raise ValueError("lyrics must be markdown text")
+        if not isinstance(self.lyrics_only, bool):
+            raise ValueError("lyrics_only must be true or false")
         if self.kicker is not None and not isinstance(self.kicker, str):
             raise ValueError("kicker must be text")
         return self
@@ -159,8 +163,14 @@ def compile_document(doc: Document, settings: Settings,
                  kicker=doc.kicker,
                  date=date, show_diagrams=show_diagrams,
                  spelling=spelling, capo_shapes=opts.capo_shapes)
-    result = lay.run()
-    if opts.one_page and len(result.pages) > 1:
+    markdown = opts.lyrics if opts.lyrics is not None else doc.lyrics
+    if opts.lyrics_only:
+        from .lyrics_only import layout_words
+        result = layout_words(lay, markdown, opts.one_page)
+        markdown = ""                   # already part of the words
+    else:
+        result = lay.run()
+    if opts.one_page and len(result.pages) > 1 and not opts.lyrics_only:
         presets = ["M", "S", "XS"]
         start = presets.index(settings.font_size) \
             if settings.font_size in presets else 0
@@ -185,12 +195,12 @@ def compile_document(doc: Document, settings: Settings,
     if opts.one_page and len(result.pages) > 1:
         warnings.append(Warning(
             line=1, col=1,
-            message=f"--one-page: content needs {len(result.pages)} pages "
-                    "even at XS"))
+            message=f"--one-page: content needs {len(result.pages)} pages"
+                    + ("" if opts.lyrics_only else " even at XS")))
     result.warnings = warnings + list(result.warnings)
-    _append_lyrics(lay, result,
-                   opts.lyrics if opts.lyrics is not None else doc.lyrics,
-                   settings)
+    _append_lyrics(lay, result, markdown, settings)
+    if opts.lyrics_only:
+        _renumber_footers(result.pages, settings)
     return lay, result
 
 

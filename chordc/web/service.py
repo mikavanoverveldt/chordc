@@ -24,6 +24,7 @@ from typing import Any, Optional
 
 from .. import api
 from ..compile import RenderOptions, compile_source
+from ..lyrics_only import plain_words
 from ..config import Settings, load_config
 from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
@@ -923,12 +924,17 @@ class EditorService:
                 source_key=render.source_key, german=settings.german_read())
             return out.encode("utf-8"), "text/plain; charset=utf-8", \
                 self.download_name(filename, ".txt")
+        if fmt == "words":
+            lay, _ = compile_source(source, settings, render, lyrics_only=True)
+            return plain_words(lay).encode("utf-8"), \
+                "text/plain; charset=utf-8", \
+                self.download_name(filename, " words.txt")
         if fmt == "warnings":
             _, result = compile_source(source, settings, render)
             data = json.dumps(api.diagnostics(result), indent=2).encode("utf-8")
             return data, "application/json; charset=utf-8", \
                 self.download_name(filename, ".json")
-        raise ServiceError("format must be pdf, html, txt or warnings")
+        raise ServiceError("format must be pdf, html, txt, words or warnings")
 
     @staticmethod
     def download_name(filename: Any, suffix: str) -> str:

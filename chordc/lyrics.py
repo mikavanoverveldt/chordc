@@ -272,6 +272,13 @@ def render_lyrics(markdown: str, settings, template=None
     base = min(base, max(6.0, available / (_LINE_FACTOR * _HEAD_SCALE[1])))
 
     lay._new_page()
+    draw_blocks(lay, blocks, base, settings)
+    return lay.pages, lay.warnings
+
+
+def draw_blocks(lay: Layout, blocks, base: float, settings) -> None:
+    """Draw ``blocks`` from the current position of ``lay``."""
+    width = lay.staff_width
     seen: set = set()
     for index, block in enumerate(blocks):
         if block.kind == "break":
@@ -341,4 +348,3 @@ def render_lyrics(markdown: str, settings, template=None
             lay._y += line_h
             lay._page_has_content = True
         lay._y += after
-    return lay.pages, lay.warnings

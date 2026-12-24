@@ -433,6 +433,16 @@ title text (not the box). Custom: `P1 #f53497`,
 
 ---
 
+### 5.7 Words only
+
+`--lyrics-only` draws the header, the section titles (with their inline text)
+and the words: `-`, `;` and `<<<` lines, pasted lyrics and any lyrics page
+(on its own page after the chart's words). Chord rows, floats, markers,
+diagrams, TAB, rulers, the capo note and the chart's `+` breaks are left out;
+`[D]` markers in words still transpose. Body type is 14–22 pt (from 10 pt with
+`--one-page`), the largest that keeps every line unwrapped and fits one page;
+a longer song flows at 16 pt without splitting a section that fits on a page.
+
 ## 6. Conformance and output requirements
 
 ### 6.1 Corpus
