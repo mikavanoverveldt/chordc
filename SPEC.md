@@ -111,6 +111,11 @@ The editor's highlighting and source transposition follow the same rule.
   one. It is not a cell or a chord (never transposed or counted, `_` glue
   holds, `Dm7_!name G7`) and `%n` copies it with its bar. A line of only marks waits for the
   next chord. An unknown name warns and prints nothing.
+* `!span"label"` … `!endspan` draws a labelled bracket with end hooks over
+  whole bars: from the bar of the next chord to the bar of the chord before
+  `!endspan`. A further `!span` ends the open one. Where it runs on to another
+  row the end is open and the label repeats as `(label)`. A missing
+  `!endspan` brackets the rest of that line; it and a stray `!endspan` warn.
 * `NC` and `N.C.` are the same no-chord marker: the cell renders the marker
   but no chord and no diagram. `*` is different — it is invisible.
 

@@ -31,6 +31,7 @@ export const INSERT_GROUPS: InsertGroup[] = [
       { id: "page-break-section", feature: "D-07", label: "Page break + section", text: "+ Bridge\n", description: "Break followed by a delimited section" },
       { id: "repeat", feature: "C-06", label: "Repeat group", text: "( C G Am F ) x2\n", description: "Repeat with a count" },
       { id: "volta", feature: "C-07", label: "First/second ending", text: "1. C G 2. Am F\n", description: "Volta brackets" },
+      { id: "span", feature: "C-27", label: "Bracket over bars", text: "!span\"solo\" C G Am F !endspan\n", description: "Labelled bracket from !span to !endspan" },
       { id: "spacer", feature: "D-09", label: "Vertical spacer", text: "-\n", description: "Deliberate blank line" },
     ],
   },
