@@ -254,7 +254,11 @@ A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves
 or deletes the chart. Editing a song from a compilation asks whether to edit the
 original, which changes it everywhere, or to make a copy for this compilation
-only; the copy is a new chart at the top of the library. Compilations are stored
+only; the copy is a new chart at the top of the library. Change a song's key in
+the viewer and choose **Keep for this set** to keep it with that compilation: its
+list, viewing, printing and exporting use that key, while the chart file and other
+compilations stay as they are. Press **Kept for this set** to go back to the
+chart's own key. Compilations are stored
 in `chordc-compilations.json` in the library folder. Renames and moves made in
 the editor are followed; ones made outside it are not.
 

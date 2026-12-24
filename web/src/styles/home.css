@@ -101,6 +101,7 @@
 /* Always visible beside a long title, never the larger part. */
 .home-row-book { flex: none; max-width: 40%; overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
 .home-artist, .home-col-capo, .home-col-pages, .home-edited { color: var(--text-muted); }
+.home-col-key[data-set-key] { color: var(--accent); font-weight: 600; }
 .home-edited { overflow: hidden; font-size: var(--fs-sm); white-space: nowrap; }
 .home-edited-time { grid-area: 1 / 1; overflow: hidden; }
 .home-edited.home-col-edited { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; justify-items: end; }

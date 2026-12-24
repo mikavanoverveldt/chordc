@@ -18,6 +18,7 @@ import { NewChartDialog } from "./components/NewChartDialog";
 import { ConflictDialog } from "./components/ConflictDialog";
 import { DriveDialogs, DriveFatalActions } from "./components/StorageDialog";
 import { CompilationEditDialog } from "./components/CompilationEditDialog";
+import { keyedChart, withSetKeys } from "./viewer/setKey";
 import { SongViewer } from "./viewer/SongViewer";
 import type { SongSet } from "./viewer/types";
 import { wrapShift } from "./viewer/useSong";
@@ -41,7 +42,7 @@ function compilationSet(library: LibraryResponse, book: Compilation): SongSet {
   return {
     label: book.name,
     compilation: book.id,
-    charts: library.charts
+    charts: withSetKeys(library.charts, book.keys)
       .filter((chart) => members.has(chart.path))
       .sort((a, b) => a.title.localeCompare(b.title)),
   };
@@ -125,7 +126,7 @@ function Shell() {
   const [shifts, setShifts] = useState<Record<string, number>>({});
   const [asked, setAsked] = useState<EditQuestion | null>(null);
   const [copying, setCopying] = useState(false);
-  // Makes the library reload when a copy was made but not opened.
+  // Makes the library reload when a copy was made but not opened, or a key kept.
   const [copies, setCopies] = useState(0);
   const viewPath = route.screen === "view" ? route.path : null;
   const viewIn = route.screen === "view" ? route.in : undefined;
@@ -153,14 +154,15 @@ function Shell() {
     api.library().then(
       (library) => {
         if (!alive) return;
-        const fresh = new Map(library.charts.map((chart) => [chart.path, chart]));
+        const book = library.compilations.find((item) => item.id === viewIn);
+        const member = book?.charts.includes(viewPath) ? book : undefined;
+        const listed = withSetKeys(library.charts, member?.keys);
+        const fresh = new Map(listed.map((chart) => [chart.path, chart]));
         if (!fresh.has(viewPath)) {
           toast(`${viewPath} is no longer in your library`, "warn");
           window.location.replace("#/home");
           return;
         }
-        const book = library.compilations.find((item) => item.id === viewIn);
-        const member = book?.charts.includes(viewPath) ? book : undefined;
         setSongSet((set) => {
           // The set in hand keeps its order, if it is the one the route names.
           const kept =
@@ -289,7 +291,8 @@ function Shell() {
       editor.updatePreferences({ chartOverrides: { ...overrides, [copy]: overrides[path] } });
     }
     setShifts((all) => (path in all ? { ...all, [copy]: all[path] } : all));
-    const made = library?.charts.find((chart) => chart.path === copy);
+    const keys = library?.compilations.find((item) => item.id === id)?.keys;
+    const made = withSetKeys(library?.charts ?? [], keys).find((chart) => chart.path === copy);
     setSongSet(
       (set) =>
         set && {
@@ -325,14 +328,27 @@ function Shell() {
 
   if (route.screen === "view") {
     const { path } = route;
+    // A shift on top of a set's key is that set's alone.
+    const inSet = songSet?.charts.find((chart) => chart.path === path)?.setKey;
+    const shiftId = inSet ? `${songSet?.compilation}\0${path}` : path;
     return (
       <div className="app app-viewer" data-testid="app-viewer">
         {songSet?.charts.some((chart) => chart.path === path) ? (
           <SongViewer
             path={path}
             set={songSet}
-            shift={shifts[path] ?? 0}
-            onShift={(next) => setShifts((all) => ({ ...all, [path]: wrapShift(next) }))}
+            shift={shifts[shiftId] ?? 0}
+            onShift={(next) => setShifts((all) => ({ ...all, [shiftId]: wrapShift(next) }))}
+            onKept={(song, kept) => {
+              const id = songSet.compilation;
+              setShifts((all) => ({ ...all, [song]: 0, [`${id}\0${song}`]: 0 }));
+              setSongSet((set) =>
+                set && set.compilation === id
+                  ? { ...set, charts: set.charts.map((c) => (c.path === song ? keyedChart(c, kept) : c)) }
+                  : set,
+              );
+              setCopies((count) => count + 1);
+            }}
             onSelect={(next) => {
               const to: Route = { screen: "view", path: next, in: route.in };
               if (!isTouch()) return show(to);

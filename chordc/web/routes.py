@@ -243,6 +243,11 @@ def _put(host, path: str, read_json: ReadJson) -> Response:
         return json_response(host.app.update_compilation(
             data.get("id"), data.get("name"),
             data.get("add"), data.get("remove")))
+    if path == "/api/compilations/key":
+        data = read_json()
+        return json_response(host.app.keep_key(
+            data.get("id"), data.get("path"), data.get("source"),
+            data.get("options")))
     raise FileNotFoundError("not found")
 
 

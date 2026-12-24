@@ -51,6 +51,7 @@ import {
   SettingsIcon,
   UploadIcon,
 } from "./icons";
+import { inSetKey, setKeyMark, withSetKeys } from "../viewer/setKey";
 import type { SongSet } from "../viewer/types";
 import {
   EmptyState,
@@ -160,10 +161,11 @@ export function HomeScreen({
     void load();
   }, [load]);
 
-  const charts = useMemo(() => library?.charts ?? [], [library]);
   const books = useMemo(() => library?.compilations ?? [], [library]);
   const openBook =
     section.kind === "compilation" ? books.find((book) => book.id === section.id) : undefined;
+  // A compilation lists, sorts and exports its songs under the keys it keeps.
+  const charts = useMemo(() => withSetKeys(library?.charts ?? [], openBook?.keys), [library, openBook]);
   const { toast } = editor;
   // A copy has its original's title, so its row says which compilation it is for.
   const copyOf = useMemo(() => {
@@ -498,7 +500,7 @@ export function HomeScreen({
           const back = removed.filter((path) => present.has(path));
           await api.updateCompilation({
             id: book.id,
-            add: back.map((path) => ({ path, copy: book.copies.includes(path) })),
+            add: back.map((path) => ({ path, copy: book.copies.includes(path), ...book.keys?.[path] })),
           });
           await load(false);
           setSelectedPaths(back);
@@ -690,7 +692,8 @@ export function HomeScreen({
       }
       try {
         const file = await api.readFile(chart.path);
-        const options = { format, source: file.source, name: chart.name };
+        const compileOptions = inSetKey({}, chart.setKey);
+        const options = { format, source: file.source, name: chart.name, compileOptions };
         if (together) files.push(await exportToFile(options));
         else lastFilename = (await downloadExport(options)).filename;
         exported += 1;
@@ -1326,7 +1329,10 @@ export function HomeScreen({
                     <span role="cell" className="home-artist home-col-artist" title={chart.artist}>
                       {chart.artist}
                     </span>
-                    <span role="cell" className="home-col-key"><KeySymbol value={chart.key} /></span>
+                    <span role="cell" className="home-col-key" {...setKeyMark(chart)}>
+                      <KeySymbol value={chart.key} />
+                      {chart.setKey && <span className="sr-only"> kept for this set</span>}
+                    </span>
                     {hasCapo && <span role="cell" className="home-col-capo">{chart.capo}</span>}
                     <span role="cell" className="home-col-pages">
                       {chart.pages || ""}

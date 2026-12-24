@@ -28,9 +28,11 @@ import { downloadExport, toastExported, type ExportFormat } from "../lib/export"
 import { isTouch, useTouch } from "../lib/touch";
 import { attachPinch, type PinchHandlers, type Point } from "../preview/pinch";
 import { printSheet, removePrintSheet } from "./printSheet";
+import { KeepKey, signed } from "./setKey";
 import { SheetPage, usePdf } from "./SheetPage";
 import { prettyKey, SongList, songTitle } from "./SongList";
 import type { SongSet } from "./types";
+import type { SetKey } from "../api/types";
 import { useReadingGestures, useWakeLock } from "./touchReading";
 import { useSong } from "./useSong";
 
@@ -42,6 +44,8 @@ export type SongViewerProps = {
   onSelect: (path: string) => void;
   onBack: () => void;
   onEdit: () => void;
+  /** The set's key for a song was kept or removed. */
+  onKept?: (path: string, kept: SetKey | null) => void;
 };
 
 const LIST_HIDDEN_KEY = "chordc.viewer.listHidden";
@@ -82,9 +86,10 @@ function keepFocusOffButtons(event: MouseEvent) {
 }
 
 export function SongViewer(props: SongViewerProps) {
-  const { path, set, shift, onShift, onSelect, onBack, onEdit } = props;
+  const { path, set, shift, onShift, onSelect, onBack, onEdit, onKept } = props;
   const { toast } = useEditor();
-  const song = useSong(path, shift);
+  const setKey = set.charts.find((chart) => chart.path === path)?.setKey;
+  const song = useSong(path, shift, setKey);
   const narrow = useMedia(NARROW);
   const short = useMedia(SHORT);
   const touch = useTouch();
@@ -138,7 +143,6 @@ export function SongViewer(props: SongViewerProps) {
   const nns = Boolean(song.compileOptions.nns);
   const nnsTitle = nns ? "Nashville numbers do not change with the key" : undefined;
   const shownKey = song.key || (shift ? "" : chart?.key ?? "");
-  const signed = shift > 0 ? `+${shift}` : `−${-shift}`;
   const printable = song.current && !!doc && from === song.pdf && !drawError;
 
   useEffect(() => {
@@ -482,7 +486,9 @@ export function SongViewer(props: SongViewerProps) {
                   <span className="viewer-key-word">Key</span> <strong>{prettyKey(shownKey)}</strong>
                 </>
               ) : (
-                <strong>{shift ? signed : <span className="viewer-key-none">Key</span>}</strong>
+                <strong>
+                  {shift ? signed(((setKey?.transpose ?? 0) + shift) % 12) : <span className="viewer-key-none">Key</span>}
+                </strong>
               )}
             </span>
             <button
@@ -497,11 +503,22 @@ export function SongViewer(props: SongViewerProps) {
             </button>
             {shift !== 0 && !nns && (
               <>
-                {shownKey && <span className="viewer-shift">{signed}</span>}
+                {shownKey && <span className="viewer-shift">{signed(shift)}</span>}
                 <button type="button" className="button viewer-reset" onClick={() => onShift(0)}>
                   Reset
                 </button>
               </>
+            )}
+            {!nns && (
+              <KeepKey
+                set={set}
+                chart={chart}
+                shift={shift}
+                source={song.source}
+                options={song.compileOptions}
+                disabled={!song.current}
+                onKept={onKept}
+              />
             )}
           </div>
 

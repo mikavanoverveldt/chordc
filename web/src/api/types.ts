@@ -79,7 +79,13 @@ export interface LibraryChart {
   folder: string;
   status: "clean" | "warning" | "error";
   error?: string;
+  /** Listed in a set that keeps a key for it: `key` is then the set's. */
+  setKey?: SetKey;
+  ownKey?: string;
 }
+
+/** The key a compilation plays a song in; `transpose` for a chart that names no key. */
+export type SetKey = { key?: string; transpose?: number };
 
 export interface LibraryFolder {
   path: string;
@@ -111,10 +117,12 @@ export interface Compilation {
   charts: string[];
   /** Members that were made as a copy for this compilation. */
   copies: string[];
+  /** The members it keeps a key for. */
+  keys?: Record<string, SetKey>;
 }
 
 /** A compilation as deleting returns it and creating takes it. */
-export type CompilationBody = { name: string; charts?: { path: string; copy?: boolean }[] };
+export type CompilationBody = { name: string; charts?: ({ path: string; copy?: boolean } & SetKey)[] };
 
 export interface LibraryResponse {
   ok: boolean;

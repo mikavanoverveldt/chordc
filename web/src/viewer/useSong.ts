@@ -1,10 +1,11 @@
 /** One song as the viewer shows it: its text, the editor's options plus a key shift, the PDF. */
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
-import type { CompileResult, OptionValues } from "../api/types";
+import type { CompileResult, OptionValues, SetKey } from "../api/types";
 import { mergeCompileOptions } from "../app/compile";
 import { useEditor } from "../app/store";
 import { errorMessage } from "../app/toasts";
+import { inSetKey } from "./setKey";
 
 /** Keeps a shift within -11..11; a full octave is back where it started. */
 export const wrapShift = (semitones: number) => semitones % 12 || 0;
@@ -20,7 +21,7 @@ type Page = {
   options?: string;
 };
 
-export function useSong(path: string | null, shift: number) {
+export function useSong(path: string | null, shift: number, setKey?: SetKey) {
   const { tabs, preferences } = useEditor();
   // An open tab wins, so unsaved edits show. The disk poll keeps clean tabs fresh.
   const tabSource = tabs.find((tab) => tab.path === path)?.source;
@@ -63,10 +64,11 @@ export function useSong(path: string | null, shift: number) {
   const overrides = path === null ? undefined : preferences.chartOverrides[path];
 
   const compileOptions = useMemo(() => {
-    const options = mergeCompileOptions(source ?? "", preferences.chartDefaults, overrides);
+    const merged = mergeCompileOptions(source ?? "", preferences.chartDefaults, overrides);
+    const options = inSetKey(merged, setKey);
     if (shift) options.transpose = Number(options.transpose || 0) + shift;
     return options;
-  }, [source, preferences.chartDefaults, overrides, shift]);
+  }, [source, preferences.chartDefaults, overrides, shift, setKey]);
   const optionsKey = JSON.stringify(compileOptions);
 
   useEffect(() => {

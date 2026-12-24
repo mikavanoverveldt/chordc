@@ -1,5 +1,7 @@
 import type {
   CompilationBody,
+  OptionValues,
+  SetKey,
   CompileResult,
   DriveStatus,
   EffectiveOptionsResponse,
@@ -251,7 +253,7 @@ export class ApiClient {
   updateCompilation = (body: {
     id: string;
     name?: string;
-    add?: (string | { path: string; copy?: boolean })[];
+    add?: (string | ({ path: string; copy?: boolean } & SetKey))[];
     remove?: string[];
   }) =>
     this.inOrder(() =>
@@ -265,6 +267,14 @@ export class ApiClient {
       this.request<{ ok: boolean; compilation: CompilationBody }>("/api/compilations", {
         method: "DELETE",
         body: { id },
+      }),
+    );
+  /** Keeps the key `options` shows `source` in for one song; without them, forgets it. */
+  keepKey = (body: { id: string; path: string; source?: string; options?: OptionValues }) =>
+    this.inOrder(() =>
+      this.request<{ ok: boolean; kept: SetKey | null }>("/api/compilations/key", {
+        method: "PUT",
+        body,
       }),
     );
   /** Writes a copy of `path` and puts it in the compilation in its place. */

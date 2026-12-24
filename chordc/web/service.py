@@ -29,6 +29,7 @@ from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
 from ..transpose import transpose_source
+from .set_key import kept_key, stored_key
 
 TEXT_SUFFIXES = {".txt", ".text", ".chord", ".chart", ".crd", ".chords",
                  ".sheet"}
@@ -632,7 +633,8 @@ class EditorService:
                 raise ServiceError("each chart needs a relative path")
             path = self._reference_path(chart["path"])
             entries.setdefault(path, {"path": path, **(
-                {"copy": True} if chart.get("copy") is True else {})})
+                {"copy": True} if chart.get("copy") is True else {}),
+                **stored_key(chart)})
         book = {"id": secrets.token_hex(8), "name": name,
                 "charts": list(entries.values())}
         data["compilations"].append(book)
@@ -658,7 +660,8 @@ class EditorService:
         for item in add:
             path = self._new_reference(item["path"])
             wanted.setdefault(path, {"path": path, **(
-                {"copy": True} if item.get("copy") is True else {})})
+                {"copy": True} if item.get("copy") is True else {}),
+                **stored_key(item)})
         charts = {chart["path"]: chart for chart in book["charts"]}
         removed = [path for path in dict.fromkeys(remove)
                    if charts.pop(path, None) is not None]
@@ -679,6 +682,29 @@ class EditorService:
         self._save_compilations(data)
         return {"ok": True, "compilation": {"name": book["name"],
                                             "charts": book["charts"]}}
+
+    @_locked
+    def keep_key(self, compilation_id: Any, rel: Any, source: Any = None,
+                 options: Any = None) -> dict:
+        """Keep, for one song of a set, the key ``options`` shows ``source``
+        in; without a ``source``, go back to the chart's own key."""
+        data = self._load_compilations()
+        book = _find_compilation(data, compilation_id)
+        chart = next((c for c in book["charts"] if c["path"] == rel), None)
+        if chart is None:
+            raise ServiceError("that chart is not in this compilation")
+        kept = {}
+        if source is not None:
+            try:
+                kept = kept_key(self._check_source(source),
+                                self._options(options), self.base_settings)
+            except ValueError as exc:
+                raise ServiceError(str(exc)) from None
+        chart.pop("key", None)
+        chart.pop("transpose", None)
+        chart.update(kept)
+        self._save_compilations(data)
+        return {"ok": True, "kept": kept or None}
 
     @_locked
     def copy_for_compilation(self, compilation_id: Any, rel: Any,
@@ -834,10 +860,12 @@ class EditorService:
         listed = {chart["path"] for chart in charts}
         for book in sorted(books, key=lambda item: item["name"].casefold()):
             present = [c for c in book["charts"] if c["path"] in listed]
+            keys = {c["path"]: key for c in present if (key := stored_key(c))}
             compilations.append({
                 "id": book["id"], "name": book["name"],
                 "charts": [c["path"] for c in present],
                 "copies": [c["path"] for c in present if c.get("copy") is True],
+                **({"keys": keys} if keys else {}),
             })
         return {
             "ok": True,

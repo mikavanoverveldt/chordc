@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { BookIcon, ChevronLeftIcon, FolderIcon, SearchIcon } from "../components/icons";
 import { foldText } from "../lib/utils";
+import { setKeyMark } from "./setKey";
 import type { SongSet } from "./types";
 
 /** A key as musicians write it: B♭, F♯m. */
@@ -105,7 +106,10 @@ export function SongList({
                 <span className="viewer-row-title">{songTitle(chart)}</span>
                 <span className="viewer-row-artist">{chart.artist}</span>
               </span>
-              <span className="viewer-row-key">{prettyKey(chart.key)}</span>
+              <span className="viewer-row-key" {...setKeyMark(chart)}>
+                {prettyKey(chart.key)}
+                {chart.setKey && <span className="sr-only"> kept for this set</span>}
+              </span>
             </button>
           </li>
         ))}
