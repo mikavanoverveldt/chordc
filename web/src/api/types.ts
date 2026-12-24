@@ -77,6 +77,8 @@ export interface LibraryChart {
   edited: number;
   size: number;
   folder: string;
+  /** Starred in the library; absent otherwise. */
+  favourite?: boolean;
   status: "clean" | "warning" | "error";
   error?: string;
 }

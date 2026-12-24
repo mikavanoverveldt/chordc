@@ -250,6 +250,10 @@ song list and fills the width. `Space`, `PageDown` and the arrows turn the page,
 the editor, and **View sheet** there goes back to the sheet, unsaved changes
 included.
 
+The star on a chart, in the library or above its sheet, marks a **favourite**;
+**Favourites** in the sidebar lists them. They are stored with the compilations,
+not in the chart.
+
 A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves
 or deletes the chart. Editing a song from a compilation asks whether to edit the

@@ -137,7 +137,7 @@ export async function renameLibraryFile(
 }
 
 export type LibrarySection =
-  | { kind: "all" | "recent" | "lyrics" }
+  | { kind: "all" | "favourites" | "recent" | "lyrics" }
   | { kind: "folder"; path: string }
   | { kind: "compilation"; id: string };
 
@@ -153,7 +153,8 @@ export function sectionLabel(
   if (section.kind === "folder") {
     return folders.find((folder) => folder.path === section.path)?.name ?? section.path;
   }
-  return { all: "All charts", recent: "Recent", lyrics: "Lyrics pages" }[section.kind];
+  const names = { all: "All charts", favourites: "Favourites", recent: "Recent", lyrics: "Lyrics pages" };
+  return names[section.kind];
 }
 
 export type SortField = "title" | "key" | "pages" | "edited";
@@ -178,6 +179,7 @@ export function visibleCharts(
   );
   const visible = charts.filter((chart) => {
     if (section.kind === "compilation" && !members.has(chart.path)) return false;
+    if (section.kind === "favourites" && !chart.favourite) return false;
     if (section.kind === "recent" && !recentPaths.has(chart.path)) return false;
     if (section.kind === "lyrics" && !chart.lyrics) return false;
     if (section.kind === "folder" && chart.folder !== section.path) return false;
