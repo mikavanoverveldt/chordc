@@ -52,6 +52,8 @@ import {
   tokenRanges,
   whitespaceRanges,
 } from "./decorations";
+import { chartChords, keyAt, rankChords } from "./smartChords";
+import { api } from "../api/client";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { isTouch } from "../lib/touch";
 import { frontMatterLineCount } from "../lib/frontmatter";
@@ -361,33 +363,56 @@ export function CodeMirrorEditor() {
     onChange: editor.setSource,
     onCursorLine: editor.setActiveLine,
     vocabulary: editor.vocabulary,
+    german: false,
   });
   callbacksRef.current = {
     onChange: editor.setSource,
     onCursorLine: editor.setActiveLine,
     vocabulary: editor.vocabulary,
+    german: editor.effective?.options.note_reading?.value === "german",
   };
 
   useEffect(() => {
     if (!hostRef.current) return;
-    const completionSource = (context: CompletionContext): CompletionResult | null => {
+    const completionSource = async (context: CompletionContext): Promise<CompletionResult | null> => {
       const word = context.matchBefore(/[\w#:./-]*/);
       if (!word || (word.from === word.to && !context.explicit)) return null;
       const before = context.state.doc.sliceString(0, context.pos);
       // On touch, lyric, literal and comment lines are prose: no popup unasked.
       const prose = /^\s*(?:[biur]*[-;]|#)/.test(context.state.doc.lineAt(context.pos).text);
       if (isTouch() && !context.explicit && prose && !insideFrontMatter(before)) return null;
-      const options = completionOptions(
+      let options = completionOptions(
         callbacksRef.current.vocabulary,
         insideFrontMatter(before),
       );
+      if (!insideFrontMatter(before)) {
+        const source = context.state.doc.toString();
+        // The word being edited is blanked, both sides of the caret, so it does not count.
+        const tail =
+          word.from < word.to ? /^[\w#:./-]*/.exec(source.slice(word.to))![0].length : 0;
+        const end = word.to + tail;
+        const rest = (source.slice(0, word.from) + " ".repeat(end - word.from) + source.slice(end))
+          // The tokenizer reports columns one short after `|:`; same-width parentheses do not.
+          .replace(/\|:/g, "( ")
+          .replace(/:\|/g, " )");
+        const found = await api.tokens(rest).catch(() => ({ lines: [] }));
+        options = rankChords(
+          options,
+          chartChords(rest, found.lines),
+          keyAt(source, before),
+          callbacksRef.current.german,
+        );
+      }
       return {
         from: word.from,
+        // One lookup per word; typing on only filters.
+        validFor: /^[\w#:./-]*$/,
         options: options.map((option) => ({
           label: option.label,
           type: option.type,
           detail: option.detail,
           apply: option.apply,
+          boost: option.boost,
         })),
       };
     };

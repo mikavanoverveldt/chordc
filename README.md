@@ -283,6 +283,9 @@ their line. Drag the splitter or use the keyboard to resize panes; narrow
 windows switch to remembered Source/Preview tabs. The editor supports
 section/front-matter folding and `Ctrl+Shift+[` / `]` to fold or unfold
 everything.
+Chord completion lists the chart's own chords first, then the chords of the
+`key:` (or the last `[A]` key line) with their degree, such as `Am  vi`, then
+the rest.
 
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
