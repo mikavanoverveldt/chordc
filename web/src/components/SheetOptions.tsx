@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
 import { useEditor } from "../app/store";
 import { isTouch } from "../lib/touch";
+import { partChoices } from "../lib/parts";
 import { applyFrontMatter, FRONT_MATTER_FIELDS, parseFrontMatter, type FrontMatterField } from "../lib/frontmatter";
 import { doneOnEnter, NumberField, Segmented, SettingsWindow, Switch, type SettingsRow, type SettingsSection } from "./SettingsWindow";
 
@@ -106,10 +107,18 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
     };
   };
 
+  const part = text("part", "");
+  const parts = partChoices(tab.source, part);
+  const partRow = row("part", "Part", "Fit",
+    <select aria-label="Part" value={part} onChange={e => e.target.value ? editor.setOption("part", e.target.value) : editor.resetOption("part")}>
+      {parts.map(([choice, shown]) => <option key={choice} value={choice}>{shown}</option>)}
+    </select>);
+
   const sections: SettingsSection[] = [
     { id: "essentials", label: "Essentials", rows: [
       meta("title", "Song"), meta("artist", "Song"), meta("key", "Song"),
       meta("capo", "Song"), meta("tempo", "Song"), meta("time", "Song"),
+      ...(parts.length ? [partRow] : []),
       number("transpose", "Transpose (semitones)", 0, -48, 48, "Fit"),
       number("bars_per_row", "Bars per row", 4, 1, 16, "Fit"),
       segmented("font_size", "Chord font size", [["XS", "XS"], ["S", "S"], ["M", "M"]], "M", "Fit"),

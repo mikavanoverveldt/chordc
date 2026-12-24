@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from .chord import PAREN_PATTERN, Chord, parse_chord
+from .parts import PART_RE, part_text
 
 # --------------------------------------------------------------------------
 # AST
@@ -900,7 +901,8 @@ def _attach_floats(row: ChordRow, floats: list) -> None:
 
 
 class Parser:
-    def __init__(self, german: bool = False):
+    def __init__(self, german: bool = False, part: Optional[str] = None):
+        self.part = part
         self.german = german
         self.doc = Document()
         self._group_stack: list[int] = []
@@ -1041,6 +1043,9 @@ class Parser:
             first = stripped[0]
             if first == "#":
                 continue
+            if first == "&" and self._part_line(stripped, lineno,
+                                                self._indent_of(raw)):
+                continue
             if stripped.startswith("//"):
                 self._parse_diagram_def(stripped, lineno, self._indent_of(raw))
                 continue
@@ -1115,8 +1120,9 @@ class Parser:
                 raw_nxt = lines[i]
                 nxt = raw_nxt.strip()
                 i += 1
-                if not nxt or nxt[0] == "#":
-                    continue
+                if not nxt or nxt[0] == "#" or self._part_line(
+                        nxt, i + line_offset, self._indent_of(raw_nxt)):
+                    continue          # a cue inside a group goes above it
                 more, depth = scan_chord_line(nxt, depth)
                 self._warn_open_quote(more, raw_nxt, i + line_offset)
                 for tk in more:
@@ -1249,6 +1255,16 @@ class Parser:
         self.doc.blocks.append(TextLine(
             columns=self._columns(body, lineno, base_col + 1), line=lineno,
             style=style))
+
+    def _part_line(self, s: str, lineno: int, indent: int) -> bool:
+        """Take an ``&part`` line: a text line for that player, else nothing."""
+        match = PART_RE.match(s)
+        if match:
+            body = part_text(match, self.part)
+            if body is not None:
+                self._parse_text_line("-" + body, lineno,
+                                      indent + match.end() - 1)
+        return match is not None
 
     def _build_rows(self, toks: list[Tok], lineno: int) -> list:
         """Build rows (and TAB/ruler blocks) for one logical chord line."""
@@ -1788,5 +1804,6 @@ class _RowBuilder:
                 self.pending_color = self.p._color
 
 
-def parse(text: str, german: bool = False) -> Document:
-    return Parser(german=german).parse(text)
+def parse(text: str, german: bool = False,
+          part: Optional[str] = None) -> Document:
+    return Parser(german=german, part=part).parse(text)

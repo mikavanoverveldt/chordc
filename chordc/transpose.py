@@ -14,6 +14,7 @@ from typing import Optional
 from .chord import (PAREN_PATTERN, key_prefers_flats, parse_chord,
                     transpose_note)
 from .parser import STYLE_RE, line_kind, scan_chord_line
+from .parts import PART_RE
 
 __all__ = ["transpose_source", "shift_key"]
 
@@ -243,6 +244,7 @@ def transpose_source(text: str, semitones: int = 0,
         block = block or stripped.startswith("<<<")
         text = (block or first in "-;:=+" or is_float
                 or STYLE_RE.match(stripped) is not None
+                or PART_RE.match(stripped) is not None
                 or (depth == 0
                     and line_kind(stripped.rstrip(), german)[0] != "chords"))
         block = block and not stripped.startswith(">>>")

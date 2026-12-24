@@ -15,6 +15,7 @@ from .chord import note_to_pc
 from .config import Settings
 from .layout import Layout, LayoutResult
 from .parser import Document, Warning, parse
+from .parts import part_header, valid_part
 
 __all__ = ["RenderOptions", "compile_source",
            "compile_document", "compile_sources", "diagnostics", "key_offset"]
@@ -47,6 +48,8 @@ class RenderOptions:
     one_page: bool = False
     spelling: Optional[str] = None
     capo_shapes: bool = False
+    #: whose ``&name`` lines print (``drums``, ``keys,bass``, ``all``)
+    part: Optional[str] = None
     #: markdown lyrics page (SPEC 5.6); ``None`` falls back to front matter
     lyrics: Optional[str] = None
 
@@ -75,6 +78,10 @@ class RenderOptions:
                 "spelling must be auto, sharps or flats")
         if not isinstance(self.capo_shapes, bool):
             raise ValueError("capo_shapes must be true or false")
+        if self.part and not (isinstance(self.part, str)
+                              and valid_part(self.part)):
+            raise ValueError("part must be a name such as drums, several "
+                             "such as keys,bass, or all")
         if self.lyrics is not None and not isinstance(self.lyrics, str):
             raise ValueError("lyrics must be markdown text")
         if self.kicker is not None and not isinstance(self.kicker, str):
@@ -132,8 +139,9 @@ def compile_source(source: str, settings: Settings,
     ``overrides`` are keyword shortcuts for :class:`RenderOptions` fields,
     e.g. ``compile_source(text, settings, transpose=2)``.
     """
-    return compile_document(parse(source, german=settings.german_read()),
-                            settings, options, **overrides)
+    opts = (options or RenderOptions()).merged(**overrides).validate()
+    doc = parse(source, german=settings.german_read(), part=opts.part)
+    return compile_document(doc, settings, opts)
 
 
 def compile_document(doc: Document, settings: Settings,
@@ -144,6 +152,9 @@ def compile_document(doc: Document, settings: Settings,
     doc = replace(doc, **{name: getattr(opts, name)
                           for name in ("title", "artist", "kicker", "url")
                           if getattr(opts, name) is not None})
+    if opts.part:
+        doc = replace(doc, kicker=" \u00b7 ".join(
+            text for text in (part_header(opts.part), doc.kicker) if text))
     transpose = opts.transpose
     if opts.key:
         base = opts.source_key or doc.key

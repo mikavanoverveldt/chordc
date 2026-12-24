@@ -42,6 +42,7 @@ export const INSERT_GROUPS: InsertGroup[] = [
       { id: "literal", feature: "D-12", label: "Literal line", text: "; literal   spacing kept\n", description: "Spaces preserved" },
       { id: "columns-2", feature: "D-11", label: "Two columns", text: "- left  right\n", description: "Split on double spaces" },
       { id: "columns-3", feature: "D-11", label: "Three columns", text: "- left  centre  right\n", description: "Three-column text" },
+      { id: "part-line", feature: "D-14", label: "Line for one player", text: "&drums half-time feel\n", description: "Prints only for that part" },
       { id: "float-left", feature: "D-08", label: "Left float", text: "< intro\n", description: "Label attached to the next row" },
       { id: "float-right", feature: "D-08", label: "Right float", text: "> outro\n", description: "Right-aligned row label" },
       { id: "float-left-box", feature: "D-08", label: "Boxed left float", text: "<= intro\n", description: "Boxed left label" },

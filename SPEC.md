@@ -161,6 +161,15 @@ fill column 2 (centred on the staff) and column 3 (right-aligned):
 right-aligned "tip". A fourth column is merged into the third. This applies to
 `:`, `=` and `+ Title`, and a `[D]` marker inside the text still transposes.
 
+### 1.4a Lines for one player
+`&drums half-time feel` (or `&keys,bass pad only`) is a `-` text line that
+prints only when one of its parts is chosen (`--part drums`, `keys,bass`;
+case is ignored; a colon after the names is allowed). `&all` prints for any
+chosen part. Otherwise the line is skipped as if it were not there.
+`--part all` prints every one, labelled `Drums: half-time feel`. The chosen
+part is printed above the title. Inside a repeat group the line prints above
+the group.
+
 ---
 
 ## 2. Chord notation (input)

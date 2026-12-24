@@ -11,6 +11,7 @@ export const INHERIT_OPTIONS: ReadonlySet<string> = new Set([
   "lyrics",
   "date",
   "spelling",
+  "part",
   "show_diagrams",
 ]);
 

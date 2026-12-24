@@ -653,6 +653,9 @@ _OPTION_SPECS: list[dict] = [
            default=False,
            help="show chords as capo-relative shapes (front-matter capo)",
            cli=["--capo-shapes"], target="render"),
+    _entry("part", "Part", "Transposition", "text", default=None,
+           help="print the &name player lines for this part, or all",
+           cli=["--part"], target="render"),
     _entry("transpose_by", "Transpose by", "Transposition", "integer",
            minimum=-48, maximum=48, default=None,
            help="shift by N semitones (source transposition)",
@@ -1623,6 +1626,7 @@ def _tokenize(text: str, spans: list, line_numbers: list) -> None:
             body_start = j + 1
 
     from .parser import FLOAT_RE, STYLE_RE, line_kind
+    from .parts import PART_RE
     in_block = False
     depth = 0
     for k in range(body_start, len(lines)):
@@ -1650,6 +1654,14 @@ def _tokenize(text: str, spans: list, line_numbers: list) -> None:
         if first == "#":
             spans.append(_span("comment", stripped, n, indent, len(line),
                                start))
+            continue
+        part = PART_RE.match(stripped)
+        if part:
+            end = indent + part.end()
+            spans.append(_span("marker", part.group(0), n, indent, end, start))
+            body = line.rstrip()
+            _text_spans(body, len(body) - len(body[end:].lstrip()), n, start,
+                        spans)
             continue
         if stripped.startswith("//"):
             spans.append(_span("unknown", stripped, n, indent, len(line),

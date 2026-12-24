@@ -216,7 +216,7 @@ function buildWhitespace(source: string): DecorationSet {
       continue;
     }
     const trimmed = text.trimStart();
-    const isText = trimmed.startsWith("-") || trimmed.startsWith(";");
+    const isText = trimmed.startsWith("-") || trimmed.startsWith(";") || trimmed.startsWith("&");
     for (const range of whitespaceRanges(text, offset, isText)) {
       marks.push(
         Decoration.mark({
