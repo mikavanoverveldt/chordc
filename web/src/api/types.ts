@@ -50,7 +50,7 @@ export interface CompileResult {
   rows: SourceRow[];
   pages: number;
   pageSize: { width: number; height: number };
-  metadata: Record<string, string>;
+  metadata: Record<string, string> & { singers?: { name: string; key: string }[] };
   duration_ms: number;
 }
 

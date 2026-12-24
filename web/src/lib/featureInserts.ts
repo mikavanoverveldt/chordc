@@ -11,6 +11,8 @@ export type FeatureInsert = {
   label: string;
   text: string;
   description: string;
+  /** A metadata field: set in the `---` block, not written at the caret. */
+  field?: string;
 };
 
 export type InsertGroup = {
@@ -31,6 +33,7 @@ export const INSERT_GROUPS: InsertGroup[] = [
       { id: "page-break-section", feature: "D-07", label: "Page break + section", text: "+ Bridge\n", description: "Break followed by a delimited section" },
       { id: "repeat", feature: "C-06", label: "Repeat group", text: "( C G Am F ) x2\n", description: "Repeat with a count" },
       { id: "volta", feature: "C-07", label: "First/second ending", text: "1. C G 2. Am F\n", description: "Volta brackets" },
+      { id: "singer-keys", feature: "D-14", label: "Singer keys", text: "keys: Sam G, Anna Bb\n", field: "keys", description: "Each singer's key, in the song details" },
       { id: "spacer", feature: "D-09", label: "Vertical spacer", text: "-\n", description: "Deliberate blank line" },
     ],
   },

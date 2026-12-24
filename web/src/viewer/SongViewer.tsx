@@ -29,6 +29,7 @@ import { isTouch, useTouch } from "../lib/touch";
 import { attachPinch, type PinchHandlers, type Point } from "../preview/pinch";
 import { printSheet, removePrintSheet } from "./printSheet";
 import { SheetPage, usePdf } from "./SheetPage";
+import { SingerKeys } from "./SingerKeys";
 import { prettyKey, SongList, songTitle } from "./SongList";
 import type { SongSet } from "./types";
 import { useReadingGestures, useWakeLock } from "./touchReading";
@@ -39,6 +40,10 @@ export type SongViewerProps = {
   set: SongSet;
   shift: number;
   onShift: (next: number) => void;
+  /** The singer's key picked for this song, or "". */
+  singerKey?: string;
+  /** Shows `key` and drops the shift; "" goes back to the chart. */
+  onSingerKey?: (key: string) => void;
   onSelect: (path: string) => void;
   onBack: () => void;
   onEdit: () => void;
@@ -82,9 +87,9 @@ function keepFocusOffButtons(event: MouseEvent) {
 }
 
 export function SongViewer(props: SongViewerProps) {
-  const { path, set, shift, onShift, onSelect, onBack, onEdit } = props;
+  const { path, set, shift, onShift, singerKey = "", onSingerKey, onSelect, onBack, onEdit } = props;
   const { toast } = useEditor();
-  const song = useSong(path, shift);
+  const song = useSong(path, shift, singerKey);
   const narrow = useMedia(NARROW);
   const short = useMedia(SHORT);
   const touch = useTouch();
@@ -495,14 +500,24 @@ export function SongViewer(props: SongViewerProps) {
             >
               <PlusIcon />
             </button>
-            {shift !== 0 && !nns && (
+            {(shift !== 0 || singerKey !== "") && !nns && (
               <>
-                {shownKey && <span className="viewer-shift">{signed}</span>}
-                <button type="button" className="button viewer-reset" onClick={() => onShift(0)}>
+                {shownKey && shift !== 0 && <span className="viewer-shift">{signed}</span>}
+                <button
+                  type="button"
+                  className="button viewer-reset"
+                  onClick={() => (singerKey ? onSingerKey?.("") : onShift(0))}
+                >
                   Reset
                 </button>
               </>
             )}
+            <SingerKeys
+              singers={song.compile?.metadata.singers}
+              picked={shift === 0 ? singerKey : ""}
+              disabled={nns}
+              onPick={(key) => onSingerKey?.(key)}
+            />
           </div>
 
           {pageCount > 1 && (

@@ -33,7 +33,7 @@ matter for title/artist/kicker/key.
 
 Explicit CLI flags win over the chart's front matter, which wins over the
 config file (`chordc.yaml`, `.chordc.yaml`, `--config FILE`), which wins over
-the built-in defaults. Front matter fills `title`, `artist`, `kicker`, `key`,
+the built-in defaults. Front matter fills `title`, `artist`, `kicker`, `key`, `keys`,
 `capo`, `tempo`, `time`, `url`, `date` and inline `lyrics`; only `#` comment
 lines may precede it. A `tempo` value renders a quarter note and `=120` above
 the artist; `kicker` renders small above
@@ -244,7 +244,8 @@ you; an existing name gets a number. The sample stays unsaved until you save it
 Opening a song (double-click, Enter or **Open**) shows its finished sheet beside
 the other songs of the list you came from. There you can change the key for
 viewing, printing and exporting only (the chart file is never written), zoom,
-print or export. The sidebar button (or `Ctrl+B`, as in the editor) hides the
+print or export. A chart with `keys: Sam G, Anna Bb` in its front matter also has
+one button per singer there, which shows, prints and exports in that key. The sidebar button (or `Ctrl+B`, as in the editor) hides the
 song list and fills the width. `Space`, `PageDown` and the arrows turn the page,
 `+`, `-` and `0` zoom. **Edit** (on a row, in the viewer, or in the menu) opens
 the editor, and **View sheet** there goes back to the sheet, unsaved changes

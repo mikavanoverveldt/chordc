@@ -109,6 +109,7 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
   const sections: SettingsSection[] = [
     { id: "essentials", label: "Essentials", rows: [
       meta("title", "Song"), meta("artist", "Song"), meta("key", "Song"),
+      meta("keys", "Song"),
       meta("capo", "Song"), meta("tempo", "Song"), meta("time", "Song"),
       number("transpose", "Transpose (semitones)", 0, -48, 48, "Fit"),
       number("bars_per_row", "Bars per row", 4, 1, 16, "Fit"),

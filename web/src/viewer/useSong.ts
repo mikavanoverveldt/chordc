@@ -20,7 +20,8 @@ type Page = {
   options?: string;
 };
 
-export function useSong(path: string | null, shift: number) {
+/** `singerKey`, when set, is the key to show; `shift` then counts from it. */
+export function useSong(path: string | null, shift: number, singerKey = "") {
   const { tabs, preferences } = useEditor();
   // An open tab wins, so unsaved edits show. The disk poll keeps clean tabs fresh.
   const tabSource = tabs.find((tab) => tab.path === path)?.source;
@@ -64,9 +65,10 @@ export function useSong(path: string | null, shift: number) {
 
   const compileOptions = useMemo(() => {
     const options = mergeCompileOptions(source ?? "", preferences.chartDefaults, overrides);
-    if (shift) options.transpose = Number(options.transpose || 0) + shift;
+    if (singerKey) Object.assign(options, { key: singerKey, transpose: shift });
+    else if (shift) options.transpose = Number(options.transpose || 0) + shift;
     return options;
-  }, [source, preferences.chartDefaults, overrides, shift]);
+  }, [source, preferences.chartDefaults, overrides, shift, singerKey]);
   const optionsKey = JSON.stringify(compileOptions);
 
   useEffect(() => {

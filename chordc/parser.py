@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Optional
 
+from .singer_keys import parse_singers
 from .chord import PAREN_PATTERN, Chord, parse_chord
 
 # --------------------------------------------------------------------------
@@ -35,6 +36,8 @@ _CODE_HINTS = [
     ("token too long", "token_too_long"),
     ("unknown front matter field", "unknown_front_matter"),
     ("malformed front matter", "malformed_front_matter"),
+    ("invalid singer key", "invalid_singer_key"),
+    ("singer keys need", "singer_keys_without_key"),
     ("invalid capo", "invalid_capo"),
     ("capo cannot be negative", "negative_capo"),
     ("more than three text columns", "too_many_columns"),
@@ -298,6 +301,8 @@ class Document:
     time_signature: Optional[str] = None
     tempo: Optional[str] = None
     capo: Optional[int] = None
+    #: ``keys:`` front matter as ``[(name, key), ...]``
+    singers: list = field(default_factory=list)
     url: str = ""
     date: str = ""
     lyrics: str = ""
@@ -311,7 +316,7 @@ class Document:
 # Front matter
 # --------------------------------------------------------------------------
 
-_FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
+_FRONT_KEYS = {"title", "artist", "kicker", "key", "keys", "capo", "time_signature",
                "time", "tempo", "url", "date", "lyrics", "subtitle",
                "copyright"}
 
@@ -1001,6 +1006,15 @@ class Parser:
         self.doc.artist = meta.get("artist", "")
         self.doc.kicker = meta.get("kicker", "")
         self.doc.key = meta.get("key") or None
+        if "keys" in meta:
+            line, col = locations["keys"]
+            self.doc.singers, bad = parse_singers(meta["keys"], self.doc.key)
+            for entry in bad:
+                self.warn(f"invalid singer key {entry!r}; expected a name "
+                          "and a key, e.g. Sam G", line, col)
+            if self.doc.singers and not self.doc.key:
+                self.warn("singer keys need the song's 'key:'", line, col)
+                self.doc.singers = []   # nothing to transpose from
         self.doc.time_signature = (meta.get("time_signature")
                                    or meta.get("time") or None)
         self.doc.tempo = meta.get("tempo") or None

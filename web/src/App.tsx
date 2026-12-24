@@ -123,6 +123,7 @@ function Shell() {
   const [route, setRoute] = useState<Route>(readRoute);
   const [songSet, setSongSet] = useState<SongSet | null>(null);
   const [shifts, setShifts] = useState<Record<string, number>>({});
+  const [singerKeys, setSingerKeys] = useState<Record<string, string>>({});
   const [asked, setAsked] = useState<EditQuestion | null>(null);
   const [copying, setCopying] = useState(false);
   // Makes the library reload when a copy was made but not opened.
@@ -289,6 +290,7 @@ function Shell() {
       editor.updatePreferences({ chartOverrides: { ...overrides, [copy]: overrides[path] } });
     }
     setShifts((all) => (path in all ? { ...all, [copy]: all[path] } : all));
+    setSingerKeys((all) => (path in all ? { ...all, [copy]: all[path] } : all));
     const made = library?.charts.find((chart) => chart.path === copy);
     setSongSet(
       (set) =>
@@ -333,6 +335,11 @@ function Shell() {
             set={songSet}
             shift={shifts[path] ?? 0}
             onShift={(next) => setShifts((all) => ({ ...all, [path]: wrapShift(next) }))}
+            singerKey={singerKeys[path] ?? ""}
+            onSingerKey={(key) => {
+              setSingerKeys((all) => ({ ...all, [path]: key }));
+              setShifts((all) => ({ ...all, [path]: 0 }));
+            }}
             onSelect={(next) => {
               const to: Route = { screen: "view", path: next, in: route.in };
               if (!isTouch()) return show(to);

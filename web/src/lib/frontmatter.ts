@@ -192,6 +192,7 @@ export const FRONT_MATTER_FIELDS = [
   { key: "title", label: "Title", type: "text" },
   { key: "artist", label: "Artist", type: "text" },
   { key: "key", label: "Key", type: "text", placeholder: "C, Bb, F#m" },
+  { key: "keys", label: "Singer keys", type: "text", placeholder: "Sam G, Anna Bb" },
   { key: "capo", label: "Capo", type: "number", min: 0, max: 24 },
   { key: "tempo", label: "Tempo", type: "text", placeholder: "120" },
   { key: "time", label: "Time", type: "text", placeholder: "4/4" },

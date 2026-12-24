@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useEditor } from "../app/store";
 import { useBackClose } from "../lib/backClose";
-import { INSERT_GROUPS } from "../lib/featureInserts";
+import { INSERT_GROUPS, type FeatureInsert } from "../lib/featureInserts";
+import { applyFrontMatter, parseFrontMatter } from "../lib/frontmatter";
 import { ChevronRightIcon, CloseIcon } from "./icons";
 import { exitGhost, menuKeys } from "./overlay";
 
@@ -11,7 +12,7 @@ type Props = {
   onClose: () => void;
 };
 
-function InsertGroups({ role, onPick }: { role?: "menuitem"; onPick: (text: string) => void }) {
+function InsertGroups({ role, onPick }: { role?: "menuitem"; onPick: (item: FeatureInsert) => void }) {
   return INSERT_GROUPS.map((group) => (
     <section key={group.id} className="insert-menu-group">
       <h4>{group.label}</h4>
@@ -24,7 +25,7 @@ function InsertGroups({ role, onPick }: { role?: "menuitem"; onPick: (text: stri
           data-feature={item.feature}
           data-testid={`insert-${item.id}`}
           title={`${item.description} — writes ${JSON.stringify(item.text)}`}
-          onClick={() => onPick(item.text)}
+          onClick={() => onPick(item)}
         >
           <span>{item.label}</span>
           <code>{item.text.trimEnd() || "␣"}</code>
@@ -32,6 +33,16 @@ function InsertGroups({ role, onPick }: { role?: "menuitem"; onPick: (text: stri
       ))}
     </section>
   ));
+}
+
+function put(editor: ReturnType<typeof useEditor>, { text, field }: FeatureInsert) {
+  if (!field) return editor.insertText(text);
+  const source = editor.editorRef.current?.getValue() ?? editor.activeTab?.source ?? "";
+  // The example never replaces what the song already says.
+  if (parseFrontMatter(source).fields[field] !== undefined)
+    return editor.toast("The song details already have this: see Sheet options", "info");
+  const value = text.slice(field.length + 1).trim();
+  editor.applySource(applyFrontMatter(source, { [field]: value }), "Added to the song details");
 }
 
 /** Touch: the insert list as a sheet over the editor, which keeps focus and so the keyboard. */
@@ -54,8 +65,8 @@ export function InsertSheet({ onClose }: { onClose: () => void }) {
       </div>
       <div className="insert-sheet-list">
         <InsertGroups
-          onPick={(text) => {
-            editor.insertText(text);
+          onPick={(item) => {
+            put(editor, item);
             onClose();
           }}
         />
@@ -128,8 +139,8 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
     requestAnimationFrame(() => submenuRef.current?.querySelector("button")?.focus());
   };
 
-  const insert = (text: string) => {
-    editor.insertText(text);
+  const insert = (item: FeatureInsert) => {
+    put(editor, item);
     editor.editorRef.current?.focus();
     onClose();
   };

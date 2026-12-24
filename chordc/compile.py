@@ -15,6 +15,7 @@ from .chord import note_to_pc
 from .config import Settings
 from .layout import Layout, LayoutResult
 from .parser import Document, Warning, parse
+from .transpose import shift_key
 
 __all__ = ["RenderOptions", "compile_source",
            "compile_document", "compile_sources", "diagnostics", "key_offset"]
@@ -145,16 +146,20 @@ def compile_document(doc: Document, settings: Settings,
                           for name in ("title", "artist", "kicker", "url")
                           if getattr(opts, name) is not None})
     transpose = opts.transpose
+    shown = opts.key
     if opts.key:
         base = opts.source_key or doc.key
         transpose += key_offset(opts.key, base, settings.german_read())
+        if doc.singers and opts.transpose % 12:
+            # shifted past a singer's key: spell for the key reached
+            shown = shift_key(opts.key, opts.transpose, settings.german_read())
     date = settings.resolve_date(
         opts.date if opts.date is not None else doc.date)
     show_diagrams = (settings.show_diagrams if opts.show_diagrams is None
                      else opts.show_diagrams)
     spelling = opts.spelling or settings.spelling
     lay = Layout(doc, settings, transpose=transpose,
-                 key=opts.key or doc.key, nns=opts.nns,
+                 key=shown or doc.key, nns=opts.nns,
                  title=doc.title, artist=doc.artist, url=doc.url,
                  kicker=doc.kicker,
                  date=date, show_diagrams=show_diagrams,
@@ -168,7 +173,7 @@ def compile_document(doc: Document, settings: Settings,
             trial_settings = settings.merged({"font_size": preset})
             trial = Layout(
                 doc, trial_settings, transpose=transpose,
-                key=opts.key or doc.key, nns=opts.nns,
+                key=shown or doc.key, nns=opts.nns,
                 title=doc.title, artist=doc.artist, url=doc.url,
                 kicker=doc.kicker,
                 date=date, show_diagrams=show_diagrams, spelling=spelling,
@@ -181,6 +186,9 @@ def compile_document(doc: Document, settings: Settings,
     if base:
         # ``key`` stays the name asked for; this is what the chords show
         result.metadata["sheet_key"] = lay.sheet_key(base)
+    if doc.singers:
+        result.metadata["singers"] = [{"name": name, "key": key}
+                                      for name, key in doc.singers]
     warnings = list(doc.warnings)
     if opts.one_page and len(result.pages) > 1:
         warnings.append(Warning(

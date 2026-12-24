@@ -309,6 +309,11 @@ letters (Tier 4.2).
   or `BonaNova`; `text_font` (one of those three, default `PatrickHand`) sets
   all other text, including the lyrics page.
 
+* A front-matter `keys: Sam G, Anna Bb` lists the key each singer takes the
+  song in (a name, then a key; comma-separated). It needs `key:`, adds the
+  viewer's singer buttons and prints nothing. A bare tonic on a minor song
+  means the minor key. Transposing the file leaves the line as it is.
+
 ### 5.2 Grid
 * `bars_per_row` (default 4, "nob"). Every bar in a row has the same width:
   `cell = width / max(bars_per_row, bars_in_row)`. Width is never
