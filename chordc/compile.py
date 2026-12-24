@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, replace
 from typing import Optional
 
+from . import instrument
 from .chord import note_to_pc
 from .config import Settings
 from .layout import Layout, LayoutResult
@@ -47,6 +48,8 @@ class RenderOptions:
     one_page: bool = False
     spelling: Optional[str] = None
     capo_shapes: bool = False
+    #: ``Bb``, ``Eb`` or ``F``: print that instrument's part
+    instrument: Optional[str] = None
     #: markdown lyrics page (SPEC 5.6); ``None`` falls back to front matter
     lyrics: Optional[str] = None
 
@@ -75,6 +78,8 @@ class RenderOptions:
                 "spelling must be auto, sharps or flats")
         if not isinstance(self.capo_shapes, bool):
             raise ValueError("capo_shapes must be true or false")
+        if self.instrument not in (None, *instrument.INSTRUMENTS):
+            raise ValueError("instrument must be Bb, Eb or F")
         if self.lyrics is not None and not isinstance(self.lyrics, str):
             raise ValueError("lyrics must be markdown text")
         if self.kicker is not None and not isinstance(self.kicker, str):
@@ -153,12 +158,16 @@ def compile_document(doc: Document, settings: Settings,
     show_diagrams = (settings.show_diagrams if opts.show_diagrams is None
                      else opts.show_diagrams)
     spelling = opts.spelling or settings.spelling
+    base = opts.source_key or doc.key or opts.key
+    # a horn reads what sounds, never capo shapes
+    capo_shapes = opts.capo_shapes and not opts.instrument
     lay = Layout(doc, settings, transpose=transpose,
                  key=opts.key or doc.key, nns=opts.nns,
                  title=doc.title, artist=doc.artist, url=doc.url,
                  kicker=doc.kicker,
                  date=date, show_diagrams=show_diagrams,
-                 spelling=spelling, capo_shapes=opts.capo_shapes)
+                 spelling=spelling, capo_shapes=capo_shapes)
+    instrument.apply(lay, opts.instrument, base)
     result = lay.run()
     if opts.one_page and len(result.pages) > 1:
         presets = ["M", "S", "XS"]
@@ -172,15 +181,18 @@ def compile_document(doc: Document, settings: Settings,
                 title=doc.title, artist=doc.artist, url=doc.url,
                 kicker=doc.kicker,
                 date=date, show_diagrams=show_diagrams, spelling=spelling,
-                capo_shapes=opts.capo_shapes)
+                capo_shapes=capo_shapes)
+            instrument.apply(trial, opts.instrument, base)
             trial_result = trial.run()
             lay, result = trial, trial_result
             if len(result.pages) <= 1:
                 break
-    base = opts.source_key or doc.key or opts.key
     if base:
         # ``key`` stays the name asked for; this is what the chords show
         result.metadata["sheet_key"] = lay.sheet_key(base)
+        # equal only for a key nothing can read
+        if opts.instrument and lay.concert_key != result.metadata["sheet_key"]:
+            result.metadata["concert_key"] = lay.concert_key
     warnings = list(doc.warnings)
     if opts.one_page and len(result.pages) > 1:
         warnings.append(Warning(

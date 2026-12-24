@@ -153,6 +153,8 @@ class Layout:
         if self.capo_shapes:
             # sounding chords -> shapes the player fingers with the capo on
             self.transpose -= self.capo
+        #: set by :func:`chordc.instrument.apply`
+        self.instrument, self.concert_key, self.respell = None, "", None
         self.show_diagrams = show_diagrams and settings.show_diagrams
         self.chord_style = ChordStyle(maj7_style=settings.maj7_style,
                                       minor_style=settings.minor_style,
@@ -834,6 +836,8 @@ class Layout:
             fy = self.footer_y
             left = self.url or s.footer_url
             capo = f"Capo {self.capo}" if self.capo else ""
+            if self.instrument:     # a capo is no use to a horn
+                capo = f"{self.instrument.replace('b', '♭')} part"
             if left:    # keep clear of the page number (or the date)
                 size = self.size["footer"]
                 if s.page_numbers != "off":
@@ -2526,6 +2530,8 @@ class Layout:
         return None if it.chord is None else self._transposed(it.chord)
 
     def _transposed(self, ch: Chord) -> Chord:
+        if self.respell:
+            return self.respell.chord(ch)
         force = self.prefer_flats is not None
         if not self.transpose and not force:
             return ch
@@ -2585,6 +2591,11 @@ class Layout:
             inner, minor = m.group(1), m.group(2) or ""
             if inner in ("#", "b") and not minor:
                 return "♯" if inner == "#" else "♭"
+            if self.respell:
+                try:
+                    return self.respell.note(inner) + minor
+                except ValueError:
+                    return inner + minor
             if not self.transpose and self.prefer_flats is None:
                 return inner + minor
             if self.prefer_flats is not None:

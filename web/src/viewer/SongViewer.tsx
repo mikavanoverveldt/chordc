@@ -32,6 +32,7 @@ import { SheetPage, usePdf } from "./SheetPage";
 import { prettyKey, SongList, songTitle } from "./SongList";
 import type { SongSet } from "./types";
 import { useReadingGestures, useWakeLock } from "./touchReading";
+import { BothKeys } from "./myInstrument";
 import { useSong } from "./useSong";
 import { ViewButton } from "./ViewButton";
 import { viewItems } from "./viewMenu";
@@ -482,12 +483,20 @@ export function SongViewer(props: SongViewerProps) {
               <MinusIcon />
             </button>
             <span className="viewer-key-value" aria-live="polite">
-              {shownKey ? (
+              {song.concertKey ? (
+                <BothKeys concert={song.concertKey} written={song.key} />
+              ) : shownKey ? (
                 <>
                   <span className="viewer-key-word">Key</span> <strong>{prettyKey(shownKey)}</strong>
                 </>
               ) : (
-                <strong>{shift ? signed : <span className="viewer-key-none">Key</span>}</strong>
+                <strong>
+                  {shift ? signed : (
+                    <span className="viewer-key-none">
+                      {song.compileOptions.instrument ? `${prettyKey(String(song.compileOptions.instrument))} part` : "Key"}
+                    </span>
+                  )}
+                </strong>
               )}
             </span>
             <button

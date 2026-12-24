@@ -268,6 +268,11 @@ letters (Tier 4.2).
 * `--key X` — transpose from the song key to X. `--key` alone is enough when the
   chart declares a key (`--source-key`); the CLI accepts `--key` plus
   `--source-key`.
+* `--instrument Bb|Eb|F` — a transposing instrument's part: written = concert
+  plus a major second, major sixth or perfect fifth, after any other
+  transposition. Notes are spelled by the written key (without a declared key
+  as `--transpose` spells them). Capo shapes and chord diagrams are left out,
+  Nashville numbers stay the same and the footer says `B♭ part`.
 * `[square brackets]` around a token inside a **text line / section title**
   marks it as transposable (e.g. `= Verse in [D]`). This works in text lines,
   titles, floats and annotations; the brackets are not printed. `[#]` prints

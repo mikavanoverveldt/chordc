@@ -37,6 +37,8 @@
 .viewer-key { border-radius: var(--radius); background: var(--fill); }
 .viewer-key-value { min-width: 52px; text-align: center; }
 .viewer-key-word, .viewer-key-none { color: var(--text-muted); font-weight: 400; }
+/* Stands in for the words of "Concert F – your G" where they are hidden. */
+.viewer-key-arrow { display: none; color: var(--text-muted); }
 .viewer-shift { padding: 0 var(--sp-1) 0 var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); }
 .viewer-key .viewer-reset { padding: 0 var(--sp-2); background: transparent; font-size: var(--fs-sm); }
 .viewer-key .viewer-reset:hover { background: var(--selected); }
@@ -56,6 +58,7 @@
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
   .viewer-key-value { min-width: 36px; }
+  .viewer-key-arrow { display: inline; }
 }
 @container (max-width: 780px) {
   .viewer-bar > * + * { margin-left: -8px; }

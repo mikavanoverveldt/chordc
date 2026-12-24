@@ -120,5 +120,7 @@ export function useSong(path: string | null, shift: number, viewItems = NO_ITEMS
     compile: shown?.compile ?? null,
     error,
     key: shown?.compile?.metadata.sheet_key ?? "",
+    /** Set while `key` is a transposing instrument's written key. */
+    concertKey: shown?.compile?.metadata.concert_key ?? "",
   };
 }

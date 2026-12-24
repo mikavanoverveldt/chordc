@@ -66,6 +66,7 @@ the title.
 | `--lyrics FILE` | off | append a markdown lyrics page (`-` for stdin) |
 | `--one-page` | off | retry S/XS until the chart fits one page |
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
+| `--instrument {Bb,Eb,F}` | off | the part of a transposing instrument, in its written key |
 | `--no-footer` | off | do not draw the footer line |
 | `--page-numbers {1,1/3,off}` | `1/3` | footer page number: `N`, `page N of M`, or none |
 | `--html [FILE]` | off | also write an HTML preview |
@@ -248,7 +249,9 @@ print or export. The sidebar button (or `Ctrl+B`, as in the editor) hides the
 song list and fills the width. `Space`, `PageDown` and the arrows turn the page,
 `+`, `-` and `0` zoom. **Edit** (on a row, in the viewer, or in the menu) opens
 the editor, and **View sheet** there goes back to the sheet, unsaved changes
-included.
+included. **View > I play** (Concert, B♭, E♭ or F, remembered on this device)
+shows, prints and exports every song in that instrument's written key, with both
+keys in the bar; files, the editor and the Text export stay concert.
 
 A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves
