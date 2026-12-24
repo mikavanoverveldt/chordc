@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useEditor } from "../app/store";
 import { useBackClose } from "../lib/backClose";
 import { INSERT_GROUPS } from "../lib/featureInserts";
+import { CONVERSIONS, convert, NO_KEY_MESSAGE, NOT_DRAWN_MESSAGE } from "../lib/degrees";
 import { ChevronRightIcon, CloseIcon } from "./icons";
 import { exitGhost, menuKeys } from "./overlay";
 
@@ -34,6 +35,36 @@ function InsertGroups({ role, onPick }: { role?: "menuitem"; onPick: (text: stri
   ));
 }
 
+/** "Numbers to chords" and back, offered only when the selection has something to convert. */
+function Conversions({ role, className, onDone }: { role?: "menuitem"; className: string; onDone: () => void }) {
+  const editor = useEditor();
+  const [offers] = useState(() => {
+    const view = editor.editorRef.current;
+    const { from, to } = view?.selection() ?? { from: 0, to: 0 };
+    if (!view || from === to) return [];
+    const source = view.getValue();
+    return CONVERSIONS.map(([target, label]) => ({ target, label, ...convert(source, from, to, target) })).filter(
+      (offer) => offer.changes.length > 0,
+    );
+  });
+  return offers.map(({ target, label, changes, noKey }) => (
+    <button
+      key={label}
+      type="button"
+      role={role}
+      className={className}
+      onClick={() => {
+        editor.editorRef.current?.edit(changes);
+        if (noKey) editor.toast(NO_KEY_MESSAGE);
+        if (target !== "chords") editor.toast(NOT_DRAWN_MESSAGE);
+        onDone();
+      }}
+    >
+      {label}
+    </button>
+  ));
+}
+
 /** Touch: the insert list as a sheet over the editor, which keeps focus and so the keyboard. */
 export function InsertSheet({ onClose }: { onClose: () => void }) {
   useBackClose(true, onClose);
@@ -53,6 +84,7 @@ export function InsertSheet({ onClose }: { onClose: () => void }) {
         </button>
       </div>
       <div className="insert-sheet-list">
+        <Conversions className="insert-menu-item" onDone={onClose} />
         <InsertGroups
           onPick={(text) => {
             editor.insertText(text);
@@ -151,6 +183,7 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
         } else menuKeys(event);
       }}
     >
+      <Conversions role="menuitem" className="more-menu-item" onDone={onClose} />
       <button
         type="button"
         role="menuitem"

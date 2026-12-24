@@ -55,6 +55,7 @@ import {
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { isTouch } from "../lib/touch";
 import { frontMatterLineCount } from "../lib/frontmatter";
+import { degreeKeys, NO_KEY_MESSAGE } from "../lib/degrees";
 
 const setTokens = StateEffect.define<TokenLine[]>();
 const setDiagnostics = StateEffect.define<Diagnostic[]>();
@@ -443,6 +444,7 @@ export function CodeMirrorEditor() {
         diagnosticField,
         diagnosticTooltip,
         EditorView.lineWrapping,
+        degreeKeys(() => editor.toast(NO_KEY_MESSAGE)),
         keymap.of([
           indentWithTab,
           ...defaultKeymap,
@@ -490,6 +492,20 @@ export function CodeMirrorEditor() {
         });
         view.focus();
       },
+      selection() {
+        const { from, to } = view.state.selection.main;
+        return { from, to };
+      },
+      edit(changes) {
+        const set = view.state.changes(changes);
+        const { from, to } = view.state.selection.main;
+        view.dispatch({
+          changes: set,
+          selection: { anchor: set.mapPos(from, -1), head: set.mapPos(to, 1) },
+          annotations: isolateHistory.of("full"),
+        });
+        view.focus();
+      },
       replaceAll(text) {
         view.dispatch({
           changes: { from: 0, to: view.state.doc.length, insert: text },
@@ -519,6 +535,9 @@ export function CodeMirrorEditor() {
       placeCursorAt(clientX, clientY) {
         const position = view.posAtCoords({ x: clientX, y: clientY });
         if (position === null) return;
+        // A right-click on the selection keeps it, so the menu can act on it.
+        const { from, to } = view.state.selection.main;
+        if (from < to && position >= from && position <= to) return;
         view.dispatch({ selection: { anchor: position } });
         view.focus();
       },
