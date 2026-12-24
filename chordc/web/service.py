@@ -24,6 +24,7 @@ from typing import Any, Optional
 
 from .. import api
 from ..compile import RenderOptions, compile_source
+from ..keydetect import suggest_keys
 from ..config import Settings, load_config
 from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
@@ -894,6 +895,7 @@ class EditorService:
                          "height": result.pages[0].height}
             if result.pages else {"width": 595.28, "height": 841.89},
             "metadata": result.metadata,
+            "keySuggestions": suggest_keys(lay.doc, settings.german_read()),
             "duration_ms": round((time.perf_counter() - started) * 1000, 1),
         }
 

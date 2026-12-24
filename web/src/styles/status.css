@@ -24,6 +24,10 @@
 .statusbar > .status-spacer { flex: 1; }
 .status-line { min-width: 8ch; text-align: right; }
 .status-state { justify-content: flex-end; min-width: 14ch; }
+.status-keys { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.status-key { height: 24px; min-width: 24px; padding: 0 var(--sp-2); border: 0; border-radius: var(--radius); background: transparent; color: var(--text); text-decoration: underline; cursor: pointer; }
+.status-key:hover { background: var(--selected); }
+.status-key:focus-visible { outline-offset: -2px; }
 .status-state.is-dirty, .status-state.is-saving, .status-state.just-saved { color: var(--text); }
 .status-link, .status-save { height: 24px; padding: 0 var(--sp-2); margin: 0 calc(-1 * var(--sp-2)); border: 0; border-radius: var(--radius); background: transparent; }
 .status-problems { height: 24px; padding: 0 var(--sp-2); margin: 0 calc(-1 * var(--sp-2)); border: 0; border-radius: var(--radius); background: transparent; text-decoration: underline; cursor: pointer; }
@@ -40,12 +44,13 @@
 }
 @media (max-width: 480px) {
   .status-line, .statusbar .status-link { display: none; }
+  .status-keys > :not(:first-child) { display: none; }
 }
 
 /* Phones and tablets: finger-sized, clear of the home indicator. */
 @media (pointer: coarse) {
   .statusbar { --control-sm: 40px; flex-basis: calc(40px + env(safe-area-inset-bottom)); padding: 0 max(var(--sp-3), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--sp-3), env(safe-area-inset-left)); }
-  .status-link, .status-save, .status-problems { height: var(--control-sm); }
+  .status-link, .status-save, .status-problems, .status-key { height: var(--control-sm); min-width: var(--control-sm); }
   .status-save { padding: 0 var(--sp-4); }
 }
 @media (pointer: coarse) and (max-width: 480px) {

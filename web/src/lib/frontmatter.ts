@@ -89,7 +89,8 @@ function separator(current: string): string {
 export function parseFrontMatter(source: string): FrontMatter {
   const lines = source.split("\n");
   let start = 0;
-  while (start < lines.length && !bare(lines[start]).trim()) start += 1;
+  // Blank and comment lines may precede the fence, as in the parser.
+  while (start < lines.length && /^(#|$)/.test(bare(lines[start]).trim())) start += 1;
   if (start >= lines.length || bare(lines[start]).trim() !== "---") {
     return { present: false, fields: {}, start: -1, end: -1, bodyStart: 0 };
   }

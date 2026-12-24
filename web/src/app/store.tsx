@@ -46,6 +46,8 @@ export interface EditorContextValue extends DriveState {
   compileError: string | null;
   staleSince: number | null;
   outOfDate: boolean;
+  /** The tab the compile result belongs to. */
+  compiledTabId?: string;
   pdf: ArrayBuffer | null;
   activeLine: number;
   theme: Theme;

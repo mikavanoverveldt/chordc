@@ -288,6 +288,9 @@ everything.
 and its compile options: page, transposition, chord notation and fonts.
 Source line numbers start after the metadata block; **Settings → Layout →
 Hide metadata** hides that block from the source entirely.
+
+For a chart without a key the status bar guesses one from its chords
+(**Looks like G**, then runners-up); pressing a name writes `key:`.
 `Ctrl+,` opens **Settings** (theme, fonts, autosave and compile delay); the
 appearance page also creates, edits, imports and exports custom colour themes,
 and **About** shows the version and a link for reporting problems.

@@ -6,6 +6,7 @@ import { describeDraftAge } from "../autosave/autosave";
 import { formatMs } from "../lib/utils";
 import { frontMatterLineCount } from "../lib/frontmatter";
 import { AlertIcon, CheckIcon } from "./icons";
+import { KeySuggestion } from "./KeySuggestion";
 
 /**
  * One-line application status bar.
@@ -110,6 +111,7 @@ export function StatusBar() {
           )}
         </button>
       )}
+      <KeySuggestion />
       <span className="status-spacer" />
       {tab && (
         <span className="status-line">

@@ -51,6 +51,8 @@ export interface CompileResult {
   pages: number;
   pageSize: { width: number; height: number };
   metadata: Record<string, string>;
+  /** Likely keys, best first, for a chart that declares none. */
+  keySuggestions?: string[];
   duration_ms: number;
 }
 

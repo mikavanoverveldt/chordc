@@ -277,5 +277,6 @@ export function useCompile(
   return {
     effective, setEffective, tokens, compile, compileStatus, compileError,
     staleSince, outOfDate, pdf, compileNow, clearPreview,
+    compiledTabId: compiledSnapshot?.tabId,
   };
 }
