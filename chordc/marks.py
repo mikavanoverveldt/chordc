@@ -62,5 +62,9 @@ class MarkRow:
     layout: Any             # for ``size``, ``s`` and ``_text_width``
 
 
+from .cues import NAMES as _CUES, draw as _cues  # noqa: E402
+
 #: mark name -> draw function; earlier functions sit nearer the bars
-DRAW: dict[str, Callable[[MarkRow], None]] = {}
+DRAW: dict[str, Callable[[MarkRow], None]] = {
+    **dict.fromkeys(_CUES, _cues),
+}
