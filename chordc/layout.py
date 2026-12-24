@@ -15,12 +15,14 @@ import math
 import re
 import unicodedata
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 from typing import Optional
 
 from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
     SUS, POWER, NONE, PART_CLASS, glyph_parts, transpose_note, parse_chord
 from .config import Settings
 from . import symbols
+from .marks import DRAW, MarkRow, Spot
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
 from .fonts import place_parts, sanitize_text, supports_char
@@ -1592,6 +1594,66 @@ class Layout:
                   for _ in slots]
         return widths, [self.grid_left + c * w for c, w in enumerate(widths)]
 
+    @cached_property
+    def _mark_log(self) -> tuple[list, dict]:
+        """Every ``!mark`` of the chart, and how many precede each bar."""
+        marks: list = []
+        start: dict = {}
+        for block in self.doc.blocks:
+            for bar in getattr(block, "bars", []):
+                start[id(bar)] = len(marks)
+                marks += [m for it in bar.items for m in it.marks]
+        return marks, start
+
+    def _draw_marks(self, slots: list, bar_layout: list, info: RowInfo,
+                    y: float) -> float:
+        """Call the draw function of every ``!mark`` met so far; returns the
+        extra row height for what went below the bars."""
+        log, start = self._mark_log
+        if not log or not bar_layout:
+            return 0.0
+        spots = [Spot(m, tx, tx + width * scale, x0, x0 + w)
+                 for c, x0, w, scale, item_xs in bar_layout
+                 for it, tx, width in zip(slots[c].items, item_xs,
+                                          self._bar_item_widths(slots[c]))
+                 for m in it.marks]
+        first = start[id(slots[bar_layout[0][0]])]
+        before, later = log[:first], log[first + len(spots):]
+        used = {DRAW.get(m.name) for m in before + [s.mark for s in spots]}
+        size = self.size["chord"]
+        foot = self._barline_geom(y)[0] + self._barline_geom(y)[1]
+        meta = {"role": "mark", "line": self._cur_line,
+                "row": len(self.rows) - 1}
+        placed: list = []               # ink boxes of the lane below
+        # in DRAW order, so that every row stacks them the same way
+        for draw in dict.fromkeys(DRAW.values()):
+            if draw not in used:
+                continue
+            lanes: dict = {"above": [], "below": [], "on": []}
+
+            def add(kind, x, y, lane="above", **fields):
+                prim = Prim(kind, x, y,
+                            **{"color": self.s.font_color, **fields})
+                if kind == "text" and not prim.text:
+                    return              # ``!box`` without an argument
+                prim.meta = {**meta, **prim.meta}
+                lanes[lane].append(prim)
+                self._cur.prims.append(prim)
+
+            draw(MarkRow(add, spots, before, later, info.bars, info.left,
+                         info.right, self._barline_geom(y)[0],
+                         y + 0.25 * size, self.k, self))
+            # above: stacked with the other marks of the row by _settle
+            self._marks += [(4, lanes["above"]), (0, lanes["on"])]
+            boxes = [self._ink(p) for p in lanes["below"]]
+            drop = max([0.0] + [b[3] + 2.0 * self.k - a[1]
+                                for a in boxes for b in placed
+                                if a[0] < b[2] and b[0] < a[2]])
+            self._move(lanes["below"], drop)
+            placed += [(a, b + drop, c, d + drop) for a, b, c, d in boxes]
+        deep = max((box[3] for box in placed), default=foot) - foot
+        return deep + 3.0 * self.k if deep > 0 else 0.0
+
     def _draw_row(self, row: ChordRow) -> None:
         if row.bars or row.float_left or row.float_right:
             self._page_has_content = True
@@ -1662,11 +1724,12 @@ class Layout:
         info.volta_spans = self._draw_voltas(slots, xs, widths, y)
         self._draw_repeat_labels(row, slots, xs, widths, y)
         self._draw_floats(row, slots, y, info.left, info.right)
+        below = self._draw_marks(slots, bar_layout, info, y)
         over = self._settle(y, row_shift + diagram_shift)
         if over:
             self._move(self._cur.prims[first_prim:], over)
             shift += over
-        self._y += self.m["row"] + shift
+        self._y += self.m["row"] + shift + below
         info.bottom = self._y
         self._above = "row"
         self._above_volta = any(bar.volta for bar in row.bars)
@@ -1776,6 +1839,10 @@ class Layout:
     def _ink(self, p: Prim) -> tuple:
         """``(x0, y0, x1, y1)`` of a mark's ink (tighter than its font box)."""
         from .testing import prim_bbox
+        if p.meta.get("role") == "mark":
+            # check_layout's box, with air: what it meets is measured by ink
+            x0, y0, x1, y1 = prim_bbox(p, self.s)
+            return (x0, y0 - 3.0 * self.k, x1, y1)
         if p.kind != "text":
             return prim_bbox(p, self.s)
         w = self._text_width(p.text, p.font, p.size)
@@ -1789,8 +1856,10 @@ class Layout:
             p.y += dy
             if p.kind == "line":
                 p.y2 += dy
-            if p.points:
+            if p.kind == "path":
                 p.points = [[(x, y + dy) for x, y in c] for c in p.points]
+            elif p.points:              # poly, polyline
+                p.points = [(x, y + dy) for x, y in p.points]
             if "cy" in p.meta:
                 p.meta["cy"] += dy
 

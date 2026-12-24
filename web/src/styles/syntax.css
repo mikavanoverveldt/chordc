@@ -64,7 +64,7 @@
 .cm-tok-comment { color: var(--syn-comment); font-style: italic; opacity: 0.85; }
 .cm-tok-text, .cm-tok-literal, .cm-tok-tab, .cm-tok-ruler { color: var(--syn-annotation); }
 .cm-tok-annotation { color: var(--syn-annotation); font-style: italic; }
-.cm-tok-bass, .cm-tok-navigation, .cm-tok-marker, .cm-tok-colour, .cm-tok-diagram { color: var(--syn-marker); }
+.cm-tok-bass, .cm-tok-navigation, .cm-tok-marker, .cm-tok-colour, .cm-tok-diagram, .cm-tok-mark { color: var(--syn-marker); }
 .cm-tok-navigation, .cm-tok-repeat, .cm-tok-volta, .cm-tok-diagram { font-weight: 600; }
 .cm-tok-front_matter { color: var(--syn-frontmatter); }
 .cm-tok-repeat, .cm-tok-volta { color: var(--syn-repeat); }

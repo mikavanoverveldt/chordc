@@ -1273,7 +1273,7 @@ _TOKEN_TYPES = {
     "text_line", "literal_line", "comment", "annotation", "repeat_paren",
     "repeat_count", "volta", "nav", "split_glue", "front_matter_key",
     "front_matter_value", "column_gap", "rest", "symbol", "marker", "colour",
-    "diagram", "tab", "ruler", "unknown",
+    "diagram", "tab", "ruler", "mark", "unknown",
 }
 
 #: span type for each non-chord event of ``parser._scan_word``
@@ -1518,6 +1518,9 @@ def _chord_line_spans(line: str, line_no: int, line_start: int,
             end = len(line) if end < 0 else end + 1
             spans.append(_span("annotation", line[pos:end], line_no, pos,
                                end, line_start))
+        elif tok.kind == "mark":
+            spans.append(_span("mark", line[pos:pos + tok.n], line_no, pos,
+                               pos + tok.n, line_start))
         elif tok.kind == "group_open":
             spans.append(_span("repeat_paren", "(", line_no, pos, pos + 1,
                                line_start))

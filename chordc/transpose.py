@@ -13,6 +13,7 @@ from typing import Optional
 
 from .chord import (PAREN_PATTERN, key_prefers_flats, parse_chord,
                     transpose_note)
+from .marks import MARK_RE
 from .parser import STYLE_RE, line_kind, scan_chord_line
 
 __all__ = ["transpose_source", "shift_key"]
@@ -144,6 +145,7 @@ def _transpose_chord_line(line: str, semitones: int,
     # ``[D]`` markers are handled by the bracket pass, not as chord tokens
     masked = re.sub(r"\[[^\]]*\]",
                     lambda m: " " * len(m.group(0)), masked)
+    masked = MARK_RE.sub(lambda m: " " * len(m.group(0)), masked)   # ``!<C``
     pieces = []
     pos = 0
     for match in _TOKEN_RE.finditer(masked):

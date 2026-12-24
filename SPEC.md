@@ -106,6 +106,11 @@ The editor's highlighting and source transposition follow the same rule.
 * `TAB`, `TAB1`..`TAB7` as a whole cell = a row of 1–7 TAB staff lines.
 * `RULER` / `SOLID` / `DASHED` / `DOTTED` (+ optional width digit 1–9) = a
   ruler line of that style and width.
+* `!name`, `!name"argument"`, `!"text"` (the name `text`), `!<` and `!>` are
+  marks. A mark belongs to the next chord on its line, else it trails the last
+  one. It is not a cell or a chord (never transposed or counted, `_` glue
+  holds, `Dm7_!name G7`) and `%n` copies it with its bar. A line of only marks waits for the
+  next chord. An unknown name warns and prints nothing.
 * `NC` and `N.C.` are the same no-chord marker: the cell renders the marker
   but no chord and no diagram. `*` is different — it is invisible.
 

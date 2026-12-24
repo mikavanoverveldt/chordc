@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import copy
+import difflib
 import re
 from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from .chord import PAREN_PATTERN, Chord, parse_chord
+from .marks import DRAW, MARK_RE, Mark
 
 # --------------------------------------------------------------------------
 # AST
@@ -122,6 +124,7 @@ class Item:
     #: 1-based source columns of the token that produced this item
     col_start: int = 0
     col_end: int = 0
+    marks: list[Mark] = field(default_factory=list)   # ``!name``
 
     def is_empty(self) -> bool:
         return (self.chord is None and self.rest is None and self.simile is None
@@ -387,6 +390,7 @@ class Tok:
     n: int = 0
     extra: object = None
     pos: int = 0
+    line: int = 0       # only when not the logical line's first
 
 
 def _is_group_close(line: str, i: int) -> bool:
@@ -458,6 +462,7 @@ def scan_chord_line(line: str, depth: int = 0):
     Returns ``(tokens, depth)`` where ``depth`` is the number of repeat groups
     still open at the end of the line.
     """
+    source = line
     line = _collapse_nav(line)
     line = line.replace("|:", "\x01").replace(":|", "\x02")
     toks: list[Tok] = []
@@ -475,6 +480,15 @@ def scan_chord_line(line: str, depth: int = 0):
             toks.append(Tok("annotation", line[i + 1:j], pos=i,
                             extra="unclosed" if unclosed else None))
             i = j + 1
+            continue
+        if c == "!" and (m := MARK_RE.match(line, i)):
+            # read it from the source: ``|:`` and nav phrases were replaced
+            at = i + line.count("\x01", 0, i) + line.count("\x02", 0, i)
+            found = MARK_RE.match(source, at)
+            name, arg, text = found.groups()
+            toks.append(Tok("mark", name or "text", pos=at,
+                            n=len(found.group()), extra=arg or text or ""))
+            i = m.end()
             continue
         if c == "(" and (i == 0 or line[i - 1].isspace()):
             toks.append(Tok("group_open", pos=i))
@@ -566,6 +580,9 @@ def scan_chord_line(line: str, depth: int = 0):
                     continue
             if ch.isspace() or ch in _STRUCT_CHARS:
                 break
+            # ``Dm7_!p G7``: a mark for the second half of a split bar
+            if ch == "!" and line[j - 1] == "_" and MARK_RE.match(line, j):
+                break
             if ch == ")" and (depth > 0 or _is_group_close(line, j)):
                 break
             if ch == "(" and j > i and line[j - 1].isspace():
@@ -598,7 +615,6 @@ _DID_YOU_MEAN = frozenset(
 
 def did_you_mean(token: str) -> Optional[str]:
     """Closest known token, if the typo is close enough to be worth a hint."""
-    import difflib
     word = token.strip()
     if len(word) < 3:
         return None
@@ -785,8 +801,9 @@ _SECTION_NAME = (r"(?:verse|chorus|pre[ -]?chorus|bridge|intro|outro|tag|interlu
                  r"|solo|refrain|instrumental|ending)(?:\s*\d+)?")
 _SECTION_LINE_RE = re.compile(
     r"^(?:\[\s*(%s)\s*\]|(%s)\s*:)$" % (_SECTION_NAME, _SECTION_NAME), re.I)
-#: ``|`` ``_`` ``%`` quotes and repeat counts only occur in chart lines
-_CHART_SYNTAX_RE = re.compile(r'[|_%"]|(?<!\w)(?:x\d+|\d+x)(?!\w)', re.I)
+#: ``|`` ``_`` ``%`` quotes, ``!marks`` and repeat counts only occur in charts
+_CHART_SYNTAX_RE = re.compile(
+    r'[|_%"]|(?<!\w)(?:x\d+|\d+x)(?!\w)|(?<![^\s(])![<>a-z]', re.I)
 _COMMENT_RE = re.compile(r"(?:^|\s)#(?![0-9a-fA-F]{3}).*")
 #: letters only, with inner apostrophes, hyphens and dots
 _PROSE_WORD_RE = re.compile(
@@ -920,6 +937,8 @@ class Parser:
         #: a time signature at the end of a line applies to the next bar,
         #: which may live on a following line
         self._pending_timesig: Optional[str] = None
+        #: marks of a line without chords wait for the next one
+        self._pending_marks: list[Mark] = []
         #: the colour of the last ``P1``..``P9``, kept until changed or ``P0``
         self._color: Optional[tuple[str, bool]] = None
 
@@ -1121,6 +1140,7 @@ class Parser:
                 self._warn_open_quote(more, raw_nxt, i + line_offset)
                 for tk in more:
                     tk.pos += self._indent_of(raw_nxt)
+                    tk.line = i + line_offset
                 toks.append(Tok("rowbreak"))
                 toks.extend(more)
             rows = self._build_rows(toks, lineno)
@@ -1149,6 +1169,11 @@ class Parser:
             row = ChordRow(line=len(lines))
             _attach_floats(row, pending_floats)
             self.doc.blocks.append(row)
+        last = next((b for b in reversed(self._bar_history) if b.items), None)
+        if last is not None:            # marks after the last chord of all
+            for mark in self._pending_marks:
+                mark.after = True
+                last.items[-1].marks.append(mark)
         # unbalanced constructs (Tier 1.3): warn, but the chart still renders
         if self._open_positions:
             line, col, _n, tok = self._open_positions[0]
@@ -1310,6 +1335,8 @@ class _RowBuilder:
         self.pending_marker: list[str] = []
         self.pending_ts: Optional[str] = parser._pending_timesig
         parser._pending_timesig = None
+        self.pending_marks: list[Mark] = parser._pending_marks
+        parser._pending_marks = []
         self.ts_inside = False
         self.volta = parser._volta_state
 
@@ -1338,6 +1365,7 @@ class _RowBuilder:
                                    line=self.lineno))
         # a trailing signature waits for the next chord line
         self.p._pending_timesig = self.pending_ts
+        self.p._pending_marks = self.pending_marks
         return self.out
 
     # -- bars, rows and spans ----------------------------------------------
@@ -1393,7 +1421,17 @@ class _RowBuilder:
     def _ensure_bar(self) -> Bar:
         return self.cur if self.cur is not None else self._make_bar()
 
+    def _take_marks(self, it: Item) -> None:
+        it.marks = self.pending_marks + it.marks
+        self.pending_marks = []
+
     def _flush_row(self) -> None:
+        last = next((b for b in reversed(self.bars) if b.items), None)
+        if last is not None:            # no chord follows these on the line
+            for mark in self.pending_marks:
+                mark.after = True
+                last.items[-1].marks.append(mark)
+            self.pending_marks = []
         if self.bars:
             depth = 0
             for bb in self.all_bars:
@@ -1419,6 +1457,7 @@ class _RowBuilder:
         else:
             bar = self._make_bar()
         self._set_span(it, start, end, bar)
+        self._take_marks(it)
         bar.items.append(it)
         self.last_bar = bar
         self.last_item = it
@@ -1588,6 +1627,16 @@ class _RowBuilder:
         self._close_repeat(self._last_bar(), t.extra, t.pos + t.n + 1)
         self._end_volta()
 
+    def _on_mark(self, t: Tok) -> None:
+        line = t.line or self.lineno
+        if t.value not in DRAW:
+            near = difflib.get_close_matches(t.value.lower(), DRAW, n=1)
+            hint = f"; did you mean !{near[0]}?" if near else ""
+            self.p.warn(f"unknown mark !{t.value}{hint}", line, t.pos + 1,
+                        end_col=t.pos + t.n + 1, code="unknown_mark")
+        self.pending_marks.append(Mark(t.value, t.extra, line=line,
+                                       col=t.pos + 1))
+
     def _on_annotation(self, t: Tok) -> None:
         self._decorate(t, "annotation", t.value, 3)
 
@@ -1615,6 +1664,7 @@ class _RowBuilder:
         it = Item(simile=1 if t.n <= 1 else 2, simile_wide=t.n > 1, raw="%")
         self._set_span(it, t.pos + 1, t.pos + 2, self.cur)
         self._take_color(it)
+        self._take_marks(it)
         self.cur.items.append(it)
         self.cur = None
 
@@ -1632,6 +1682,8 @@ class _RowBuilder:
         for src in srcs:
             nb = Bar(line=self.lineno)
             nb.items = [copy.deepcopy(it) for it in src.items]
+            if nb.items:
+                self._take_marks(nb.items[0])
             self.bars.append(nb)
             self.p._bar_history.append(nb)
             self.last_bar = nb
