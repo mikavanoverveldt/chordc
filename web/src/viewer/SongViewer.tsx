@@ -27,6 +27,7 @@ import { useBackClose } from "../lib/backClose";
 import { downloadExport, toastExported, type ExportFormat } from "../lib/export";
 import { isTouch, useTouch } from "../lib/touch";
 import { attachPinch, type PinchHandlers, type Point } from "../preview/pinch";
+import { PitchPipe } from "./PitchPipe";
 import { printSheet, removePrintSheet } from "./printSheet";
 import { SheetPage, usePdf } from "./SheetPage";
 import { prettyKey, SongList, songTitle } from "./SongList";
@@ -482,13 +483,15 @@ export function SongViewer(props: SongViewerProps) {
               <MinusIcon />
             </button>
             <span className="viewer-key-value" aria-live="polite">
-              {shownKey ? (
-                <>
-                  <span className="viewer-key-word">Key</span> <strong>{prettyKey(shownKey)}</strong>
-                </>
-              ) : (
-                <strong>{shift ? signed : <span className="viewer-key-none">Key</span>}</strong>
-              )}
+              <PitchPipe key={path} metadata={song.compile?.metadata} shownKey={shownKey}>
+                {shownKey ? (
+                  <>
+                    <span className="viewer-key-word">Key</span> <strong>{prettyKey(shownKey)}</strong>
+                  </>
+                ) : (
+                  <strong>{shift ? signed : <span className="viewer-key-none">Key</span>}</strong>
+                )}
+              </PitchPipe>
             </span>
             <button
               type="button"

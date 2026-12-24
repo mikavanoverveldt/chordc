@@ -15,6 +15,7 @@ from .chord import note_to_pc
 from .config import Settings
 from .layout import Layout, LayoutResult
 from .parser import Document, Warning, parse
+from .pitch_pipe import pitch_metadata
 
 __all__ = ["RenderOptions", "compile_source",
            "compile_document", "compile_sources", "diagnostics", "key_offset"]
@@ -181,6 +182,7 @@ def compile_document(doc: Document, settings: Settings,
     if base:
         # ``key`` stays the name asked for; this is what the chords show
         result.metadata["sheet_key"] = lay.sheet_key(base)
+    result.metadata.update(pitch_metadata(lay, base))
     warnings = list(doc.warnings)
     if opts.one_page and len(result.pages) > 1:
         warnings.append(Warning(
