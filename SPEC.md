@@ -161,6 +161,11 @@ fill column 2 (centred on the staff) and column 3 (right-aligned):
 right-aligned "tip". A fourth column is merged into the third. This applies to
 `:`, `=` and `+ Title`, and a `[D]` marker inside the text still transposes.
 
+With `rehearsal_letters` on, each of those titles (not floats, not empty
+titles) gets a boxed letter before it: A, B, C … Z, AA. The same title (any
+case) over the same chords in the same bars reuses its letter, as does a
+repeated title with no chords under it.
+
 ---
 
 ## 2. Chord notation (input)
