@@ -104,6 +104,12 @@ The editor's highlighting and source transposition follow the same rule.
 * `||` at the end of a row draws a double bar after its last bar. A dropped
   token never leaves `_` glue that joins the following cells.
 * `TAB`, `TAB1`..`TAB7` as a whole cell = a row of 1–7 TAB staff lines.
+* Written tab: six or four consecutive lines such as `e|--0--3--|` (optional
+  string name, then `|`, at least two `-`) are drawn as a TAB staff: numbers
+  and technique signs (`h p b / \ ~ x`) keep their columns, `|` shared by half
+  the strings or more is a bar line, text after the line (`x2`) sits beside the
+  staff. Systems without a blank line between them need repeating string
+  names. Lines over 120 columns continue on a new staff. Never transposed.
 * `RULER` / `SOLID` / `DASHED` / `DOTTED` (+ optional width digit 1–9) = a
   ruler line of that style and width.
 * `NC` and `N.C.` are the same no-chord marker: the cell renders the marker

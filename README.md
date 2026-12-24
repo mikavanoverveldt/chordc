@@ -29,6 +29,9 @@ starting with `-` (three positional columns split on a double space) or `;`
 (literal, spaces kept), annotations in double quotes, and optional `---` front
 matter for title/artist/kicker/key.
 
+Tab pasted as text (six or four lines like `e|--0--3--|`) is drawn as a TAB
+staff; it is never transposed.
+
 ## Options
 
 Explicit CLI flags win over the chart's front matter, which wins over the

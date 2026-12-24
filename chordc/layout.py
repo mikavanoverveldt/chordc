@@ -27,6 +27,7 @@ from .fonts import place_parts, sanitize_text, supports_char
 from .spacing import (BOTTOM_MARGIN, LANES, PAGE_INSET, ROW_MIN, ROW_STEP,
                       LINE_H, TEXT_BOTTOM_MARGIN, metrics as spacing_metrics,
                       tab_height)
+from .tab import TabStaff, draw_tab_staff, tab_staff_height
 from .parser import (Bar, ChordRow, DiagramDef, DiagramLine, Document, Item,
                      Marker, PageBreak, Ruler, SectionTitle, TabRow, TextLine,
                      Warning)
@@ -440,6 +441,11 @@ class Layout:
                 self._draw_tab(b)
                 self._y += tab_height(self.m, b.lines)
                 self._above = "other"
+            elif isinstance(b, TabStaff):
+                self._break_before(tab_staff_height(self, b))
+                draw_tab_staff(self, b)
+                self._y += tab_staff_height(self, b)
+                self._above = "other"
             elif isinstance(b, Ruler):
                 self._break_before(self.m["ruler"])
                 self._draw_ruler(b)
@@ -514,6 +520,8 @@ class Layout:
             return self._text_est_height(b)
         if isinstance(b, TabRow):
             return tab_height(self.m, b.lines)
+        if isinstance(b, TabStaff):
+            return tab_staff_height(self, b)
         if isinstance(b, Ruler):
             return self.m["ruler"]
         return 0.0

@@ -14,6 +14,7 @@ from typing import Optional
 from .chord import (PAREN_PATTERN, key_prefers_flats, parse_chord,
                     transpose_note)
 from .parser import STYLE_RE, line_kind, scan_chord_line
+from .tab import find_tabs
 
 __all__ = ["transpose_source", "shift_key"]
 
@@ -211,6 +212,8 @@ def transpose_source(text: str, semitones: int = 0,
     out: list[str] = []
     depth = 0                       # open repeat groups, as in the parser
     block = False                   # inside ``<<<`` free text
+    tabs = {body_start + first + k for first, size
+            in find_tabs(lines[body_start:]).items() for k in range(size)}
     for index, raw in enumerate(lines):
         newline = ""
         content = raw
@@ -228,7 +231,8 @@ def transpose_source(text: str, semitones: int = 0,
                     content = match.group(1) + new_key
             out.append(content + newline)
             continue
-        if index < body_start or not content.strip():
+        if index < body_start or not content.strip() \
+                or (index in tabs and not block):
             out.append(content + newline)
             continue
 

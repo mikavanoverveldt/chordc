@@ -1623,8 +1623,11 @@ def _tokenize(text: str, spans: list, line_numbers: list) -> None:
             body_start = j + 1
 
     from .parser import FLOAT_RE, STYLE_RE, line_kind
+    from .tab import find_tabs
     in_block = False
     depth = 0
+    tabs = {body_start + first + i for first, size
+            in find_tabs(lines[body_start:]).items() for i in range(size)}
     for k in range(body_start, len(lines)):
         line = lines[k]
         if not line.strip():
@@ -1640,6 +1643,10 @@ def _tokenize(text: str, spans: list, line_numbers: list) -> None:
             in_block = (in_block or stripped.startswith("<<<"))                 and not stripped.startswith(">>>")
             spans.append(_span("literal_line", stripped, n, indent,
                                len(line), start))
+            continue
+        if k in tabs:
+            spans.append(_span("tab", stripped, n, indent,
+                               indent + len(stripped), start))
             continue
         style_m = STYLE_RE.match(stripped)
         if style_m:

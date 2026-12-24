@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from .chord import PAREN_PATTERN, Chord, parse_chord
+from .tab import find_tabs, parse_tab
 
 # --------------------------------------------------------------------------
 # AST
@@ -1026,11 +1027,17 @@ class Parser:
         i = 0
         pending_floats: list[tuple[str, str]] = []
         pending_key: Optional[str] = None
+        tabs = find_tabs(lines)
         while i < len(lines):
             raw = lines[i]
             lineno = i + 1 + line_offset
             i += 1
             stripped = raw.strip()
+            if i - 1 in tabs:
+                size = tabs[i - 1]
+                self.doc.blocks += parse_tab(lines[i - 1:i - 1 + size], lineno)
+                i += size - 1
+                continue
             if not stripped:
                 last = self.doc.blocks[-1] if self.doc.blocks else None
                 if (isinstance(last, TextLine) and not last.blank
@@ -1111,7 +1118,13 @@ class Parser:
             self._warn_open_quote(toks, raw, lineno)
             for tk in toks:                     # absolute 0-based columns
                 tk.pos += indent
+            staves: list = []           # tab inside an open repeat group
             while depth > 0 and i < len(lines):
+                if i in tabs:
+                    staves += parse_tab(lines[i:i + tabs[i]],
+                                        i + 1 + line_offset)
+                    i += tabs[i]
+                    continue
                 raw_nxt = lines[i]
                 nxt = raw_nxt.strip()
                 i += 1
@@ -1143,6 +1156,7 @@ class Parser:
                     _attach_floats(r, pending_floats)
                     pending_floats = []
                 self.doc.blocks.append(r)
+            self.doc.blocks += staves
         if pending_floats:
             # floats with no chord row after them: they still render at the
             # position the next row would have (no bar lines are drawn)
