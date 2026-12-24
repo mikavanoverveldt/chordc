@@ -71,6 +71,7 @@ export const INSERT_GROUPS: InsertGroup[] = [
       { id: "rest-quarter", feature: "C-12", label: "Quarter rest", text: "r4 ", description: "Quarter rest" },
       { id: "diamond", feature: "C-13", label: "Diamond", text: " diamond", description: "Attach a diamond to the chord" },
       { id: "fermata", feature: "C-13", label: "Fermata", text: " fermata", description: "Attach a fermata to the chord" },
+      { id: "dynamic", feature: "C-27", label: "Dynamic", text: "!mf ", description: "Also !pp !p !mp !f !ff !sfz, under the next chord" },
       { id: "push", feature: "C-14", label: "Push", text: "<", description: "Push the next chord" },
       { id: "push-double", feature: "C-14", label: "Sixteenth push", text: "<<", description: "Push immediately before a chord" },
       { id: "tie", feature: "C-15", label: "Tie", text: "^", description: "Tie after the chord" },

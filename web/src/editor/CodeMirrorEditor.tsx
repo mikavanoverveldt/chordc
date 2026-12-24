@@ -373,6 +373,8 @@ export function CodeMirrorEditor() {
     const completionSource = (context: CompletionContext): CompletionResult | null => {
       const word = context.matchBefore(/[\w#:./-]*/);
       if (!word || (word.from === word.to && !context.explicit)) return null;
+      // ``!f`` is a mark: offering words there would turn it into ``!fermata`` on Enter.
+      if (context.state.sliceDoc(word.from - 1, word.from) === "!") return null;
       const before = context.state.doc.sliceString(0, context.pos);
       // On touch, lyric, literal and comment lines are prose: no popup unasked.
       const prose = /^\s*(?:[biur]*[-;]|#)/.test(context.state.doc.lineAt(context.pos).text);

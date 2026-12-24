@@ -9,6 +9,7 @@ from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from .chord import PAREN_PATTERN, Chord, parse_chord
+from .dynamics import NAMES as NEXT_BAR  # these wait for the next bar
 from .marks import DRAW, MARK_RE, Mark
 
 # --------------------------------------------------------------------------
@@ -1429,9 +1430,11 @@ class _RowBuilder:
         last = next((b for b in reversed(self.bars) if b.items), None)
         if last is not None:            # no chord follows these on the line
             for mark in self.pending_marks:
-                mark.after = True
-                last.items[-1].marks.append(mark)
-            self.pending_marks = []
+                if mark.name not in NEXT_BAR:
+                    mark.after = True
+                    last.items[-1].marks.append(mark)
+            self.pending_marks = [m for m in self.pending_marks
+                                  if m.name in NEXT_BAR]
         if self.bars:
             depth = 0
             for bb in self.all_bars:

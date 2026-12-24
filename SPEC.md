@@ -111,6 +111,10 @@ The editor's highlighting and source transposition follow the same rule.
   one. It is not a cell or a chord (never transposed or counted, `_` glue
   holds, `Dm7_!name G7`) and `%n` copies it with its bar. A line of only marks waits for the
   next chord. An unknown name warns and prints nothing.
+* `!pp` `!p` `!mp` `!mf` `!f` `!ff` `!sfz` = dynamics: bold italic under the
+  chord they belong to (the start of its bar when it opens the bar). After a
+  line's last chord they go to the next line's first bar; after the last chord
+  of the chart they stay on it.
 * `NC` and `N.C.` are the same no-chord marker: the cell renders the marker
   but no chord and no diagram. `*` is different — it is invisible.
 
