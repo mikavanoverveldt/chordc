@@ -158,6 +158,7 @@ export function SongViewer(props: SongViewerProps) {
     position.current = 0;
     anchor.current = null;
     setPage(1);
+    setOverlay(false);
     // On a phone each song starts fitted; zoomed in, it would open off to the side.
     if (isTouch()) setZoom(null);
     if (scroller.current) scroller.current.scrollTop = 0;

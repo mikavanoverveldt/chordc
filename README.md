@@ -246,7 +246,10 @@ the other songs of the list you came from. There you can change the key for
 viewing, printing and exporting only (the chart file is never written), zoom,
 print or export. The sidebar button (or `Ctrl+B`, as in the editor) hides the
 song list and fills the width. `Space`, `PageDown` and the arrows turn the page,
-`+`, `-` and `0` zoom. **Edit** (on a row, in the viewer, or in the menu) opens
+`+`, `-` and `0` zoom. `Ctrl+K` (`Cmd+K` on a Mac; in the library, viewer or
+editor) finds any song by title, artist or key: `Enter` opens its sheet,
+`Shift+Enter` edits it. The viewer's song list has **Search whole library** for
+the same by touch. **Edit** (on a row, in the viewer, or in the menu) opens
 the editor, and **View sheet** there goes back to the sheet, unsaved changes
 included.
 

@@ -23,6 +23,8 @@
 .viewer-row-key { flex: none; color: var(--text-muted); }
 .viewer-row[aria-current="true"] .viewer-row-key { color: var(--text); }
 .viewer-none { padding: 0 var(--sp-2); color: var(--text-muted); overflow-wrap: anywhere; }
+.viewer-list .viewer-everywhere { flex: none; margin: auto 0 var(--sp-2); background: transparent; color: var(--text-muted); }
+.viewer-list .viewer-everywhere:hover { background: var(--selected); color: var(--text); }
 
 .viewer-main { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 /* The bar drops labels as it narrows. */

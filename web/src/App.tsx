@@ -16,6 +16,7 @@ import { StatusBar } from "./components/StatusBar";
 import { AppSettingsWindow } from "./components/AppSettingsWindow";
 import { NewChartDialog } from "./components/NewChartDialog";
 import { ConflictDialog } from "./components/ConflictDialog";
+import { QuickSwitcher } from "./components/QuickSwitcher";
 import { DriveDialogs, DriveFatalActions } from "./components/StorageDialog";
 import { CompilationEditDialog } from "./components/CompilationEditDialog";
 import { SongViewer } from "./viewer/SongViewer";
@@ -323,6 +324,21 @@ function Shell() {
     />
   );
 
+  /** A song found with Ctrl+K: from a sheet it stays in the set it belongs to. */
+  const openFound = (path: string, edit: boolean, library: LibraryResponse) => {
+    const set = viewPath !== null && songSet?.charts.some((c) => c.path === path) ? songSet : null;
+    if (edit) {
+      return void (set?.compilation ? editFromCompilation(path, set) : editSong(path));
+    }
+    // Set here, so the viewer is not swapped for a loading screen.
+    if (!set) setSongSet(folderSet(library, path));
+    const to: Route = { screen: "view", path, in: set?.compilation };
+    if (viewPath === null || !isTouch()) return show(to);
+    setRoute(to);
+    replaceHash(routeHash(to));
+  };
+  const switcher = <QuickSwitcher onPick={openFound} />;
+
   if (route.screen === "view") {
     const { path } = route;
     return (
@@ -349,6 +365,7 @@ function Shell() {
           <LoadingScreen />
         )}
         {editDialog}
+        {switcher}
         <AppSettingsWindow />
         <ConflictDialog />
         <DriveDialogs />
@@ -370,6 +387,7 @@ function Shell() {
           onEditInCompilation={(path, set) => void editFromCompilation(path, set)}
         />
         {editDialog}
+        {switcher}
         <AppSettingsWindow />
         <NewChartDialog />
         <ConflictDialog />
@@ -390,6 +408,7 @@ function Shell() {
       />
       <SplitView />
       <StatusBar />
+      {switcher}
       <AppSettingsWindow />
       <NewChartDialog />
       <ConflictDialog />
