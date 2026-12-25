@@ -1,3 +1,5 @@
+import type { Command } from "@codemirror/view";
+
 export interface EditorHandle {
   insert(text: string): void;
   selection(): { from: number; to: number };
@@ -23,6 +25,7 @@ export interface EditorHandle {
   toggleComment(): void;
   /** Strums the chord at the cursor, if it is on one. */
   hearChord(): void;
+  run(command: Command): void;
   getValue(): string;
   getCursorLine(): number;
 }

@@ -18,6 +18,7 @@ import { NewChartDialog } from "./components/NewChartDialog";
 import { ConflictDialog } from "./components/ConflictDialog";
 import { DriveDialogs, DriveFatalActions } from "./components/StorageDialog";
 import { CompilationEditDialog } from "./components/CompilationEditDialog";
+import { CommandPalette } from "./components/CommandPalette";
 import { SongViewer } from "./viewer/SongViewer";
 import type { SongSet } from "./viewer/types";
 import { wrapShift } from "./viewer/useSong";
@@ -390,6 +391,7 @@ function Shell() {
       />
       <SplitView />
       <StatusBar />
+      <CommandPalette />
       <AppSettingsWindow />
       <NewChartDialog />
       <ConflictDialog />

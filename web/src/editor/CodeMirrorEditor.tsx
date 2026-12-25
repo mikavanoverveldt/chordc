@@ -636,6 +636,9 @@ export function CodeMirrorEditor() {
       hearChord() {
         void hearChord(view, view.state.selection.main.head, hearOptions());
       },
+      run(command) {
+        command(view);
+      },
       getValue() {
         return view.state.doc.toString();
       },

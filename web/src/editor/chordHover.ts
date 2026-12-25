@@ -90,15 +90,26 @@ const openCard = StateField.define<Tooltip | null>({
   provide: (field) => showTooltip.from(field),
 });
 
+function open(view: EditorView, pos: number, options: () => OptionValues) {
+  const selection = view.state.selection;
+  void chordAt(view, pos, options).then((tooltip) => {
+    if (tooltip && view.state.selection === selection) {
+      view.dispatch({ effects: setCard.of(tooltip) });
+    }
+  });
+}
+
+/** The card for the chord at the cursor. */
+export function showChordCard(view: EditorView, options: () => OptionValues): boolean {
+  const head = view.state.selection.main.head;
+  const line = view.state.doc.lineAt(head);
+  // Right after a chord counts as on it.
+  const after = /\S/.test(line.text.charAt(head - line.from));
+  open(view, after || head === line.from ? head : head - 1, options);
+  return true;
+}
+
 export function chordHover(options: () => OptionValues): Extension {
-  const open = (view: EditorView, pos: number) => {
-    const selection = view.state.selection;
-    void chordAt(view, pos, options).then((tooltip) => {
-      if (tooltip && view.state.selection === selection) {
-        view.dispatch({ effects: setCard.of(tooltip) });
-      }
-    });
-  };
   const close = (view: EditorView) => {
     if (!view.state.field(openCard)) return false;
     view.dispatch({ effects: setCard.of(null) });
@@ -114,7 +125,7 @@ export function chordHover(options: () => OptionValues): Extension {
         const { from, to } = update.state.selection.main;
         if (from === to || to - from > 20) return;
         // The handles are still being dragged: wait until they rest.
-        timer = setTimeout(() => open(update.view, from), 300);
+        timer = setTimeout(() => open(update.view, from, options), 300);
       },
       destroy: () => clearTimeout(timer),
     };
@@ -133,17 +144,7 @@ export function chordHover(options: () => OptionValues): Extension {
     openCard,
     touchSelect,
     keymap.of([
-      {
-        key: "Alt-i",
-        run: (view) => {
-          const head = view.state.selection.main.head;
-          const line = view.state.doc.lineAt(head);
-          // Right after a chord counts as on it.
-          const after = /\S/.test(line.text.charAt(head - line.from));
-          open(view, after || head === line.from ? head : head - 1);
-          return true;
-        },
-      },
+      { key: "Alt-i", run: (view) => showChordCard(view, options) },
       { key: "Escape", run: close },
     ]),
     EditorView.domEventHandlers({

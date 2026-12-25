@@ -333,7 +333,8 @@ or double-tap to zoom. While you type, a row of chart characters sits above the
 on-screen keyboard, and Back closes the open menu, dialog or list. With a mouse
 nothing differs, however narrow the window.
 
-`Ctrl+S` saves, `Ctrl+Enter` compiles now. The server binds loopback by default
+`Ctrl+S` saves, `Ctrl+Enter` compiles now. In the editor, `Ctrl+Shift+P` or `F1`
+lists every command and insert with its shortcut; type to filter, `Enter` runs. The server binds loopback by default
 and requires a per-process session token for writes. Options: `--host`,
 `--port`, `--config FILE`, `--no-browser`.
 

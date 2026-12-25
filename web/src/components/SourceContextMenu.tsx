@@ -3,8 +3,9 @@ import { useEditor } from "../app/store";
 import { useBackClose } from "../lib/backClose";
 import { readsGerman } from "../lib/frontmatter";
 import { INSERT_GROUPS } from "../lib/featureInserts";
-import { CONVERSIONS, convert, NO_KEY_MESSAGE, NOT_DRAWN_MESSAGE } from "../lib/degrees";
+import { conversionOffers } from "../lib/degrees";
 import { OPEN_OUTLINE } from "../lib/outline";
+import { openCommandPalette } from "./CommandPalette";
 import { ChevronRightIcon, CloseIcon } from "./icons";
 import { exitGhost, menuKeys } from "./overlay";
 
@@ -40,25 +41,17 @@ function InsertGroups({ role, onPick }: { role?: "menuitem"; onPick: (text: stri
 /** "Numbers to chords" and back, offered only when the selection has something to convert. */
 function Conversions({ role, className, onDone }: { role?: "menuitem"; className: string; onDone: () => void }) {
   const editor = useEditor();
-  const [offers] = useState(() => {
-    const view = editor.editorRef.current;
-    const { from, to } = view?.selection() ?? { from: 0, to: 0 };
-    if (!view || from === to) return [];
-    const source = view.getValue();
-    return CONVERSIONS.map(([target, label]) => ({ target, label, ...convert(source, from, to, target, readsGerman(editor.effective)) })).filter(
-      (offer) => offer.changes.length > 0,
-    );
-  });
-  return offers.map(({ target, label, changes, noKey }) => (
+  const [offers] = useState(() =>
+    conversionOffers(editor.editorRef.current, readsGerman(editor.effective), editor.toast),
+  );
+  return offers.map(({ label, run }) => (
     <button
       key={label}
       type="button"
       role={role}
       className={className}
       onClick={() => {
-        editor.editorRef.current?.edit(changes);
-        if (noKey) editor.toast(NO_KEY_MESSAGE);
-        if (target !== "chords") editor.toast(NOT_DRAWN_MESSAGE);
+        run();
         onDone();
       }}
     >
@@ -83,13 +76,23 @@ export function InsertSheet({ onClose }: { onClose: () => void }) {
         <h3>Insert</h3>
         <button
           type="button"
-          className="button outline-open"
+          className="button insert-sheet-link"
           onClick={() => {
             onClose();
             window.dispatchEvent(new Event(OPEN_OUTLINE));
           }}
         >
           Sections
+        </button>
+        <button
+          type="button"
+          className="button insert-sheet-link"
+          onClick={() => {
+            onClose();
+            openCommandPalette();
+          }}
+        >
+          All commands
         </button>
         <button type="button" className="button" aria-label="Close insert list" onClick={onClose}>
           <CloseIcon />
@@ -212,30 +215,6 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
       >
         Insert <ChevronRightIcon size={12} />
       </button>
-      <button
-        type="button"
-        role="menuitem"
-        className="more-menu-item"
-        onClick={() => {
-          editor.editorRef.current?.hearChord();
-          onClose();
-        }}
-        data-testid="context-hear"
-      >
-        Hear chord <span className="menu-hint">Alt+Enter</span>
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        className="more-menu-item"
-        onMouseEnter={() => setInsertOpen(false)}
-        onClick={() => {
-          onClose();
-          window.dispatchEvent(new Event(OPEN_OUTLINE));
-        }}
-      >
-        Sections… <span className="menu-hint">Ctrl+Shift+O</span>
-      </button>
       {insertOpen && (
         <div
           ref={submenuRef}
@@ -250,6 +229,32 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
         type="button"
         role="menuitem"
         className="more-menu-item"
+        onMouseEnter={() => setInsertOpen(false)}
+        onClick={() => {
+          onClose();
+          window.dispatchEvent(new Event(OPEN_OUTLINE));
+        }}
+      >
+        Sections… <span className="menu-hint" aria-hidden="true">Ctrl+Shift+O</span>
+      </button>
+      <div className="more-menu-divider" role="separator" />
+      <button
+        type="button"
+        role="menuitem"
+        className="more-menu-item"
+        data-testid="context-hear"
+        onMouseEnter={() => setInsertOpen(false)}
+        onClick={() => {
+          onClose();
+          editor.editorRef.current?.hearChord();
+        }}
+      >
+        Hear chord <span className="menu-hint" aria-hidden="true">Alt+Enter</span>
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        className="more-menu-item"
         aria-keyshortcuts="F2"
         onMouseEnter={() => setInsertOpen(false)}
         onClick={() => {
@@ -257,9 +262,8 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
           editor.editorRef.current?.renameChord();
         }}
       >
-        Rename chord <kbd>F2</kbd>
+        Rename chord <span className="menu-hint" aria-hidden="true">F2</span>
       </button>
-      <div className="more-menu-divider" role="separator" />
       {([["up", 1, "\u2191"], ["down", -1, "\u2193"]] as const).map(([way, semitones, arrow]) => (
         <button
           key={way}
@@ -280,6 +284,19 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
           </span>
         </button>
       ))}
+      <div className="more-menu-divider" role="separator" />
+      <button
+        type="button"
+        role="menuitem"
+        className="more-menu-item"
+        onMouseEnter={() => setInsertOpen(false)}
+        onClick={() => {
+          onClose();
+          openCommandPalette();
+        }}
+      >
+        Command palette <span className="menu-hint" aria-hidden="true">F1</span>
+      </button>
     </div>
   );
 }

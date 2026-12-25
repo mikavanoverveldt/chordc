@@ -4,6 +4,7 @@
  * from the tonic's major scale, as in `chordc --nns` (in A minor, C is b3).
  */
 import { EditorView } from "@codemirror/view";
+import type { EditorHandle } from "../editor/types";
 import { chartFields, KEY_CHANGE, parseFrontMatter } from "./frontmatter";
 
 export type Conversion = "chords" | "numbers" | "roman";
@@ -193,7 +194,7 @@ export function convert(
   return { changes, noKey };
 }
 
-export const CONVERSIONS: [Conversion, string][] = [
+const CONVERSIONS: [Conversion, string][] = [
   ["chords", "Numbers to chords"],
   ["numbers", "Chords to numbers"],
   ["roman", "Chords to Roman numerals"],
@@ -201,8 +202,24 @@ export const CONVERSIONS: [Conversion, string][] = [
 
 export const NO_KEY_MESSAGE = "No key set for this chart, so 1 is C. Set the key in Sheet options.";
 /** The parser drops typed degrees, so say so when we write them. */
-export const NOT_DRAWN_MESSAGE =
+const NOT_DRAWN_MESSAGE =
   "The sheet cannot draw typed numbers. To show numbers there, keep chords and turn on Nashville numbers in Sheet options.";
+
+/** The conversions the selection offers, each ready to run; for the menus and the palette. */
+export function conversionOffers(view: EditorHandle | null, german: boolean, toast: (message: string) => void) {
+  const { from, to } = view?.selection() ?? { from: 0, to: 0 };
+  if (!view || from === to) return [];
+  const source = view.getValue();
+  return CONVERSIONS.flatMap(([target, label]) => {
+    const { changes, noKey } = convert(source, from, to, target, german);
+    const run = () => {
+      view.edit(changes);
+      if (noKey) toast(NO_KEY_MESSAGE);
+      if (target !== "chords") toast(NOT_DRAWN_MESSAGE);
+    };
+    return changes.length ? [{ label, run }] : [];
+  });
+}
 
 /** The chord for Alt+`degree` at the caret, spaced from its neighbours. */
 export function degreeInsert(
