@@ -38,6 +38,21 @@ export interface SourceRow {
   line: number;
   top: number;
   bottom: number;
+  /** Lines drawn beside this row: floating titles and key lines. */
+  lines?: number[];
+}
+
+/** A drawn piece of source: its box on the page and where it was typed. */
+export interface SourceSpot {
+  page: number;
+  line: number;
+  col: number;
+  length: number;
+  text: string;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 }
 
 export interface CompileResult {
@@ -48,6 +63,7 @@ export interface CompileResult {
   pdf_base64?: string;
   diagnostics: Diagnostic[];
   rows: SourceRow[];
+  spots?: SourceSpot[];
   pages: number;
   pageSize: { width: number; height: number };
   metadata: Record<string, string>;
