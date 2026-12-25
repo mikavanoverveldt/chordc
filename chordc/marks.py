@@ -68,10 +68,12 @@ from .bar_span import draw as _bar_span
 from .cues import NAMES as _CUES, draw as _cues
 from .dynamics import NAMES as _DYNAMICS, draw as _dynamics
 from .hairpins import draw as _hairpins
+from .rhythm import draw as _rhythm
 
 #: mark name -> draw function; earlier functions sit nearer the bars
 DRAW: dict[str, Callable[[MarkRow], None]] = {
     **dict.fromkeys(ARTICULATIONS, _articulations),
+    "rhythm": _rhythm,              # nearest the bar, under it
     **dict.fromkeys(_DYNAMICS, _dynamics),
     "<": _hairpins, ">": _hairpins, "end": _hairpins,
     **dict.fromkeys(_CUES, _cues),

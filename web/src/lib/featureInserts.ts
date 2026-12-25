@@ -91,6 +91,7 @@ export const INSERT_GROUPS: InsertGroup[] = [
       { id: "tie", feature: "C-15", label: "Tie", text: "^", description: "Tie after the chord" },
       { id: "stroke", feature: "C-15", label: "Stroke", text: ",", description: "Stroke after the chord" },
       { id: "stroke-two", feature: "C-15", label: "Two strokes", text: ",,", description: "Two strokes after the chord" },
+      { id: "rhythm", feature: "C-27", label: "Rhythmic hits", text: ' !rhythm"4 8 8 2"', description: "Stemmed slashes for the chord's bar (r rest, ~ tie)" },
     ],
   },
   {
