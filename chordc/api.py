@@ -1519,17 +1519,23 @@ def _chord_line_spans(line: str, line_no: int, line_start: int,
             spans.append(_span("annotation", line[pos:end], line_no, pos,
                                end, line_start))
         elif tok.kind == "group_open":
-            spans.append(_span("repeat_paren", "(", line_no, pos, pos + 1,
+            width = 1
+            if tok.extra == "|:":       # its position is past the two columns
+                pos, width = line.rfind("|:", 0, pos), 2
+            spans.append(_span("repeat_paren", "(", line_no, pos, pos + width,
                                line_start))
         elif tok.kind == "group_close":
-            spans.append(_span("repeat_paren", ")", line_no, pos, pos + 1,
+            width = 1
+            if line[pos:pos + 1] != ")":        # ``:|``, likewise
+                pos, width = line.rfind(":|", 0, pos), 2
+            spans.append(_span("repeat_paren", ")", line_no, pos, pos + width,
                                line_start))
-            m = _REPEAT_TIMES_RE.match(masked[pos + 1:])
+            m = _REPEAT_TIMES_RE.match(masked[pos + width:])
             if m:
                 raw = m.group(0)
                 lead = len(raw) - len(raw.lstrip())
-                a = pos + 1 + lead
-                b = pos + 1 + m.end()
+                a = pos + width + lead
+                b = pos + width + m.end()
                 spans.append(_span("repeat_count", line[a:b], line_no, a, b,
                                    line_start))
         elif tok.kind == "volta":

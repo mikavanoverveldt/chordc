@@ -292,6 +292,9 @@ the whole chart and its `key:`.
 `Ctrl+/` comments the current or selected lines out with `#`; with nothing
 selected on a section title it mutes or unmutes the whole section (on phones:
 the `# line` key above the keyboard).
+Chord completion lists the chart's own chords first, then the chords of the
+`key:` (or the last `[A]` key line) with their degree, such as `Am  vi`, then
+the rest.
 
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
