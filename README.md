@@ -266,6 +266,9 @@ fitted to height, and a turn moves on a pair.
 **Half-page turns** (remembered per device) turns in two steps: the top of the
 next page first covers the top half of the screen, the next turn shows the whole
 page (back takes it back); tapping the left or right third of the sheet turns too.
+**Full screen** (`F`) is for the stage: only the sheet shows, page turns and
+swipes still move through the list, and `Esc`, or holding the lock for one second,
+leaves.
 
 A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves

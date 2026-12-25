@@ -5,6 +5,7 @@
 import { STAGE_DARK, StageDark } from "./stageDark";
 import { twoPageItem } from "./twoPageSpread";
 import { HalfPageTurns } from "./HalfPageTurns";
+import { enterStageLock, StageLock } from "./StageLock";
 import type { ViewItem } from "./viewOptions";
 
 export const viewItems: ViewItem[] = [
@@ -16,6 +17,7 @@ export const viewItems: ViewItem[] = [
 
   // Playing along
   { id: "halfturns", type: "toggle", label: "Half-page turns", Part: HalfPageTurns },
+  { id: "stage-lock", type: "action", label: "Full screen", shortcut: "f", run: enterStageLock, Part: StageLock },
 
   // Moving through the set
 ];

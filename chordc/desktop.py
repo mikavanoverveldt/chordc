@@ -238,6 +238,7 @@ class Desktop:
         self.window = None
         self.loaded = False
         self.closing = False
+        self.fullscreen = False
         self.busy = threading.Lock()
 
     def _delay(self) -> float:
@@ -318,6 +319,12 @@ class Desktop:
             _paint_title_bar(self.window.native.Handle.ToInt64(),
                              background, text)
 
+    def set_fullscreen(self, on: bool) -> None:
+        """Called by the page: WebView2's own full screen only fills the window."""
+        if bool(on) != self.fullscreen:
+            self.fullscreen = bool(on)
+            self.window.toggle_fullscreen()
+
     def switch(self, folder: Optional[Path], remember: bool = True) -> None:
         """Open a local ``folder``, or Google Drive when it is ``None``."""
         if not self.busy.acquire(blocking=False):
@@ -367,6 +374,7 @@ class Desktop:
     def on_loaded(self) -> None:
         url = self.window.get_current_url() or ""
         self.loaded = url.startswith(f"http://{HOST}:")
+        self.set_fullscreen(False)  # a reloaded page has forgotten it asked
         if self.loaded and sys.platform == "win32":
             _allow_downloads(self.window,
                              f"http://{HOST}:{self.server.server_port}")
@@ -420,7 +428,8 @@ def _run(folder: Optional[str], config: Optional[str]) -> int:
             window.events.loaded += desktop.on_loaded
             window.events.closing += desktop.on_closing
             window.expose(desktop.pick_folder, desktop.use_drive,
-                          desktop.use_local, desktop.paint_title_bar)
+                          desktop.use_local, desktop.paint_title_bar,
+                          desktop.set_fullscreen)
             webview.settings["ALLOW_DOWNLOADS"] = True
             webview.start(private_mode=False,
                           storage_path=str(directory / "webview"))
