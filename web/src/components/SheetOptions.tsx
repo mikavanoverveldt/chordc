@@ -109,8 +109,10 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
   const sections: SettingsSection[] = [
     { id: "essentials", label: "Essentials", rows: [
       meta("title", "Song"), meta("artist", "Song"), meta("key", "Song"),
-      meta("capo", "Song"), meta("tempo", "Song"), meta("time", "Song"),
+      meta("capo", "Song"), meta("tempo", "Song"), meta("time", "Song"), meta("feel", "Song"),
       meta("map", "Song"),
+      row("info_line", "Info line", "Song",
+        <Switch label="Info line" checked={Boolean(value("info_line", false))} onChange={checked => editor.setOption("info_line", checked)} />),
       number("transpose", "Transpose (semitones)", 0, -48, 48, "Fit"),
       number("bars_per_row", "Bars per row", 4, 1, 16, "Fit"),
       segmented("font_size", "Chord font size", [["XS", "XS"], ["S", "S"], ["M", "M"]], "M", "Fit"),

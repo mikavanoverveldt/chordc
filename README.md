@@ -34,7 +34,7 @@ matter for title/artist/kicker/key.
 Explicit CLI flags win over the chart's front matter, which wins over the
 config file (`chordc.yaml`, `.chordc.yaml`, `--config FILE`), which wins over
 the built-in defaults. Front matter fills `title`, `artist`, `kicker`, `key`,
-`capo`, `tempo`, `time`, `url`, `date`, `copyright`, `ccli` and inline `lyrics`;
+`capo`, `tempo`, `time`, `feel`, `url`, `date`, `copyright`, `ccli` and inline `lyrics`;
 only `#` comment lines may precede it. A `tempo` value renders a quarter note and `=120` above
 the artist; `kicker` renders small above
 the title.
@@ -68,6 +68,7 @@ entries that match no section (see SPEC.md).
 | `--nns` | off | Nashville numbers relative to the song key |
 | `--lyrics FILE` | off | append a markdown lyrics page (`-` for stdin) |
 | `--one-page` | off | retry S/XS until the chart fits one page |
+| `--info-line` | off | print key, time, `feel` and capo under the header |
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
 | `--no-footer` | off | do not draw the footer line |
 | `--show-copyright` | off | print the `copyright:` line even without `ccli:` |

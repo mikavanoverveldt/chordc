@@ -158,7 +158,8 @@ def compile_document(doc: Document, settings: Settings,
     show_diagrams = (settings.show_diagrams if opts.show_diagrams is None
                      else opts.show_diagrams)
     spelling = opts.spelling or settings.spelling
-    lay = Layout(doc, settings, transpose=transpose,
+    base = opts.source_key or doc.key or opts.key
+    lay = Layout(doc, settings, transpose=transpose, source_key=base,
                  key=opts.key or doc.key, nns=opts.nns,
                  title=doc.title, artist=doc.artist, url=doc.url,
                  kicker=doc.kicker,
@@ -177,12 +178,11 @@ def compile_document(doc: Document, settings: Settings,
                 title=doc.title, artist=doc.artist, url=doc.url,
                 kicker=doc.kicker,
                 date=date, show_diagrams=show_diagrams, spelling=spelling,
-                capo_shapes=opts.capo_shapes)
+                capo_shapes=opts.capo_shapes, source_key=base)
             trial_result = trial.run()
             lay, result = trial, trial_result
             if len(result.pages) <= 1:
                 break
-    base = opts.source_key or doc.key or opts.key
     if base:
         # ``key`` stays the name asked for; this is what the chords show
         result.metadata["sheet_key"] = lay.sheet_key(base)

@@ -25,6 +25,7 @@ from .credits import HEIGHT as CREDITS_HEIGHT, credits_text
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
 from .fonts import place_parts, sanitize_text, supports_char
+from .info_line import info_line_text
 from .spacing import (BOTTOM_MARGIN, LANES, PAGE_INSET, ROW_MIN, ROW_STEP,
                       LINE_H, TEXT_BOTTOM_MARGIN, metrics as spacing_metrics,
                       tab_height)
@@ -126,7 +127,7 @@ class Layout:
                  url: str = "", date: str = "", show_diagrams: bool = True,
                  tempo: str = "", time_signature: str = "",
                  capo: Optional[int] = None, spelling: str = "auto",
-                 capo_shapes: bool = False):
+                 capo_shapes: bool = False, source_key: str = ""):
         self.doc = doc
         self.s = settings
         self.size = settings.size()
@@ -199,6 +200,10 @@ class Layout:
         self._overflow = False
         #: ``(rank, prims)`` of the marks around the row being drawn
         self._marks: list = []
+        #: text under the header rule ("" when off) and the room it takes
+        self.info = (info_line_text(self, source_key or key or doc.key or "")
+                     if settings.info_line else "")
+        self.info_h = self.size["annotation"] * 1.35 if self.info else 0.0
 
     def _row_key_pc(self, key: str) -> int:
         """Displayed tonic of a ``[A]`` key line (it transposes too)."""
@@ -509,7 +514,7 @@ class Layout:
         return self._y + h <= self.bottom_limit
 
     def _content_height(self) -> float:
-        return self.bottom_limit - self.m["content_top"]
+        return self.bottom_limit - self.m["content_top"] - self.info_h
 
     def _block_height(self, b) -> float:
         if isinstance(b, ChordRow) and b.bars:
@@ -823,6 +828,7 @@ class Layout:
         self._page_has_content = False
         self._above = None
         self._draw_chrome(p)
+        self._y += self.info_h
 
     def _draw_chrome(self, p: Page) -> None:
         s = self.s
@@ -843,11 +849,21 @@ class Layout:
                                 text=text, font="footer", size=size,
                                 color=s.font_color,
                                 meta={"role": "credits"}))
+        said = False                      # the info line shows it all
+        if self.info:
+            text, size = self._shrink(
+                self.info, "body", self.size["annotation"],
+                self.content_right - self.staff_left, TEXT_FLOOR)
+            p.prims.append(Prim(
+                "text", self.staff_left, 46.9375 + self.size["annotation"] * 1.15,
+                text=text, font="body", size=size, color=s.font_color,
+                meta={"role": "info_line"}))
+            said = text == self.info      # not if the end was cut off
         if s.footer:
             n = 1  # fixed up after the whole document is laid out
             fy = self.footer_y
             left = self.url or s.footer_url
-            capo = f"Capo {self.capo}" if self.capo else ""
+            capo = f"Capo {self.capo}" if self.capo and not said else ""
             if left:    # keep clear of the page number (or the date)
                 size = self.size["footer"]
                 if s.page_numbers != "off":
