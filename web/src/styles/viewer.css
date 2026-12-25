@@ -107,7 +107,7 @@
 }
 /* Black on black: a hairline shows where a page ends. */
 .viewer:has(.stage-dark) .sheet-page { box-shadow: 0 0 0 1px var(--border); }
-/* Half-page turns: the next page's top over this page's, taps and drags going through to the sheet. */
+/* Half-page turns: the next page's top over this page's. Taps and drags go through to the sheet; HalfPageTurns.tsx keeps clicks off the chords underneath. */
 .half-turn { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .half-turn-top { position: absolute; top: 0; overflow: hidden; background: var(--preview-backdrop); border-bottom: 2px solid var(--accent); }
 .half-turn-top > canvas { position: absolute; background: var(--preview-paper); box-shadow: var(--elev-1); }

@@ -10,6 +10,10 @@ import { OPEN_OVERLAY, useViewOption, type ViewContext } from "./viewOptions";
 const TAP_SLOP = 10;
 const TAP_MS = 500;
 
+const JUMP = "chordc:jump";
+/** Say so when going to a named place on the sheet: it may not scroll, and a half turn must not stay over it. */
+export const jumped = () => void window.dispatchEvent(new Event(JUMP));
+
 type Half = {
   /** The row the second turn goes to, and the number of pages before it. */
   row: number;
@@ -58,6 +62,11 @@ export function HalfPageTurns({ path, scroller, song }: ViewContext) {
   }, []);
 
   useEffect(() => show(null), [on, path, song.pdf, show]);
+  useEffect(() => {
+    const drop = () => show(null);
+    window.addEventListener(JUMP, drop);
+    return () => window.removeEventListener(JUMP, drop);
+  }, [show]);
 
   /** True if this turn was ours; otherwise the viewer turns as it always does. */
   const turn = useCallback(
@@ -119,6 +128,7 @@ export function HalfPageTurns({ path, scroller, song }: ViewContext) {
       if (document.querySelector(OPEN_OVERLAY)) return;
       if (target.closest?.("input, textarea, select, [contenteditable='true']")) return;
       const { key, shiftKey } = event;
+      if (key === "Home" || key === "End") jumped();
       if (key === " " && target.closest?.("button")) return;
       const forward = ["PageDown", "ArrowRight", "ArrowDown"].includes(key) || (key === " " && !shiftKey);
       const back = !forward && ["PageUp", "ArrowLeft", "ArrowUp", " "].includes(key);
@@ -140,7 +150,7 @@ export function HalfPageTurns({ path, scroller, song }: ViewContext) {
     const up = (event: TouchEvent) => {
       const from = start;
       start = null;
-      if (!from || event.timeStamp - from.time > TAP_MS || (event.target as Element).closest("button")) return;
+      if (!from || event.timeStamp - from.time > TAP_MS || (event.target as Element).closest("button:not(.chord-spot)")) return;
       const { clientX: x, clientY: y } = event.changedTouches[0];
       if (Math.abs(x - from.x) >= TAP_SLOP || Math.abs(y - from.y) >= TAP_SLOP) return;
       const pages = pagesOf(node);
@@ -152,6 +162,8 @@ export function HalfPageTurns({ path, scroller, song }: ViewContext) {
       // Neither a click nor half of a double tap.
       event.preventDefault();
       event.stopPropagation();
+      // A chord's shape left open hears of this as a press beside it, and closes.
+      node.dispatchEvent(new Event("pointerdown", { bubbles: true }));
       if (turn(direction)) return;
       // The other turns are the viewer's: ask for them as a pedal would.
       window.dispatchEvent(new KeyboardEvent("keydown", { key: direction > 0 ? "PageDown" : "PageUp", cancelable: true }));
@@ -175,9 +187,19 @@ export function HalfPageTurns({ path, scroller, song }: ViewContext) {
     const pages = node.firstElementChild;
     if (pages) observer.observe(pages);
     node.addEventListener("scroll", check);
+    // What the preview lies over is out of reach: a click there must not open a hidden chord.
+    const covered = (event: MouseEvent) => {
+      const desk = node.getBoundingClientRect();
+      const x = event.clientX - desk.left;
+      // A click from the keyboard (detail 0) has no place on the screen.
+      if (event.detail && event.clientY - desk.top < half.cut && half.next.some((c) => x >= c.left && x < c.left + c.width))
+        event.stopPropagation();
+    };
+    node.addEventListener("click", covered, true);
     return () => {
       observer.disconnect();
       node.removeEventListener("scroll", check);
+      node.removeEventListener("click", covered, true);
     };
   }, [half, scroller, show]);
 

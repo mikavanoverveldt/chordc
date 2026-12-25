@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLongPress } from "../components/home/parts";
 import { audioContext, chordNotes, playChord, stopAll } from "../lib/audio";
 import { prettyKey } from "./SongList";
+import { STAGE_LOCK } from "./StageLock";
 
 /** A steady, soft tone until the returned function is called. */
 function drone(notes: number[]) {
@@ -53,6 +54,12 @@ export function PitchPipe({
     [droning, tuning],
   );
   useEffect(() => stopAll, []);
+  // Full screen hides this button: a drone would have no way to stop.
+  useEffect(() => {
+    const silence = () => setDroning(false);
+    window.addEventListener(STAGE_LOCK, silence);
+    return () => window.removeEventListener(STAGE_LOCK, silence);
+  }, []);
 
   if (!chord.length) return <>{children}</>;
 
