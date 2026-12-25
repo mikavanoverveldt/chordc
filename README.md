@@ -131,6 +131,10 @@ above the chord row; the row grows to make room, and narrow split-bar slots
 shrink the diagram or omit it. Fingering numbers from an explicit `//`
 definition are drawn under the grid. See `examples/11-diagrams.txt`.
 
+In the editor, right-click a chord (on a phone: **Insert**, then **Edit
+diagram…**) to click a shape on a fretboard or pick a ready-made one; the
+dialog names the notes and writes the `///` line for you.
+
 ## Examples and corpus
 
 `examples/*.txt` are the feature demos; `examples/corpus/` holds sixteen

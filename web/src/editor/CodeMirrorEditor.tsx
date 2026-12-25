@@ -557,6 +557,10 @@ export function CodeMirrorEditor() {
       getCursorLine() {
         return view.state.doc.lineAt(view.state.selection.main.head).number;
       },
+      getCursorColumn() {
+        const head = view.state.selection.main.head;
+        return head - view.state.doc.lineAt(head).from;
+      },
     };
     return () => {
       resized?.disconnect();

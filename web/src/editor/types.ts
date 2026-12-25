@@ -14,4 +14,6 @@ export interface EditorHandle {
   openSearch(): void;
   getValue(): string;
   getCursorLine(): number;
+  /** 0-based. */
+  getCursorColumn(): number;
 }

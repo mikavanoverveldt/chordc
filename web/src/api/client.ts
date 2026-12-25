@@ -10,8 +10,10 @@ import type {
   RestoreResponse,
   TokensResponse,
   TreeResponse,
+  OptionValues,
   Vocabulary,
 } from "./types";
+import type { VoicingResponse } from "../lib/defineDiagram";
 import { compileRequestBody } from "../lib/compileOptions";
 
 export class ApiError extends Error {
@@ -185,6 +187,11 @@ export class ApiClient {
     this.request<EffectiveOptionsResponse>("/api/effective-options", {
       method: "POST",
       body: { source, options },
+    });
+  voicing = (source: string, line: number, column: number, options: OptionValues) =>
+    this.request<VoicingResponse>("/api/voicing", {
+      method: "POST",
+      body: { ...compileRequestBody(source, options), line, column },
     });
   /** Without `baseRevision` the file on disk is overwritten unconditionally. */
   writeFile = (

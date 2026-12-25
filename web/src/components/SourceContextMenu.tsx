@@ -9,6 +9,8 @@ type Props = {
   x: number;
   y: number;
   onClose: () => void;
+  /** Set when the cursor is on a chord. */
+  onEditDiagram?: () => void;
 };
 
 function InsertGroups({ role, onPick }: { role?: "menuitem"; onPick: (text: string) => void }) {
@@ -35,7 +37,7 @@ function InsertGroups({ role, onPick }: { role?: "menuitem"; onPick: (text: stri
 }
 
 /** Touch: the insert list as a sheet over the editor, which keeps focus and so the keyboard. */
-export function InsertSheet({ onClose }: { onClose: () => void }) {
+export function InsertSheet({ onClose, onEditDiagram }: Pick<Props, "onClose" | "onEditDiagram">) {
   useBackClose(true, onClose);
   const editor = useEditor();
   return (
@@ -48,6 +50,18 @@ export function InsertSheet({ onClose }: { onClose: () => void }) {
     >
       <div className="insert-sheet-head">
         <h3>Insert</h3>
+        {onEditDiagram && (
+          <button
+            type="button"
+            className="button insert-sheet-diagram"
+            onClick={() => {
+              onClose();
+              onEditDiagram();
+            }}
+          >
+            Edit diagram…
+          </button>
+        )}
         <button type="button" className="button" aria-label="Close insert list" onClick={onClose}>
           <CloseIcon />
         </button>
@@ -65,7 +79,7 @@ export function InsertSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** Right-click actions for the source pane; the Insert submenu replaces the old toolbar. */
-export function SourceContextMenu({ x, y, onClose }: Props) {
+export function SourceContextMenu({ x, y, onClose, onEditDiagram }: Props) {
   const editor = useEditor();
   const ref = useRef<HTMLDivElement | null>(null);
   const [insertOpen, setInsertOpen] = useState(false);
@@ -164,6 +178,21 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
       >
         Insert <ChevronRightIcon size={12} />
       </button>
+      {onEditDiagram && (
+        <button
+          type="button"
+          role="menuitem"
+          className="more-menu-item"
+          data-testid="context-edit-diagram"
+          onMouseEnter={() => setInsertOpen(false)}
+          onClick={() => {
+            onClose();
+            onEditDiagram();
+          }}
+        >
+          Edit diagram…
+        </button>
+      )}
       {insertOpen && (
         <div
           ref={submenuRef}

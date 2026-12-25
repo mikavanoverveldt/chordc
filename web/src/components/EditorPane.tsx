@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Tab } from "../app/types";
 import { useEditor } from "../app/store";
 import { CodeMirrorEditor } from "../editor/CodeMirrorEditor";
 import { InsertSheet, SourceContextMenu } from "./SourceContextMenu";
+import { DiagramEditor } from "./DiagramEditor";
+import { mayBeChord } from "../lib/defineDiagram";
 import { KeyRow } from "../editor/KeyRow";
 import { useTouch } from "../lib/touch";
 import { describeDraftAge } from "../autosave/autosave";
@@ -76,11 +78,24 @@ export function EditorPane() {
   useEffect(() => {
     setTyping(Boolean(document.activeElement?.classList.contains("cm-content")));
     setInsertOpen(false);
+    setDiagram(null);
   }, [tab?.id]);
   const problems =
     touch && tab
       ? (editor.compile?.diagnostics ?? []).filter((item) => item.line === editor.activeLine)
       : [];
+  const [diagram, setDiagram] = useState<{ line: number; column: number } | null>(null);
+  const closeDiagram = useCallback(() => setDiagram(null), []);
+  /** "Edit diagram…", offered while the cursor is on a chord. */
+  const editDiagram = () => {
+    const handle = editor.editorRef.current;
+    if (!handle) return undefined;
+    const line = handle.getCursorLine();
+    const column = handle.getCursorColumn();
+    const text = handle.getValue().split("\n")[line - 1] ?? "";
+    if (!mayBeChord(text, editor.tokens, line, column)) return undefined;
+    return () => setDiagram({ line, column });
+  };
 
   return (
     <section
@@ -113,14 +128,18 @@ export function EditorPane() {
             </div>
           )}
           {touch && typing && <KeyRow onInsertMenu={() => setInsertOpen(true)} />}
-          {insertOpen && <InsertSheet onClose={() => setInsertOpen(false)} />}
+          {insertOpen && (
+            <InsertSheet onClose={() => setInsertOpen(false)} onEditDiagram={editDiagram()} />
+          )}
           {contextMenu && (
             <SourceContextMenu
               x={contextMenu.x}
               y={contextMenu.y}
               onClose={() => setContextMenu(null)}
+              onEditDiagram={editDiagram()}
             />
           )}
+          {diagram && <DiagramEditor key={tab.id} {...diagram} onClose={closeDiagram} />}
         </>
       ) : (
         <div className="editor-body">
