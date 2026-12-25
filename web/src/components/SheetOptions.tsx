@@ -110,6 +110,7 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
     { id: "essentials", label: "Essentials", rows: [
       meta("title", "Song"), meta("artist", "Song"), meta("key", "Song"),
       meta("capo", "Song"), meta("tempo", "Song"), meta("time", "Song"),
+      meta("duration", "Song"),
       number("transpose", "Transpose (semitones)", 0, -48, 48, "Fit"),
       number("bars_per_row", "Bars per row", 4, 1, 16, "Fit"),
       segmented("font_size", "Chord font size", [["XS", "XS"], ["S", "S"], ["M", "M"]], "M", "Fit"),

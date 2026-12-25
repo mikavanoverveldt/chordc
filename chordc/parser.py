@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from .chord import PAREN_PATTERN, Chord, parse_chord
+from .duration import parse_duration
 
 # --------------------------------------------------------------------------
 # AST
@@ -298,6 +299,7 @@ class Document:
     time_signature: Optional[str] = None
     tempo: Optional[str] = None
     capo: Optional[int] = None
+    duration: str = ""
     url: str = ""
     date: str = ""
     lyrics: str = ""
@@ -312,7 +314,7 @@ class Document:
 # --------------------------------------------------------------------------
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
-               "time", "tempo", "url", "date", "lyrics", "subtitle",
+               "time", "tempo", "duration", "url", "date", "lyrics", "subtitle",
                "copyright"}
 
 
@@ -1004,6 +1006,11 @@ class Parser:
         self.doc.time_signature = (meta.get("time_signature")
                                    or meta.get("time") or None)
         self.doc.tempo = meta.get("tempo") or None
+        self.doc.duration = meta.get("duration", "")
+        if self.doc.duration and not parse_duration(self.doc.duration):
+            self.warn(f"invalid duration {self.doc.duration!r}; expected "
+                      "minutes:seconds, like 3:45",
+                      *locations.get("duration", (1, 1)))
         self.doc.url = meta.get("url", "")
         self.doc.date = meta.get("date", "")
         self.doc.lyrics = meta.get("lyrics", "")

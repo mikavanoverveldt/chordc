@@ -297,6 +297,10 @@ letters (Tier 4.2).
   A front-matter `kicker` renders small above the title, and a front-matter
   `tempo` renders above the artist (a number as a quarter note and `=120`,
   other text as written); an absent field means no kicker. Thin rule underneath.
+* Front-matter `duration: 3:45` (`m:ss` or `h:mm:ss`; anything else warns) is
+  the song's length, shown in the library, not on the sheet. Without it the
+  length is the bars as played (repeats, endings, D.C./D.S.) at a numeric
+  `tempo`, marked `~`; a song with neither, or no bars, is untimed.
 * Footer: URL/source, page number, `last edited` date. `page_numbers` selects
   `1/3` (`page N of M`, default), `1` (`N`) or `off`. `footer: false`
   hides the whole footer. Lyrics and book pages count in the total. The edited

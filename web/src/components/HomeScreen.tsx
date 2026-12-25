@@ -12,6 +12,7 @@ import {
   type ExportFormat,
 } from "../lib/export";
 import { useBackClose } from "../lib/backClose";
+import { setSummary } from "../lib/duration";
 import { localPlace } from "../lib/host";
 import {
   deleteLibraryFiles,
@@ -34,6 +35,7 @@ import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { SelectionMenu } from "./home/SelectionMenu";
 import { useSetOrder } from "./home/setOrder";
 import { useSetBreaks } from "./home/useSetBreaks";
+import { SongLength } from "./home/SongLength";
 import { ExportMenu } from "./ExportMenu";
 import { SetBookDialog } from "./SetBookDialog";
 import { FolderButton } from "./FolderButton";
@@ -192,6 +194,9 @@ export function HomeScreen({
   }, [library, toast]);
   // A column no chart fills is left out.
   const hasCapo = charts.some((chart) => chart.capo != null);
+  const hasLength = charts.some((chart) => chart.seconds);
+  // The whole set, whatever the search shows.
+  const setTime = openBook && setSummary(charts.filter((chart) => openBook.charts.includes(chart.path)));
   const selectedSet = useMemo(() => new Set(selectedPaths), [selectedPaths]);
   const selectedCharts = useMemo(
     () => charts.filter((chart) => selectedSet.has(chart.path)),
@@ -935,7 +940,7 @@ export function HomeScreen({
 
   return (
     <div
-      className={`home ${dragPaths.length ? "is-moving" : ""} ${hasCapo ? "has-capo" : ""}`}
+      className={`home ${dragPaths.length ? "is-moving" : ""} ${hasCapo ? "has-capo" : ""} ${hasLength ? "has-time" : ""}`}
       data-testid="home-screen"
     >
       <div className="sr-only" aria-live="polite" data-testid="home-drag-live">
@@ -1190,6 +1195,7 @@ export function HomeScreen({
 
         <div className="home-content">
           <section className="home-card" aria-label="Charts">
+            {setTime && <p className="home-set-time" data-testid="home-set-time">{setTime}</p>}
             <div className="home-table-head" role="row">
               <span role="columnheader" className="home-check-cell">
                 <input
@@ -1212,6 +1218,7 @@ export function HomeScreen({
               <span role="columnheader" className="home-col-artist">Artist</span>
               <SortHeader field="key" label="Key" className="home-col-key" sort={shownSort} onSort={sortBy} />
               {hasCapo && <span role="columnheader" className="home-col-capo">Capo</span>}
+              {hasLength && <span role="columnheader" className="home-col-time">Length</span>}
               <SortHeader field="pages" label="Pages" className="home-col-pages" sort={shownSort} onSort={sortBy} />
               <SortHeader field="edited" label="Edited" className="home-col-edited" sort={shownSort} onSort={sortBy} />
             </div>
@@ -1407,6 +1414,7 @@ export function HomeScreen({
                     </span>
                     <span role="cell" className="home-col-key"><KeySymbol value={chart.key} /></span>
                     {hasCapo && <span role="cell" className="home-col-capo">{chart.capo}</span>}
+                    {hasLength && <SongLength chart={chart} />}
                     <span role="cell" className="home-col-pages">
                       {chart.pages || ""}
                     </span>

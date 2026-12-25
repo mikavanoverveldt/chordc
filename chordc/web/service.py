@@ -25,6 +25,7 @@ from typing import Any, Optional
 from .. import api
 from ..compile import RenderOptions, compile_source
 from ..config import Settings, load_config
+from ..duration import song_length
 from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
@@ -50,7 +51,7 @@ _VOCABULARY = {
     "qualities": ["", "m", "7", "maj7", "m7", "6", "m6", "sus2", "sus4",
                   "add9", "dim", "dim7", "m7b5", "aug", "5", "9", "11", "13"],
     "frontMatterKeys": ["title", "artist", "kicker", "key", "capo", "tempo", "time",
-                        "url", "date", "lyrics"],
+                        "duration", "url", "date", "lyrics"],
     "navigation": sorted({"fine", "d.c.", "dc", "d.s.", "ds", "$", "o",
                           "segno", "coda", "to coda", "al coda", "al fine",
                           "d.c. al fine", "d.c. al coda", "d.s. al coda"}),
@@ -827,6 +828,7 @@ class EditorService:
             capo = int(capo)
         if not isinstance(capo, int):
             capo = None
+        seconds, estimated = song_length(doc)
         pages = warnings = errors = 0
         error = ""
         try:
@@ -844,6 +846,7 @@ class EditorService:
         return {
             "path": path, "name": entry["name"], "title": title,
             "artist": artist, "key": key, "capo": capo, "pages": pages,
+            "seconds": seconds, "estimated": estimated,
             "warnings": warnings, "errors": errors,
             "lyrics": bool(getattr(doc, "lyrics", "")),
             "edited": entry.get("mtime", 0.0), "size": entry.get("size", 0),
