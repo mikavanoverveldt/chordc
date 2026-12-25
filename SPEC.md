@@ -124,6 +124,11 @@ The editor's highlighting and source transposition follow the same rule.
   boxed cue above the bar, at its chord (a trailing one at the bar's end). Named
   cues are capitals and take a detail (`!break"2 bars"`); `[C]` in cue text is
   transposed. Cues that would touch stack upwards.
+* `!span"label"` … `!endspan` draws a labelled bracket with end hooks over
+  whole bars: from the bar of the next chord to the bar of the chord before
+  `!endspan`. A further `!span` ends the open one. Where it runs on to another
+  row the end is open and the label repeats as `(label)`. A missing
+  `!endspan` brackets the rest of that line; it and a stray `!endspan` warn.
 * `NC` and `N.C.` are the same no-chord marker: the cell renders the marker
   but no chord and no diagram. `*` is different — it is invisible.
 * `!<` / `!>` = crescendo / diminuendo: a hairpin under the bars, from the next

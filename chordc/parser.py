@@ -10,6 +10,7 @@ from typing import Optional
 
 from .chord import PAREN_PATTERN, Chord, parse_chord
 from .articulations import NAMES as ARTICULATIONS
+from .bar_span import settle as settle_spans
 from .dynamics import NAMES as DYNAMICS
 from .marks import DRAW, MARK_RE, Mark
 
@@ -1182,6 +1183,7 @@ class Parser:
             for mark in self._pending_marks:
                 mark.after = True
                 last.items[-1].marks.append(mark)
+        settle_spans(self.doc.blocks, self.warn)
         # unbalanced constructs (Tier 1.3): warn, but the chart still renders
         if self._open_positions:
             line, col, _n, tok = self._open_positions[0]
