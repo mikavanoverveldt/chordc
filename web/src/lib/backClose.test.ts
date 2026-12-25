@@ -59,9 +59,14 @@ test("navigating while closing wins, and the dead entry is skipped", async () =>
 test("an overlay that refuses to close stays guarded", async () => {
   let asked = 0;
   const release = openOverlay(() => asked++);
-  await back();
-  await back();
-  expect(asked).toBe(2);
+  for (const times of [1, 2]) {
+    window.history.back();
+    // Asked, and then guarded again: the entry is only pushed back a little later.
+    await vi.waitFor(() => {
+      expect(asked).toBe(times);
+      expect(window.history.state?.backClose).toBeTruthy();
+    });
+  }
   expect(window.location.hash).toBe("#/editor");
   release();
   await settle();
