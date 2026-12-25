@@ -271,13 +271,13 @@ export function useFiles(
   );
 
   const renameEntry = useCallback(
-    async (path: string) => {
+    async (path: string, refresh?: (renamed: string) => Promise<void>) => {
       const wanted = window.prompt("Rename to:", path);
       if (!wanted || wanted === path) return;
       try {
         const result = await api.rename(path, wanted);
         followPaths([{ from: path, to: result.path }]);
-        await refreshTree(true);
+        await (refresh ? refresh(result.path) : refreshTree(true));
         toast(`Renamed to ${result.path}`, "success");
       } catch (error) {
         toast("Rename failed: " + errorMessage(error), "error");

@@ -104,7 +104,8 @@ export interface EditorContextValue extends DriveState {
   shouldWarnOnUnload: () => boolean;
   refreshTree: (silent?: boolean) => Promise<void>;
   createEntry: (name: string, source?: string, folder?: boolean) => Promise<void>;
-  renameEntry: (path: string) => Promise<void>;
+  /** `refresh` gets the new path and replaces the tree reload. */
+  renameEntry: (path: string, refresh?: (renamed: string) => Promise<void>) => Promise<void>;
   /** `refresh` replaces the tree reload after the delete and after its Undo. */
   deleteEntry: (path: string, refresh?: () => Promise<void>) => Promise<void>;
   /** Give a titled chart a new title and a matching file name. */

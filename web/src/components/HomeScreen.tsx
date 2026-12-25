@@ -678,6 +678,14 @@ export function HomeScreen({
     }
   };
 
+  const renameFolder = (path: string) =>
+    editor.renameEntry(path, async (renamed) => {
+      await refreshLibrary();
+      // Stay in the open folder, also when a folder above it was renamed.
+      if (section.kind === "folder" && `${section.path}/`.startsWith(`${path}/`))
+        setSection({ kind: "folder", path: renamed + section.path.slice(path.length) });
+    });
+
   /** `paths` are moved into the new folder. */
   const newFolder = async (paths: string[] = []) => {
     const wanted = window.prompt("New folder name:");
@@ -1815,6 +1823,7 @@ export function HomeScreen({
             y={folderMenu.y}
             label={`Actions for ${folderMenu.path}`}
             items={[
+              { id: "rename", label: "Rename", run: () => void renameFolder(folderMenu.path) },
               {
                 id: "delete",
                 label: "Delete",

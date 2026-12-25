@@ -112,6 +112,26 @@ it("deletes a Drive folder from its menu, and Undo brings it back", async () => 
   expect(folder()).toBeInTheDocument();
 });
 
+it("renames the open folder from its menu and stays in it", async () => {
+  let name = "Gig";
+  vi.mocked(api.library).mockImplementation(async () => ({
+    folder: "/music", folders: [{ path: name, name }], compilations: [], recent: [], counts: {}, charts: [],
+  }) as never);
+  vi.mocked(api.rename).mockImplementation(async (_from, to) => {
+    name = to;
+    return { path: to } as never;
+  });
+  await act(async () => void window.dispatchEvent(new Event(LIBRARY_CHANGED_EVENT)));
+  fireEvent.click(screen.getByTitle("Gig"));
+  vi.spyOn(window, "prompt").mockReturnValue("Tour");
+  fireEvent.click(screen.getByRole("button", { name: "Actions for Gig" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+  await pass();
+  expect(api.rename).toHaveBeenCalledWith("Gig", "Tour");
+  expect(screen.queryByTitle("Gig")).toBeNull();
+  expect(screen.getByTitle("Tour")).toHaveAttribute("aria-current", "page");
+});
+
 it("renames the title shown and the file, keeping unsaved text unsaved", async () => {
   await act(async () => void (await editor.openFile("a.txt")));
   act(() => editor.setSource(CHART + "D\n"));
