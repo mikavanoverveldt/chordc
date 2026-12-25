@@ -105,6 +105,8 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="built-in chord diagram dictionary")
     p.add_argument("--no-diagrams", action="store_true",
                    help="do not draw chord diagrams")
+    p.add_argument("--toc", action="store_true",
+                   help="start a book of several charts with a contents page")
     p.add_argument("--one-page", action="store_true",
                    help="retry with smaller presets until the chart fits one page")
     p.add_argument("--capo-shapes", action="store_true",
@@ -181,6 +183,7 @@ def _options_from_args(args) -> RenderOptions:
         date=args.date,
         show_diagrams=False if args.no_diagrams else None,
         one_page=args.one_page,
+        toc=args.toc,
         capo_shapes=args.capo_shapes,
     ).validate()
 
@@ -479,6 +482,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         except OSError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
+    if (options.toc and len(inputs) == 1
+            and not (args.quiet or args.warnings_json)):
+        print("warning: --toc needs two or more charts; no contents page",
+              file=sys.stderr)
     if len(inputs) == 1:
         date = ("" if options.date or settings.resolve_date()
                 else _source_date(inputs[0], sources[0]))

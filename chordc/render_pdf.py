@@ -58,8 +58,12 @@ class PdfRenderer:
         if keywords:
             c.setKeywords(keywords)
         self._outline_n = 0
-        for page in result.pages:
+        linked = {p.meta["page"] for page in result.pages for p in page.prims
+                  if p.kind == "link"}
+        for number, page in enumerate(result.pages):
             c.setPageSize((page.width, page.height))
+            if number in linked:
+                c.bookmarkPage(f"chordc-page-{number}")
             self._page(c, page)
             c.showPage()
         c.save()
@@ -83,6 +87,9 @@ class PdfRenderer:
         y = page.height - p.y
         if kind == "text":
             self._text(c, page, p, y)
+        elif kind == "link":
+            c.linkAbsolute("", f"chordc-page-{p.meta['page']}",
+                           Rect=(p.x, y - p.height, p.x + p.width, y))
         elif kind == "line":
             c.saveState()
             c.setStrokeColor(_rgb(p.color))

@@ -108,6 +108,9 @@ footer counts the configured page-number format across the whole book, and
 warnings are prefixed with the source file. `--html` writes one preview with all
 pages. Stdin (`-`) cannot be combined with other inputs.
 
+`--toc` puts a contents page in front of the book: title, artist, key and page
+per chart, each line a clickable link.
+
 ## Chord diagrams
 
 Put `..` before a chord row to draw a diagram above every chord, or append a
