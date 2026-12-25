@@ -42,7 +42,7 @@
 .home-folder { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; padding: var(--sp-2) var(--sp-2) 0; color: var(--text-muted); font-size: var(--fs-sm); }
 
 /* While charts are being dragged, every folder shows that it takes them. */
-.home.is-moving :is([data-testid="home-all"], nav:is([aria-label="Folders"], [aria-label="Compilations"]) .home-nav-item:not(.home-book-more)) { outline: 1px dashed var(--text-muted); outline-offset: -1px; }
+.home.is-moving :is([data-testid="home-all"], nav:is([aria-label="Folders"], [aria-label="Compilations"]) .home-nav-item) { outline: 1px dashed var(--text-muted); outline-offset: -1px; }
 .home .home-nav-item.is-drop-target { outline: 2px solid var(--text); outline-offset: -2px; background: var(--selected); }
 
 .home-main { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
@@ -292,14 +292,6 @@
   .home-move-menu { left: var(--sp-2); }
 }
 
-/* In the column, a folder's actions sit beside its name, mouse or finger. */
-@media (min-width: 721px) {
-  .home nav[aria-label="Folders"] { flex-flow: row wrap; }
-  .home nav[aria-label="Folders"] .home-nav-item { flex: 1 0 100%; }
-  .home nav[aria-label="Folders"] .home-nav-item.is-active { flex: 1 1 0; min-width: 0; }
-  .home nav[aria-label="Folders"] .home-nav-item.home-book-more { flex: none; justify-content: center; width: 40px; }
-}
-
 /* -- phones and tablets --------------------------------------------- */
 /* `.home` in front beats responsive.css and the rules above. */
 @media (pointer: coarse) {
@@ -326,7 +318,7 @@
   .home nav[aria-label="Compilations"] { flex-flow: row wrap; }
   .home nav[aria-label="Compilations"] .home-nav-item { flex: 1 0 100%; }
   .home nav[aria-label="Compilations"] .home-nav-item.is-active { flex: 1 1 0; min-width: 0; }
-  .home nav:is([aria-label="Folders"], [aria-label="Compilations"]) .home-nav-item.home-book-more { flex: none; justify-content: center; width: 40px; }
+  .home nav[aria-label="Compilations"] .home-nav-item.home-book-more { flex: none; justify-content: center; width: 40px; }
 
   .home .home-table { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .home .home-card:has(.home-selection-bar) .home-table { padding-bottom: calc(128px + env(safe-area-inset-bottom)); }

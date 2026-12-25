@@ -124,7 +124,7 @@ it("renames the open folder from its menu and stays in it", async () => {
   await act(async () => void window.dispatchEvent(new Event(LIBRARY_CHANGED_EVENT)));
   fireEvent.click(screen.getByTitle("Gig"));
   vi.spyOn(window, "prompt").mockReturnValue("Tour");
-  fireEvent.click(screen.getByRole("button", { name: "Actions for Gig" }));
+  fireEvent.contextMenu(screen.getByTitle("Gig"));
   fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
   await pass();
   expect(api.rename).toHaveBeenCalledWith("Gig", "Tour");

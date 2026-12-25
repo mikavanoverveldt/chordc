@@ -310,7 +310,7 @@ The home screen (`#/home`, or the chordc brand in the editor) lists every chart
 with title, artist, key, capo, pages and edit time. Search and filter it, drag
 charts between folders, then open, edit, rename, duplicate, move, export or
 delete them. Rename a folder, or delete it with everything in it, from its
-right-click (or long-press) menu or the **⋯** beside the open folder.
+right-click (or long-press) menu.
 
 Search also looks inside the songs: lyric lines, section titles and annotations,
 from the start of a word and three characters or more. Accents and punctuation

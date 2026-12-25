@@ -1145,8 +1145,8 @@ export function HomeScreen({
               setFolderMenu({ x: x || rect.left + 24, y: y || rect.bottom, path: folder.path });
             };
             return (
-              <Fragment key={folder.path}>
               <button
+                key={folder.path}
                 type="button"
                 className={`home-nav-item ${active ? "is-active" : ""} ${dropTarget === folder.path ? "is-drop-target" : ""}`}
                 aria-current={active ? "page" : undefined}
@@ -1165,17 +1165,6 @@ export function HomeScreen({
                   {charts.filter((chart) => chart.folder === folder.path).length}
                 </span>
               </button>
-              {active && (
-                <button
-                  type="button"
-                  className="home-nav-item home-book-more"
-                  aria-label={`Actions for ${folder.name}`}
-                  onClick={(event) => openMenu(event.currentTarget)}
-                >
-                  ⋯
-                </button>
-              )}
-              </Fragment>
             );
           })}
           {library && library.folders.length === 0 && (
