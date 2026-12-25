@@ -1,10 +1,11 @@
 /** A newer version of the browser-only site, waiting; see browser/offline.ts. */
-let apply: (() => void) | null = null;
+type Apply = () => Promise<boolean>; // false if the page stays
+let apply: Apply | null = null;
 const listeners = new Set<() => void>();
 
 export const pendingUpdate = () => apply;
 
-export function setPendingUpdate(next: (() => void) | null): void {
+export function setPendingUpdate(next: Apply | null): void {
   apply = next;
   listeners.forEach((listener) => listener());
 }

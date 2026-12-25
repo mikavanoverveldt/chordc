@@ -14,14 +14,18 @@ export async function reloadNewest(): Promise<void> {
   waiting.postMessage("skipWaiting");
 }
 
-async function update(): Promise<void> {
+async function update(): Promise<boolean> {
   document.body.inert = true;
   try {
-    if (await readyToReload()) return await reloadNewest();
+    if (await readyToReload()) {
+      await reloadNewest();
+      return true;
+    }
   } catch (error) {
     console.error(error);
   }
   document.body.inert = false;
+  return false;
 }
 
 export async function installOffline(): Promise<void> {
@@ -30,7 +34,7 @@ export async function installOffline(): Promise<void> {
   const registration = await sw.register(new URL("sw.js", document.baseURI));
   const offer = () => {
     // With no controller this is the first install, not an update.
-    if (registration.waiting && sw.controller) setPendingUpdate(() => void update());
+    if (registration.waiting && sw.controller) setPendingUpdate(update);
   };
   const follow = () => registration.installing?.addEventListener("statechange", offer);
   registration.addEventListener("updatefound", follow);

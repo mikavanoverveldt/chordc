@@ -106,8 +106,8 @@ describe("the update prompt", () => {
   it("switches versions only once unsaved work is safe or given up", async () => {
     await install({});
     vi.mocked(readyToReload).mockResolvedValueOnce(false);
-    pendingUpdate()!();
-    await vi.waitFor(() => expect(document.body.inert).toBe(false));
+    await expect(pendingUpdate()!()).resolves.toBe(false); // the spinner stops
+    expect(document.body.inert).toBe(false);
     expect(waiting.postMessage).not.toHaveBeenCalled();
     expect(pendingUpdate()).not.toBeNull(); // still offered
 
