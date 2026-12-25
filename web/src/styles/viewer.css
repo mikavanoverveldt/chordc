@@ -85,6 +85,7 @@
 .viewer-scroll { position: relative; flex: 1; min-height: 0; padding: var(--sp-3) 16px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable both-edges; }
 .viewer-scroll:focus-visible { outline-offset: -2px; }
 .viewer-pages { display: flex; flex-direction: column; align-items: center; gap: var(--sp-5); width: max-content; min-width: 100%; }
+.viewer-pages.is-spread { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; align-content: start; align-items: center; }
 .viewer-pages.is-waiting { opacity: 0.6; transition: opacity var(--dur-enter) ease 250ms; }
 .viewer-pages .sheet-page { flex: none; background: var(--preview-paper); box-shadow: var(--elev-1); }
 .viewer-pages .preview-skeleton { flex: none; }

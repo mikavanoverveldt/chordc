@@ -3,11 +3,13 @@
  * own file (see `ViewItem` in viewOptions.ts). Put yours under the closest heading.
  */
 import { STAGE_DARK, StageDark } from "./stageDark";
+import { twoPageItem } from "./twoPageSpread";
 import type { ViewItem } from "./viewOptions";
 
 export const viewItems: ViewItem[] = [
   // How the sheet looks
   { id: STAGE_DARK, type: "toggle", label: "Dark stage mode", shortcut: "n", Part: StageDark },
+  twoPageItem,
 
   // What is on the sheet
 
