@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { api } from "../api/client";
-import { applyFrontMatter } from "../lib/frontmatter";
+import { applyFrontMatter, parseFrontMatter } from "../lib/frontmatter";
 import { fileStem, uniqueName } from "../lib/utils";
 import type { CompileResult, EffectiveOptionsResponse, OptionValues, TokenLine, TreeResponse, Vocabulary } from "../api/types";
 import type { PreferenceIssue, Preferences } from "../preferences/schema";
@@ -274,8 +274,15 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   );
 
   const insertText = useCallback((text: string) => {
+    // The song map is a front-matter field: it cannot go at the caret.
+    if (text.startsWith("map:")) {
+      const source = editorRef.current?.getValue() ?? "";
+      if (parseFrontMatter(source).fields.map) toast("This chart already has a song map", "success");
+      else editorRef.current?.replaceAll(applyFrontMatter(source, { map: "auto" }));
+      return;
+    }
     editorRef.current?.insert(text);
-  }, []);
+  }, [toast]);
 
   // The hooks also return internals; EditorContextValue is the public surface.
   const value: EditorContextValue = {
