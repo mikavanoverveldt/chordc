@@ -60,11 +60,14 @@ class MarkRow:
     bottom: float           # just under the chords
     k: float                # font-size scale (M = 1)
     layout: Any             # for ``size``, ``s`` and ``_text_width``
+    row_bars: list          # the parsed bar behind each entry of ``bars``
 
 
 from .dynamics import NAMES as _DYNAMICS, draw as _dynamics
+from .hairpins import draw as _hairpins
 
 #: mark name -> draw function; earlier functions sit nearer the bars
 DRAW: dict[str, Callable[[MarkRow], None]] = {
     **dict.fromkeys(_DYNAMICS, _dynamics),
+    "<": _hairpins, ">": _hairpins, "end": _hairpins,
 }

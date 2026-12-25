@@ -117,6 +117,12 @@ The editor's highlighting and source transposition follow the same rule.
   of the chart they stay on it.
 * `NC` and `N.C.` are the same no-chord marker: the cell renders the marker
   but no chord and no diagram. `*` is different — it is invisible.
+* `!<` / `!>` = crescendo / diminuendo: a hairpin under the bars, from the next
+  chord (after a line's last chord: from the next line). It stops just before
+  `!end`, a dynamic (`!ppp`..`!fff`, `!fp`, `!sfz`) or the next hairpin (after a
+  line's last chord: at that chord's bar line), else at the end of its section.
+  A dynamic on the opening chord is where it starts. Over a row break it stays
+  partly open and resumes on the next row.
 
 ### 1.2 Floats (floating row labels)
 A leading `<` or `>` followed by whitespace begins a floating label for the

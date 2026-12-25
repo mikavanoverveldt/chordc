@@ -9,8 +9,12 @@ from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from .chord import PAREN_PATTERN, Chord, parse_chord
-from .dynamics import NAMES as NEXT_BAR  # these wait for the next bar
+from .dynamics import NAMES as DYNAMICS
 from .marks import DRAW, MARK_RE, Mark
+
+#: marks that wait for the next bar when no chord follows them on their line
+#: (a hairpin opener too, so that ``!p !<`` there stay together)
+NEXT_BAR = (*DYNAMICS, "<", ">")
 
 # --------------------------------------------------------------------------
 # AST
