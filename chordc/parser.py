@@ -13,6 +13,7 @@ from .chord import PAREN_PATTERN, Chord, parse_chord
 from .articulations import NAMES as ARTICULATIONS
 from .bar_span import settle as settle_spans
 from .dynamics import NAMES as DYNAMICS
+from .inline_lyrics import LyricLine, parse_line as parse_lyric_line
 from .marks import DRAW, MARK_RE, Mark
 from .rhythm import check as check_rhythm
 
@@ -1096,7 +1097,8 @@ class Parser:
             stripped = raw.strip()
             if not stripped:
                 last = self.doc.blocks[-1] if self.doc.blocks else None
-                if (isinstance(last, TextLine) and not last.blank
+                if isinstance(last, LyricLine) or (
+                        isinstance(last, TextLine) and not last.blank
                         and not last.block):
                     self.doc.blocks.append(TextLine(blank=True, gap=True,
                                                     line=lineno))
@@ -1130,6 +1132,17 @@ class Parser:
             if stripped == "X":
                 # ``X`` alone: an empty row of chord-row height (no bars)
                 self.doc.blocks.append(TabRow(lines=0, line=lineno))
+                continue
+            if first == "~":
+                if stripped == "~":
+                    self.doc.blocks.append(TextLine(blank=True, line=lineno))
+                    continue
+                row = parse_lyric_line(stripped[1:], lineno,
+                                       self._indent_of(raw) + 1, self.german,
+                                       self.warn)
+                row.color = self._color[0] if self._color else None
+                row.key, pending_key = pending_key, None
+                self.doc.blocks.append(row)
                 continue
             style_m = STYLE_RE.match(stripped)
             if style_m or first in "-;:=":

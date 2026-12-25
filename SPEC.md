@@ -17,6 +17,7 @@ significant, but leading whitespace is preserved for literal lines.
 | `#`    | comment line — ignored entirely |
 | `-`    | text line (annotation). Also `-` alone = vertical spacer |
 | `;`    | literal text line — spaces preserved, no 3-column mode |
+| `~`    | lyric line with chords above the words (§1.5) |
 | `:`    | section title (boxed, no bar-line delimiter) |
 | `=`    | section title **and** section delimiter (double bar line before/after) |
 | `+`    | page break. `+ Chorus` = page break + `= Chorus` |
@@ -212,6 +213,24 @@ fill column 2 (centred on the staff) and column 3 (right-aligned):
 `= annotations  example  tip` draws the box, a centred "example" and a
 right-aligned "tip". A fourth column is merged into the third. This applies to
 `:`, `=` and `+ Title`, and a `[D]` marker inside the text still transposes.
+
+### 1.5 Chords above the words
+`~ [Am]Morning [G]comes a[C]round` prints every `[chord]` above the syllable
+that follows it, smaller than grid chords, with the words in the text font.
+
+* Chords transpose and follow capo shapes, key, spelling, German names,
+  chord style, Nashville numbers and the lasting `P1`–`P9` colour. A preceding
+  `[A]` key line applies.
+* A chord that would run into the one before moves its syllable right; a word
+  split that way gets a hyphen (none where one is written).
+* A long line wraps at spaces with a hanging indent, and inside a word (with a
+  hyphen) only when the word is wider than a line. Its chords stay with their
+  syllables and the wrapped line stays on one page when it can.
+* `[*softly]` prints a note in italics; any other non-chord in brackets prints
+  the same way and warns. An unclosed `[` is printed and warns.
+* Leading spaces are kept, `#` and `"` are ordinary characters. A line without
+  chords takes no chord height; an empty source line separates verses; `~`
+  alone is a spacer.
 
 ---
 

@@ -26,7 +26,7 @@ const KEYS: [string, string][] = [
   ["^", "Caret: tie"],
   ["*", "Asterisk: blank chord"],
   ["+", "Plus: page break"],
-  ["~", "Tilde"],
+  ["~", "Tilde: chords above words"],
 ];
 
 /** Touch only: sits above the on-screen keyboard and never takes focus from the editor. */

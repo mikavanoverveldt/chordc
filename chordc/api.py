@@ -15,6 +15,7 @@ import math
 import re
 from typing import Any, Optional
 
+from .inline_lyrics import CHORD_MARK_RE
 from .layout import LayoutResult
 from .fonts import CHORD_FONTS, TEXT_FONTS
 from .parser import Warning
@@ -1350,6 +1351,32 @@ def _text_spans(line: str, indent: int, line_no: int, line_start: int,
                            end, line_start))
 
 
+def _lyric_spans(line: str, indent: int, line_no: int, line_start: int,
+                 spans: list) -> None:
+    """``~`` line: chords (or ``[*notes]``) among the words."""
+    from .chord import parse_chord
+
+    spans.append(_span("marker", "~", line_no, indent, indent + 1,
+                       line_start))
+    cursor = indent + 1
+    for m in CHORD_MARK_RE.finditer(line, cursor):
+        if m.start() > cursor:
+            spans.append(_span("text_line", line[cursor:m.start()], line_no,
+                               cursor, m.start(), line_start))
+        a, b = m.start(1), m.end(1)
+        spans.append(_span("symbol", "[", line_no, a - 1, a, line_start))
+        if parse_chord(m.group(1).strip()) is None:
+            spans.append(_span("annotation", m.group(1), line_no, a, b,
+                               line_start))
+        else:
+            _chord_word_spans(m.group(1), a, line_no, line_start, spans)
+        spans.append(_span("symbol", "]", line_no, b, b + 1, line_start))
+        cursor = m.end()
+    if cursor < len(line.rstrip()):
+        spans.append(_span("text_line", line[cursor:], line_no, cursor,
+                           len(line), line_start))
+
+
 def _mask_nav_phrases(line: str, line_no: int, line_start: int,
                       spans: list) -> str:
     """Blank out multi-word nav phrases, emitting ``nav`` spans in place."""
@@ -1660,6 +1687,9 @@ def _tokenize(text: str, spans: list, line_numbers: list) -> None:
             in_block = (in_block or stripped.startswith("<<<"))                 and not stripped.startswith(">>>")
             spans.append(_span("literal_line", stripped, n, indent,
                                len(line), start))
+            continue
+        if stripped.startswith("~"):
+            _lyric_spans(line, indent, n, start, spans)
             continue
         style_m = STYLE_RE.match(stripped)
         if style_m:

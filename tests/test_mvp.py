@@ -342,9 +342,9 @@ def test_leading_spaces_select_column_and_section_columns():
 
 
 def test_line_endings_and_unknown_token_warning_text():
-    doc = parse("G C\r\r\n~ G\r\n")
+    doc = parse("G C\r\r\nzz G\r\n")
     assert len(doc.line_spans) == 2
-    assert any("'~'" in w.message for w in doc.warnings)
+    assert any("'zz'" in w.message for w in doc.warnings)
 
 
 def _labels(src: str):
