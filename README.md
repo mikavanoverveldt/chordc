@@ -74,6 +74,7 @@ entries that match no section (see SPEC.md).
 | `--lyrics FILE` | off | append a markdown lyrics page (`-` for stdin) |
 | `--one-page` | off | retry S/XS until the chart fits one page |
 | `--info-line` | off | print key, time, `feel` and capo under the header |
+| `--keep-sections` | off | a section that would split over two pages but fits on one starts on the next page (setting `keep_sections`) |
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
 | `--no-footer` | off | do not draw the footer line |
 | `--show-copyright` | off | print the `copyright:` line even without `ccli:` |

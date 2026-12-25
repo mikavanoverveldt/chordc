@@ -124,6 +124,8 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="start a book of several charts with a contents page")
     p.add_argument("--one-page", action="store_true",
                    help="retry with smaller presets until the chart fits one page")
+    p.add_argument("--keep-sections", action="store_true",
+                   help="start a section on the next page instead of splitting it")
     p.add_argument("--capo-shapes", action="store_true",
                    help="show chords as capo-relative shapes (front-matter capo)")
     p.add_argument("--config", default=None, metavar="FILE",
@@ -155,6 +157,8 @@ def _settings_from_args(args) -> Settings:
         overrides["bar_numbers"] = args.bar_numbers
     if args.align:
         overrides["align"] = args.align
+    if args.keep_sections:
+        overrides["keep_sections"] = True
     if args.section_style:
         overrides["section_style"] = args.section_style
     if args.info_line:

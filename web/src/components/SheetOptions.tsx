@@ -148,6 +148,8 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
         control: LAYOUT_KEYS.every(inChart)
           ? <button type="button" className="button" onClick={removeLayout}>Remove from chart</button>
           : <button type="button" className="button" onClick={saveLayout}>Save in chart</button> },
+      row("keep_sections", "Keep sections together", "Fit",
+        <Switch label="Keep sections together" checked={Boolean(value("keep_sections", false))} onChange={checked => editor.setOption("keep_sections", checked)} />),
     ] },
     { id: "page", label: "Page", rows: [
       select("paper", "Paper size", [["a4", "A4"], ["letter", "Letter"], ["legal", "Legal"]], "a4", "Paper"),

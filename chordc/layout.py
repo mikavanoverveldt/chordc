@@ -27,6 +27,7 @@ from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
 from .fonts import place_parts, sanitize_text, supports_char
 from .info_line import info_line_text
+from .keep_sections import keep_section
 from .spacing import (BOTTOM_MARGIN, LANES, PAGE_INSET, ROW_MIN, ROW_STEP,
                       LINE_H, TEXT_BOTTOM_MARGIN, metrics as spacing_metrics,
                       tab_height)
@@ -70,7 +71,7 @@ class Page:
     height: float
     prims: list[Prim] = field(default_factory=list)
     #: what the page was measured with; a chart may choose its own fonts
-    settings: Optional[Settings] = None
+    settings: Optional[Settings] = field(default=None, compare=False)
 
 
 @dataclass
@@ -415,12 +416,15 @@ class Layout:
                 lo = mid + 1
         flow(pitches[lo])
 
-    def _flow(self) -> None:
-        self._new_page()
-        songmap.draw(self)
-        blocks = self.doc.blocks
+    def _flow(self, blocks=None) -> None:
+        if blocks is None:
+            self._new_page()
+            songmap.draw(self)
+            blocks = self.doc.blocks
         groups = self._repeat_groups(blocks)
         for idx, b in enumerate(blocks):
+            if self.s.keep_sections:
+                keep_section(self, blocks, idx)
             if isinstance(b, PageBreak):
                 # a break at the top of an empty page (first line, or two
                 # consecutive breaks) is redundant: never emit blank pages

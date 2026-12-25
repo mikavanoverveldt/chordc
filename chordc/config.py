@@ -106,6 +106,7 @@ class Settings:
     align: str = "left"                     # left | center | right
     offset_left: float = 0.0               # narrows the chord grid (pt)
     offset_right: float = 0.0
+    keep_sections: bool = False             # do not split a section over pages
 
     # -- chords --------------------------------------------------------
     maj7_style: str = "maj"                 # maj | j | M | triangle
