@@ -16,7 +16,6 @@ import { migrateLegacyPreferences, writePreferencesMirror } from "../preferences
 import { applyTheme } from "../preferences/theme";
 import { isTouch } from "../lib/touch";
 import type { ShowToast } from "./toasts";
-import type { Theme } from "./types";
 
 const asRecord = (value: Preferences) => value as unknown as Record<string, unknown>;
 
@@ -137,11 +136,6 @@ export function usePreferences(toast: ShowToast) {
     setPreferenceIssues([]);
   }, []);
 
-  const setTheme = useCallback(
-    (next: Theme) => updatePreferences({ theme: next }),
-    [updatePreferences],
-  );
-
   const setChartDefault = useCallback(
     (name: string, value: unknown) => {
       updatePreferences({
@@ -167,9 +161,9 @@ export function usePreferences(toast: ShowToast) {
 
   return {
     preferences, preferenceIssues, preferencesPath: "chordc-editor.json",
-    theme: preferences.theme, resolvedTheme: resolvedBase(preferences, systemDark),
+    resolvedTheme: resolvedBase(preferences, systemDark),
     preferencesRef, preferencesLoadedRef, hydratePreferences,
-    setPreferences, updatePreferences, resetPreferences, setTheme,
+    setPreferences, updatePreferences, resetPreferences,
     setChartDefault, resetChartDefault, resetChartDefaults,
   };
 }

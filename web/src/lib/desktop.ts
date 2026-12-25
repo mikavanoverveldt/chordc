@@ -29,9 +29,9 @@ export function useDesktop() {
 
 /** Give the native window's title bar the colours of the app's top bar. */
 export function paintTitleBar(): void {
-  const { style } = document.documentElement;
+  const style = getComputedStyle(document.documentElement);
   void window.pywebview?.api?.paint_title_bar?.(
-    style.getPropertyValue("--surface-2"),
-    style.getPropertyValue("--text"),
+    style.getPropertyValue("--surface-2").trim(),
+    style.getPropertyValue("--text").trim(),
   );
 }

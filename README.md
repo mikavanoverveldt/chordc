@@ -484,9 +484,9 @@ and its compile options: page, transposition, chord notation and fonts.
 changing those options edits the chart.
 Source line numbers start after the metadata block; **Settings → Layout →
 Hide metadata** hides that block from the source entirely.
-`Ctrl+,` opens **Settings** (theme, fonts, autosave and compile delay); the
-appearance page also creates, edits, imports and exports custom colour themes,
-and **About** shows the version and a link for reporting problems.
+`Ctrl+,` opens **Settings** (light or dark mode, one of eight accent colours,
+fonts, autosave and compile delay); **About** shows the version and a link for
+reporting problems.
 The **Export** menu writes PDF, HTML, text, a MIDI backing track (with or
 without a click) or warnings JSON. **Copy as text** puts an aligned monospace
 chart on the clipboard, transposed as shown and fenced with ``` so chat apps

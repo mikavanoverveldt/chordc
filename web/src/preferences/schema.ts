@@ -3,41 +3,8 @@
 export const PREFERENCES_VERSION = 1;
 export const PREFERENCES_STORAGE_KEY = "chordc.preferences.v1";
 
-export const THEME_TOKENS = [
-  "--bg",
-  "--surface",
-  "--surface-2",
-  "--border",
-  "--text",
-  "--text-muted",
-  "--accent",
-  "--accent-text",
-  "--danger",
-  "--warning",
-  "--success",
-  "--editor-bg",
-  "--editor-gutter",
-  "--editor-selection",
-  "--preview-backdrop",
-  "--syn-chord",
-  "--syn-section",
-  "--syn-comment",
-  "--syn-annotation",
-  "--syn-frontmatter",
-  "--syn-repeat",
-  "--syn-marker",
-] as const;
-
-export type ThemeToken = (typeof THEME_TOKENS)[number];
 export type ThemeBase = "light" | "dark";
-export interface CustomTheme {
-  id: string;
-  name: string;
-  base: ThemeBase;
-  tokens: Partial<Record<ThemeToken, string>>;
-  [key: string]: unknown;
-}
-
+export type ThemeChoice = "system" | ThemeBase;
 export type AutosaveMode = "off" | "draft" | "file";
 export type SidebarDefault = "open" | "closed" | "remember";
 export type NarrowBehaviour = "editor" | "preview" | "remember";
@@ -46,8 +13,8 @@ export type ChartOverrides = Record<string, OptionDefaults>;
 
 export interface Preferences {
   version: number;
-  theme: string;
-  customThemes: CustomTheme[];
+  theme: ThemeChoice;
+  accent: Accent;
   syntaxHighlighting: boolean;
   autoCompile: boolean;
   autoCompileDelayMs: number;
@@ -88,13 +55,15 @@ export const EDITOR_FONTS = [
   { id: "serif", label: "Serif", stack: 'Georgia, "Times New Roman", Times, serif' },
 ] as const;
 
+export const ACCENTS = ["red", "orange", "amber", "green", "teal", "blue", "violet", "pink"] as const;
+export type Accent = (typeof ACCENTS)[number];
 export const SIDEBAR_DEFAULTS = ["open", "closed", "remember"] as const;
 export const NARROW_BEHAVIOURS = ["editor", "preview", "remember"] as const;
 
 export const DEFAULT_PREFERENCES: Preferences = {
   version: PREFERENCES_VERSION,
   theme: "system",
-  customThemes: [],
+  accent: "red",
   syntaxHighlighting: true,
   autoCompile: true,
   autoCompileDelayMs: 300,
@@ -113,70 +82,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   chartOverrides: {},
 };
 
-/** Built-in theme token values (kept in sync with styles.css). */
-export const BUILTIN_THEME_TOKENS: Record<ThemeBase, Record<ThemeToken, string>> = {
-  light: {
-    "--bg": "#f3f1ec",
-    "--surface": "#fbfaf7",
-    "--surface-2": "#f0ede6",
-    "--border": "#ddd8ce",
-    "--text": "#22252b",
-    "--text-muted": "#666d79",
-    "--accent": "#b3261e",
-    "--accent-text": "#ffffff",
-    "--danger": "#b3261e",
-    "--warning": "#946200",
-    "--success": "#2f7d4a",
-    "--editor-bg": "#ffffff",
-    "--editor-gutter": "#f7f5f0",
-    "--editor-selection": "#cfe2fb",
-    "--preview-backdrop": "#e7e2d8",
-    "--syn-chord": "#22252b",
-    "--syn-section": "#b3261e",
-    "--syn-comment": "#666d79",
-    "--syn-annotation": "#666d79",
-    "--syn-frontmatter": "#666d79",
-    "--syn-repeat": "#946200",
-    "--syn-marker": "#b3261e",
-  },
-  dark: {
-    "--bg": "#16181d",
-    "--surface": "#1d2027",
-    "--surface-2": "#242831",
-    "--border": "#333944",
-    "--text": "#e8e6e0",
-    "--text-muted": "#8d95a3",
-    "--accent": "#ef6b5e",
-    "--accent-text": "#1b1210",
-    "--danger": "#f2776c",
-    "--warning": "#efbf5a",
-    "--success": "#71c690",
-    "--editor-bg": "#1d2027",
-    "--editor-gutter": "#1a1d23",
-    "--editor-selection": "#28456e",
-    "--preview-backdrop": "#101216",
-    "--syn-chord": "#e8e6e0",
-    "--syn-section": "#ef6b5e",
-    "--syn-comment": "#8d95a3",
-    "--syn-annotation": "#8d95a3",
-    "--syn-frontmatter": "#8d95a3",
-    "--syn-repeat": "#efbf5a",
-    "--syn-marker": "#ef6b5e",
-  },
-};
-
-const HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
-const THEME_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const DEFAULT_CUSTOM_THEMES: CustomTheme[] = [];
-
-const BUILTIN_THEMES = new Set(["system", "light", "dark"]);
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-export function isHexColour(value: unknown): value is string {
-  return typeof value === "string" && HEX_RE.test(value);
 }
 
 function clone<T>(value: T): T {
@@ -185,53 +92,6 @@ function clone<T>(value: T): T {
 
 function issue(field: string, message: string): PreferenceIssue {
   return { field, message };
-}
-
-function normaliseTheme(
-  raw: unknown,
-  index: number,
-  issues: PreferenceIssue[],
-): CustomTheme | null {
-  if (!isRecord(raw)) {
-    issues.push(issue(`customThemes[${index}]`, "theme must be an object"));
-    return null;
-  }
-  const id = raw.id;
-  const name = raw.name;
-  const base = raw.base ?? "light";
-  const tokens = raw.tokens ?? {};
-  if (typeof id !== "string" || !THEME_ID_RE.test(id) || BUILTIN_THEMES.has(id)) {
-    issues.push(issue(`customThemes[${index}].id`, "invalid or reserved theme id"));
-    return null;
-  }
-  if (typeof name !== "string" || !name.trim()) {
-    issues.push(issue(`customThemes[${index}].name`, "theme needs a name"));
-    return null;
-  }
-  if (base !== "light" && base !== "dark") {
-    issues.push(issue(`customThemes[${index}].base`, "base must be light or dark"));
-  }
-  if (!isRecord(tokens)) {
-    issues.push(issue(`customThemes[${index}].tokens`, "tokens must be an object"));
-  }
-  const clean: Partial<Record<ThemeToken, string>> = {};
-  if (isRecord(tokens)) {
-    for (const token of THEME_TOKENS) {
-      const value = tokens[token];
-      if (value === undefined) continue;
-      if (isHexColour(value)) clean[token] = value;
-      else
-        issues.push(
-          issue(`customThemes[${index}].tokens.${token}`, "expected a hex colour"),
-        );
-    }
-  }
-  const theme = clone(raw) as CustomTheme;
-  theme.id = id;
-  theme.name = name.trim().slice(0, 80);
-  theme.base = base === "dark" ? "dark" : "light";
-  theme.tokens = clean;
-  return theme;
 }
 
 export function normalizePreferences(raw: unknown): {
@@ -256,36 +116,18 @@ export function normalizePreferences(raw: unknown): {
     issues.push(issue("version", "version must be an integer"));
   }
 
-  const rawThemes = raw.customThemes ?? clone(DEFAULT_CUSTOM_THEMES);
-  if (!Array.isArray(rawThemes)) {
-    issues.push(issue("customThemes", "customThemes must be a list"));
-  }
-  const themes: CustomTheme[] = [];
-  const ids = new Set<string>();
-  for (const [index, item] of (Array.isArray(rawThemes)
-    ? rawThemes
-    : clone(DEFAULT_CUSTOM_THEMES)
-  ).entries()) {
-    const theme = normaliseTheme(item, index, issues);
-    if (!theme) continue;
-    if (ids.has(theme.id)) {
-      issues.push(issue(`customThemes[${index}].id`, "duplicate theme id"));
-      continue;
-    }
-    ids.add(theme.id);
-    themes.push(theme);
-  }
-  prefs.customThemes = themes;
-
-  const theme = raw.theme ?? "system";
-  if (typeof theme !== "string") {
-    issues.push(issue("theme", "theme must be a string"));
-    prefs.theme = "system";
-  } else if (!BUILTIN_THEMES.has(theme) && !ids.has(theme)) {
+  // An old custom theme becomes its light or dark base, silently; `customThemes` rides along untouched.
+  const saved = raw.theme ?? "system";
+  const custom = Array.isArray(raw.customThemes)
+    ? raw.customThemes.find((item) => isRecord(item) && item.id === saved)
+    : undefined;
+  const builtin = saved === "system" || saved === "light" || saved === "dark";
+  const theme = !builtin && typeof saved === "string" && custom ? (custom.base === "dark" ? "dark" : "light") : saved;
+  if (theme === "system" || theme === "light" || theme === "dark") {
+    prefs.theme = theme;
+  } else {
     issues.push(issue("theme", `unknown theme ${JSON.stringify(theme)}; using system`));
     prefs.theme = "system";
-  } else {
-    prefs.theme = theme;
   }
 
   for (const key of ["syntaxHighlighting", "autoCompile", "hideFrontMatter", "drivePdf"] as const) {
@@ -367,7 +209,7 @@ export function normalizePreferences(raw: unknown): {
   }
 
   const choice = <T extends string>(
-    key: "sidebarDefault" | "narrowBehaviour",
+    key: "accent" | "sidebarDefault" | "narrowBehaviour",
     allowed: readonly T[],
   ): T => {
     const value = raw[key] ?? DEFAULT_PREFERENCES[key];
@@ -377,6 +219,7 @@ export function normalizePreferences(raw: unknown): {
     }
     return value as T;
   };
+  prefs.accent = choice("accent", ACCENTS);
   prefs.sidebarDefault = choice("sidebarDefault", SIDEBAR_DEFAULTS);
   prefs.narrowBehaviour = choice("narrowBehaviour", NARROW_BEHAVIOURS);
 
@@ -432,87 +275,7 @@ export function mergePreferences(
   return normalizePreferences({ ...current, ...patch }).preferences;
 }
 
-export function customThemeById(
-  preferences: Preferences,
-  id: string,
-): CustomTheme | undefined {
-  return preferences.customThemes.find((theme) => theme.id === id);
-}
-
 export function resolvedBase(preferences: Preferences, systemDark: boolean): ThemeBase {
-  const theme = preferences.theme;
-  if (theme === "dark") return "dark";
-  if (theme === "light") return "light";
-  if (theme === "system") return systemDark ? "dark" : "light";
-  return customThemeById(preferences, theme)?.base ?? (systemDark ? "dark" : "light");
-}
-
-export function resolvedTokens(
-  preferences: Preferences,
-  systemDark: boolean,
-): Record<ThemeToken, string> {
-  const base = resolvedBase(preferences, systemDark);
-  const tokens = { ...BUILTIN_THEME_TOKENS[base] };
-  const custom = customThemeById(preferences, preferences.theme);
-  if (custom) {
-    for (const token of THEME_TOKENS) {
-      if (custom.tokens[token]) tokens[token] = custom.tokens[token] as string;
-    }
-  }
-  return tokens;
-}
-
-// -- contrast ---------------------------------------------------------
-
-export function hexToRgb(hex: string): [number, number, number] | null {
-  if (!isHexColour(hex)) return null;
-  let value = hex.slice(1);
-  if (value.length === 3) value = value.split("").map((ch) => ch + ch).join("");
-  return [
-    parseInt(value.slice(0, 2), 16),
-    parseInt(value.slice(2, 4), 16),
-    parseInt(value.slice(4, 6), 16),
-  ];
-}
-
-export function relativeLuminance(hex: string): number | null {
-  const rgb = hexToRgb(hex);
-  if (!rgb) return null;
-  const [r, g, b] = rgb.map((channel) => {
-    const c = channel / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-export function contrastRatio(foreground: string, background: string): number | null {
-  const fg = relativeLuminance(foreground);
-  const bg = relativeLuminance(background);
-  if (fg === null || bg === null) return null;
-  const light = Math.max(fg, bg);
-  const dark = Math.min(fg, bg);
-  return (light + 0.05) / (dark + 0.05);
-}
-
-export function contrastIssues(
-  tokens: Partial<Record<ThemeToken, string>>,
-  base: ThemeBase,
-): PreferenceIssue[] {
-  const full = { ...BUILTIN_THEME_TOKENS[base], ...tokens };
-  const issues: PreferenceIssue[] = [];
-  const pairs: Array<[ThemeToken, ThemeToken, string]> = [
-    ["--text", "--bg", "Body text on background"],
-    ["--text", "--surface", "Text on surface"],
-    ["--text-muted", "--surface", "Muted text on surface"],
-    ["--accent-text", "--accent", "Accent button text"],
-    ["--syn-chord", "--editor-bg", "Chord syntax on editor"],
-    ["--syn-comment", "--editor-bg", "Comment syntax on editor"],
-  ];
-  for (const [fg, bg, label] of pairs) {
-    const ratio = contrastRatio(full[fg], full[bg]);
-    if (ratio !== null && ratio < 4.5) {
-      issues.push(issue(label, `${ratio.toFixed(2)}:1 is below 4.5:1`));
-    }
-  }
-  return issues;
+  if (preferences.theme !== "system") return preferences.theme;
+  return systemDark ? "dark" : "light";
 }

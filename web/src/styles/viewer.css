@@ -98,7 +98,7 @@
 .viewer:has(.stage-dark), :root:has(.stage-dark) .modal {
   color-scheme: dark; color: var(--text);
   --bg: #000000; --surface: #0c0c0c; --surface-2: #0c0c0c; --editor-bg: #000000; --border: #2e2e2e;
-  --text: #e6e6e6; --text-muted: #9a9a9a; --accent: #ff7b72; --accent-text: #000000; --danger: #ff7b72;
+  --text: #e6e6e6; --text-muted: #9a9a9a; --accent: var(--accent-dark); --accent-text: #1b1210; --danger: #ff7b72;
   --preview-backdrop: #000000; --preview-paper: #000000;
   --fill: color-mix(in srgb, var(--text) 8%, transparent);
   --hover: color-mix(in srgb, var(--text) 7%, transparent);

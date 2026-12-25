@@ -17,7 +17,7 @@
     try {
       legacy = localStorage.getItem("chordc.theme");
     } catch (e) {}
-    prefs = { theme: legacy || "system", customThemes: [] };
+    prefs = { theme: legacy || "system" };
   }
 
   // styles/base.css starts in monospace; only a saved other choice needs setting.
@@ -27,45 +27,15 @@
     document.documentElement.style.setProperty("--font", 'Georgia, "Times New Roman", serif');
   }
 
-  var theme = typeof prefs.theme === "string" ? prefs.theme : "system";
-  var themes = Array.isArray(prefs.customThemes) ? prefs.customThemes : [];
-  var custom = null;
-  for (var i = 0; i < themes.length; i += 1) {
-    if (themes[i] && themes[i].id === theme) custom = themes[i];
-  }
+  var theme = prefs.theme;
   var systemDark = false;
   try {
     systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   } catch (e) {}
-  var base =
-    theme === "dark"
-      ? "dark"
-      : theme === "light"
-        ? "light"
-        : custom && custom.base === "dark"
-          ? "dark"
-          : systemDark
-            ? "dark"
-            : "light";
 
   var root = document.documentElement;
-  root.dataset.theme = base;
-  root.dataset.themeId = theme;
-  if (custom && custom.tokens && typeof custom.tokens === "object") {
-    var tokens = [
-      "--bg", "--surface", "--surface-2", "--border", "--text", "--text-muted",
-      "--accent", "--accent-text", "--danger", "--warning", "--success",
-      "--editor-bg", "--editor-gutter", "--editor-selection", "--preview-backdrop",
-      "--syn-chord", "--syn-section", "--syn-comment", "--syn-annotation",
-      "--syn-frontmatter", "--syn-repeat", "--syn-marker"
-    ];
-    for (var j = 0; j < tokens.length; j += 1) {
-      var value = custom.tokens[tokens[j]];
-      if (typeof value === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)) {
-        root.style.setProperty(tokens[j], value);
-      }
-    }
-  }
+  root.dataset.theme = theme === "dark" || theme === "light" ? theme : systemDark ? "dark" : "light";
+  root.dataset.accent = typeof prefs.accent === "string" ? prefs.accent : "red";
 })();
 
 // Phones and tablets: home-screen install and a system bar in the page colour.
@@ -92,7 +62,7 @@
   }
   new MutationObserver(paint).observe(root, {
     attributes: true,
-    attributeFilter: ["data-theme", "data-theme-id", "style"],
+    attributeFilter: ["data-theme", "style"],
   });
   window.addEventListener("load", paint);
 })();

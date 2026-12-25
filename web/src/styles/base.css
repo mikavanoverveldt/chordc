@@ -1,4 +1,4 @@
-/* chordc editor. Component rules use theme tokens only, so custom themes restyle everything.
+/* chordc editor. Component rules use theme tokens only, so light, dark and the accent restyle everything.
    Two faces (--font for the interface, --editor-font for chart source), sizes 12/13/15/20,
    weights 400/600, spacing in fours, one control height, two radii. */
 
@@ -8,14 +8,13 @@
   --editor-font: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
   --editor-font-size: 14px;
 
-  /* Required theme tokens.  Custom themes override these on :root. */
+  /* Theme tokens: light here, dark below, the accent further down. */
   --bg: #f3f1ec;
   --surface: #fbfaf7;
   --surface-2: #f0ede6;
   --border: #ddd8ce;
   --text: #22252b;
   --text-muted: #666d79;
-  --accent: #b3261e;
   --accent-text: #ffffff;
   --danger: #b3261e;
   --warning: #946200;
@@ -25,17 +24,17 @@
   --editor-selection: #cfe2fb;
   --preview-backdrop: #e7e2d8;
   --syn-chord: #22252b;
-  --syn-section: #b3261e;
+  --syn-section: var(--accent);
   --syn-comment: #666d79;
   --syn-annotation: #666d79;
   --syn-frontmatter: #666d79;
   --syn-repeat: #946200;
-  --syn-marker: #b3261e;
+  --syn-marker: var(--accent);
 
   /* PDF pages are white in every theme; only the desk changes. */
   --preview-paper: #ffffff;
 
-  /* Neutral tints of the text colour, so custom themes carry through. */
+  /* Neutral tints of the text colour, so both themes carry through. */
   --fill: color-mix(in srgb, var(--text) 6%, transparent);
   --hover: color-mix(in srgb, var(--text) 5%, transparent);
   --selected: color-mix(in srgb, var(--text) 9%, transparent);
@@ -71,12 +70,44 @@
 /* A dark theme's text is light, so dimming and shadows use the background. */
 [data-theme="dark"] {
   color-scheme: dark;
+  --bg: #16181d;
+  --surface: #1d2027;
+  --surface-2: #242831;
+  --border: #333944;
+  --text: #e8e6e0;
+  --text-muted: #8d95a3;
+  --accent-text: #1b1210;
+  --danger: #f2776c;
+  --warning: #efbf5a;
+  --success: #71c690;
+  --editor-bg: #1d2027;
+  --editor-gutter: #1a1d23;
+  --editor-selection: #28456e;
+  --preview-backdrop: #101216;
+  --syn-chord: #e8e6e0;
+  --syn-comment: #8d95a3;
+  --syn-annotation: #8d95a3;
+  --syn-frontmatter: #8d95a3;
+  --syn-repeat: #efbf5a;
   --scrim: color-mix(in srgb, var(--bg) 70%, transparent);
   --shade: color-mix(in srgb, var(--bg) 30%, black);
   --elev-1: 0 1px 3px color-mix(in srgb, var(--shade) 60%, transparent);
   --elev-2: 0 8px 24px color-mix(in srgb, var(--shade) 70%, transparent);
   --elev-3: 0 24px 64px color-mix(in srgb, var(--shade) 85%, transparent);
 }
+
+/* The accent: a light and a dark value each, red unless data-accent says otherwise.
+   A swatch carries its own data-accent and so paints itself. */
+:root, [data-accent="red"] { --accent-light: #b3261e; --accent-dark: #ef6b5e; }
+[data-accent="orange"] { --accent-light: #b4490f; --accent-dark: #f0935a; }
+[data-accent="amber"] { --accent-light: #8a5a00; --accent-dark: #e8b04a; }
+[data-accent="green"] { --accent-light: #2f7d4a; --accent-dark: #71c690; }
+[data-accent="teal"] { --accent-light: #0b7575; --accent-dark: #4fc4bd; }
+[data-accent="blue"] { --accent-light: #2563c9; --accent-dark: #7aabf5; }
+[data-accent="violet"] { --accent-light: #6d4bc3; --accent-dark: #a994f0; }
+[data-accent="pink"] { --accent-light: #b02a6f; --accent-dark: #f07fb0; }
+:root, [data-accent] { --accent: var(--accent-light); }
+[data-theme="dark"], [data-theme="dark"] [data-accent] { --accent: var(--accent-dark); }
 
 /* -- base ---------------------------------------------------------- */
 * { box-sizing: border-box; scrollbar-width: thin; }

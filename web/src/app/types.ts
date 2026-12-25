@@ -1,7 +1,5 @@
 import type { EditorHandle } from "../editor/types";
 
-export type Theme = string;
-
 export type { EditorHandle };
 
 export type Tab = {

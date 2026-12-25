@@ -11,8 +11,10 @@ test.describe("app settings", () => {
       "true",
     );
 
-    await window.getByRole("group", { name: "Theme" }).getByRole("button", { name: "Dark" }).click();
+    await window.getByRole("radiogroup", { name: "Theme" }).getByText("Dark").click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await window.getByRole("radio", { name: "Blue" }).check();
+    await expect(page.locator("html")).toHaveAttribute("data-accent", "blue");
     await window.getByLabel("App font").selectOption("serif");
     await expect
       .poll(() =>
@@ -29,6 +31,16 @@ test.describe("app settings", () => {
 
     await page.keyboard.press("Escape");
     await expect(window).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByTestId("app")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator("html")).toHaveAttribute("data-accent", "blue");
+
+    // The e2e folder is shared: put the defaults back.
+    await page.getByTestId("open-options").click();
+    await page.locator('[data-setting="theme"]').getByRole("button", { name: "Reset" }).click();
+    await page.locator('[data-setting="accent"]').getByRole("button", { name: "Reset" }).click();
   });
 
   test("autosave mode and delay are saved", async ({ page }) => {

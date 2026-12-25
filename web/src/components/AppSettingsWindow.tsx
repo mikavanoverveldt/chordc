@@ -1,16 +1,17 @@
 import { LibraryBackup } from "./LibraryBackup";
-import { ThemeEditor, ThemeGallery } from "./ThemeEditor";
 import { useEditor } from "../app/store";
 import { browserHost } from "../lib/host";
 import {
+  ACCENTS,
   APP_FONTS,
   DEFAULT_PREFERENCES,
   EDITOR_FONTS,
   type AutosaveMode,
   type NarrowBehaviour,
   type SidebarDefault,
+  type ThemeChoice,
 } from "../preferences/schema";
-import { NumberField, SettingsWindow, Switch, type SettingsRow, type SettingsSection } from "./SettingsWindow";
+import { NumberField, Segmented, SettingsWindow, Switch, type SettingsRow, type SettingsSection } from "./SettingsWindow";
 
 declare const __APP_VERSION__: string; // set in vite.config.ts
 
@@ -23,7 +24,32 @@ export function AppSettingsWindow() {
     {
       id: "theme",
       label: "Theme",
-      below: <ThemeGallery />,
+      control: (
+        <Segmented
+          label="Theme"
+          value={editor.resolvedTheme}
+          choices={[["light", "Light"], ["dark", "Dark"]]}
+          onChange={(theme) => update({ theme: theme as ThemeChoice })}
+          onReselect={(theme) => update({ theme: theme as ThemeChoice })}
+        />
+      ),
+    },
+    {
+      id: "accent",
+      label: "Accent colour",
+      below: (
+        <div className="swatches" role="radiogroup" aria-label="Accent colour">
+          {ACCENTS.map((accent) => {
+            const name = accent[0].toUpperCase() + accent.slice(1);
+            return (
+              <label key={accent} title={name} data-accent={accent}>
+                <input type="radio" name="accent" aria-label={name} checked={preferences.accent === accent} onChange={() => update({ accent })} />
+                <span aria-hidden="true" />
+              </label>
+            );
+          })}
+        </div>
+      ),
     },
     {
       id: "app-font",
@@ -234,6 +260,7 @@ export function AppSettingsWindow() {
   // Each row's marker and reset compare against the shipped default.
   const keys = {
     theme: "theme",
+    accent: "accent",
     "app-font": "appFont",
     "editor-font": "editorFont",
     "editor-font-size": "editorFontSize",
@@ -311,7 +338,7 @@ export function AppSettingsWindow() {
   ];
 
   const sections: SettingsSection[] = [
-    { id: "appearance", label: "Appearance", rows: appearance, content: <ThemeEditor /> },
+    { id: "appearance", label: "Appearance", rows: appearance },
     { id: "layout", label: "Layout", rows: layout },
     { id: "compile-save", label: "Compile and save", rows: compileAndSave },
     { id: "library", label: "Library", rows: library },

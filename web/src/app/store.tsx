@@ -23,7 +23,7 @@ import { useSaving } from "./saving";
 import { isDirty, makeTab, useDraftAutosave, useTabs } from "./tabs";
 import { useRetag } from "./tags";
 import { useToasts } from "./toasts";
-import type { CompileStatus, EditorHandle, Tab, Theme, Toast, ToastKind } from "./types";
+import type { CompileStatus, EditorHandle, Tab, Toast, ToastKind } from "./types";
 
 export { NEW_CHART } from "./tabs";
 
@@ -49,7 +49,6 @@ export interface EditorContextValue extends DriveState {
   outOfDate: boolean;
   pdf: ArrayBuffer | null;
   activeLine: number;
-  theme: Theme;
   resolvedTheme: "light" | "dark";
   preferences: Preferences;
   preferenceIssues: PreferenceIssue[];
@@ -84,7 +83,6 @@ export interface EditorContextValue extends DriveState {
   setChartDefault: (name: string, value: unknown) => void;
   resetChartDefault: (name: string) => void;
   resetChartDefaults: (names?: string[]) => void;
-  setTheme: (theme: Theme) => void;
   toggleSidebar: () => void;
   setSplitPct: (value: number) => void;
   setSinglePane: (pane: "editor" | "preview" | null) => void;
