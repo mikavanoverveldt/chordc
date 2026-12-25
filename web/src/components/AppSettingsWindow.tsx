@@ -1,6 +1,7 @@
 import { LibraryBackup } from "./LibraryBackup";
 import { ThemeEditor, ThemeGallery } from "./ThemeEditor";
 import { useEditor } from "../app/store";
+import { browserHost } from "../lib/host";
 import {
   APP_FONTS,
   DEFAULT_PREFERENCES,
@@ -271,6 +272,21 @@ export function AppSettingsWindow() {
       id: "version",
       label: "chordc",
       control: <output>Version {__APP_VERSION__}</output>,
+    },
+    {
+      id: "changelog",
+      label: "Changelog",
+      hint: "What is new in each version.",
+      control: (
+        <a
+          className="button"
+          href={browserHost ? "./changelog.html" : "https://mikavanoverveldt.github.io/chordc/changelog.html"}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Open changelog
+        </a>
+      ),
     },
     {
       id: "contact",

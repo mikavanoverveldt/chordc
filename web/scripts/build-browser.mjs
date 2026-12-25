@@ -96,10 +96,41 @@ function zipChordc() {
   return name;
 }
 
+// CHANGELOG.md in the privacy page's clothes. Knows only the Markdown that file
+// uses: headings, one-line bullets, `code`, **bold** and [links](https://...).
+function changelog() {
+  const inline = (text) =>
+    text
+      .split(/(`[^`]+`)/)
+      .map((part) => {
+        const safe = part.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+        if (/^`.+`$/.test(part)) return `<code>${safe.slice(1, -1)}</code>`;
+        return safe
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/\[([^\]]+)\]\((https:[^)"]+)\)/g, '<a href="$2">$1</a>');
+      })
+      .join("");
+  const body = fs
+    .readFileSync(path.join(root, "CHANGELOG.md"), "utf8")
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .map((line) => {
+      const [, mark, text] = /^(#{1,3}|-) (.*)$/.exec(line) ?? [null, "", line];
+      const tag = mark === "-" ? "li" : mark ? `h${mark.length}` : "p";
+      return `<${tag}>${inline(text)}</${tag}>`;
+    })
+    .join("\n")
+    .replace(/(?:<li>.*\n?)+/g, (items) => `<ul>\n${items.trimEnd()}\n</ul>\n`);
+  const page = fs.readFileSync(path.join(web, "public-browser", "privacy.html"), "utf8");
+  const top = page.slice(0, page.indexOf("<h1>")).replace("<title>Privacy", "<title>Changelog");
+  return `${top}${body}</main>\n</body>\n</html>\n`;
+}
+
 await build({ root: web, configFile: path.join(web, "vite.browser.config.ts") });
 for (const name of ["_headers", "privacy.html", "site-note.js"]) {
   fs.copyFileSync(path.join(web, "public-browser", name), path.join(out, name));
 }
+fs.writeFileSync(path.join(out, "changelog.html"), changelog());
 for (const name of ["LICENSE", "THIRD_PARTY_NOTICES.txt"]) {
   fs.copyFileSync(path.join(root, name), path.join(out, name));
 }
