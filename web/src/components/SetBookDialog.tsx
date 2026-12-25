@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as pdfjs from "pdfjs-dist";
 import { api } from "../api/client";
-import type { LibraryChart } from "../api/types";
+import type { LibraryChart, SetBreak } from "../api/types";
 import { mergeCompileOptions } from "../app/compile";
 import { useEditor } from "../app/store";
 import { errorMessage } from "../app/toasts";
@@ -35,6 +35,7 @@ const storedContents = () => {
 export function SetBookDialog({
   name,
   songs,
+  breaks = [],
   sort,
   print,
   onClose,
@@ -42,6 +43,8 @@ export function SetBookDialog({
   name: string;
   /** In playing order. */
   songs: LibraryChart[];
+  /** Headings for the contents page; they belong to the set order only. */
+  breaks?: SetBreak[];
   sort: SortState;
   print: boolean;
   onClose: () => void;
@@ -85,7 +88,11 @@ export function SetBookDialog({
         );
         charts.push({ name: song.title, source, options });
       }
-      const { blob } = await api.exportSet(charts, preferences.chartDefaults, contents, name);
+      const headings = (sort.field === "set" ? breaks : []).map(({ name, before }) => {
+        const at = songs.findIndex((song) => song.path === before);
+        return { at: at < 0 ? songs.length : at, name };
+      });
+      const { blob } = await api.exportSet(charts, preferences.chartDefaults, contents, name, headings);
       if (!open.current) return;
       if (print) {
         const task = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });

@@ -39,7 +39,8 @@ from ..sections import sections
 from ..set_book import compile_set
 from ..text_export import chart_text
 from ..transpose import transpose_source
-from .breaks import listed_breaks, place_breaks, shift_breaks, tidy_breaks
+from .breaks import (listed_breaks, place_breaks, shift_breaks, tidy_breaks,
+                     valid_name)
 
 TEXT_SUFFIXES = {".txt", ".text", ".chord", ".chart", ".crd", ".chords",
                  ".sheet"}
@@ -1063,11 +1064,18 @@ class EditorService:
             "format must be pdf, html, txt, chat, midi, midi-click or warnings")
 
     def export_set(self, charts: Any, options: Any, contents: Any,
-                   title: Any) -> tuple[bytes, str, str]:
-        """``charts`` are ``{name, source, options}`` in playing order."""
+                   title: Any, breaks: Any = None) -> tuple[bytes, str, str]:
+        """``charts`` are ``{name, source, options}`` in playing order;
+        ``breaks`` are ``{at, name}``, a heading before chart number ``at``."""
         if not (isinstance(charts, list) and charts
                 and all(isinstance(chart, dict) for chart in charts)):
             raise ServiceError("there are no songs to export")
+        breaks = [] if breaks is None else breaks
+        if not (isinstance(breaks, list) and all(
+                isinstance(item, dict) and valid_name(item.get("name"))
+                and type(item.get("at")) is int
+                and 0 <= item["at"] <= len(charts) for item in breaks)):
+            raise ServiceError("each break needs a place and a name")
         title = str(title or "").strip() or "Set"
         try:
             settings, _ = api._split_options(self._options(options),
@@ -1079,7 +1087,10 @@ class EditorService:
                     self._check_source(chart.get("source")),
                     *api._split_options(self._options(chart.get("options")),
                                         self.base_settings)))
-            result = compile_set(songs, settings, title, contents is not False)
+            result = compile_set(
+                songs, settings, title, contents is not False,
+                sorted(((item["at"], item["name"].strip()) for item in breaks),
+                       key=lambda item: item[0]))
         except ValueError as exc:
             raise ServiceError(str(exc)) from None
         data = render_pdf_bytes(result, settings, title=title)

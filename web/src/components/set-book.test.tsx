@@ -26,6 +26,8 @@ beforeEach(async () => {
       chartOverrides: { "new.txt": { transpose: 2 } },
     },
   } as never);
+  // Its delayed save would otherwise fail after the last test.
+  vi.spyOn(api, "savePreferences").mockResolvedValue({ issues: [] } as never);
   vi.spyOn(api, "vocabulary").mockResolvedValue({} as never);
   vi.spyOn(api, "tree").mockResolvedValue({ folder: "/music", storage: "local", entries: [] } as never);
   const chart = (path: string, title: string, edited: number) => ({
@@ -35,7 +37,10 @@ beforeEach(async () => {
     folder: "/music", folders: [], recent: [], counts: {},
     charts: [chart("old.txt", "Old", 1), chart("new.txt", "New", 2), chart("other.txt", "Other", 3)],
     compilations: [
-      { id: "1", name: "Friday", charts: ["old.txt", "new.txt"], copies: [] },
+      {
+        id: "1", name: "Friday", charts: ["old.txt", "new.txt"], copies: [],
+        breaks: [{ name: "Set 2", before: "new.txt" }, { name: "Encore", before: null }],
+      },
       { id: "2", name: "Empty", charts: [], copies: [] },
     ],
   } as never);
@@ -63,6 +68,14 @@ it("sends every song in list order, with its own options, without the search fil
   expect([contents, title]).toEqual([true, "Friday"]);
   expect(utils.downloadBlob).toHaveBeenCalledWith(expect.anything(), "Friday.pdf");
   expect(screen.queryByTestId("set-book-dialog")).toBeNull();
+});
+
+it("sends the set breaks as contents headings", async () => {
+  openMenu("Friday");
+  fireEvent.click(screen.getByRole("menuitem", { name: "Export as one PDF" }));
+  fireEvent.click(screen.getByRole("button", { name: "Export PDF" }));
+  await pass();
+  expect(exportSet().mock.calls[0][4]).toEqual([{ at: 1, name: "Set 2" }, { at: 2, name: "Encore" }]);
 });
 
 it("remembers that the contents page was switched off", async () => {

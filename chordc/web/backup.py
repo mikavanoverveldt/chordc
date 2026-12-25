@@ -214,18 +214,21 @@ def restore_zip(service: EditorService, encoded: Any) -> dict:
         path = attempt(name, lambda: chart(parts, info))
         if path:
             restored[name] = path
-    compilations = 0
+    compilations = favourites = 0
     if books_info or (before and before["compilations"]):
-        compilations = attempt("compilations", lambda: _restore_books(
-            service, archive, books_info, before, restored, taken, fold)) or 0
+        compilations, favourites = attempt("compilations", lambda: _restore_books(
+            service, archive, books_info, before, restored, taken, fold)) or (0, 0)
     return {"ok": True, "added": added, "skipped": skipped, "copies": copies,
-            "compilations": compilations, "failures": failures}
+            "compilations": compilations, "favourites": favourites,
+            "failures": failures}
 
 
 def _restore_books(service: EditorService, archive: zipfile.ZipFile,
                    info: Optional[zipfile.ZipInfo], before: Optional[dict],
-                   restored: dict[str, str], taken: dict, fold) -> int:
-    """Add the zip's compilations that are not here already; how many."""
+                   restored: dict[str, str], taken: dict,
+                   fold) -> tuple[int, int]:
+    """Add the zip's compilations and favourite stars that are not here
+    already; how many of each."""
     books = []
     if info:
         if info.file_size > 4 * 1024 * 1024:
@@ -237,7 +240,7 @@ def _restore_books(service: EditorService, archive: zipfile.ZipFile,
         books = service._parse_compilations(raw)["compilations"]
     old = {book["id"]: book for book in (before or {}).get("compilations", [])}
     back = set(restored.values())
-    added, changed = 0, False
+    added, starred, changed = 0, 0, False
 
     def plain(chart: dict) -> dict:  # a Drive file id is not the new file's
         return {key: value for key, value in chart.items() if key != "id"}
@@ -284,6 +287,7 @@ def _restore_books(service: EditorService, archive: zipfile.ZipFile,
                 have = {fold(c["path"]) for c in stars["charts"]}
                 new = [c for c in book["charts"] if fold(c["path"]) not in have]
                 stars["charts"] += new
+                starred += len(new)
                 changed = changed or bool(new)
                 continue
             stem = name = book["name"].strip()
@@ -302,4 +306,4 @@ def _restore_books(service: EditorService, archive: zipfile.ZipFile,
                 added, changed = added + 1, True
         if changed:
             service._save_compilations(data)
-    return added
+    return added, starred

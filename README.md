@@ -399,7 +399,8 @@ type: number, title, key, capo and tempo, in set order, with its breaks.
 A compilation's menu (right-click, or `⋯` on touch) has **Export as one PDF**
 and **Print set**: every song in set order (or as the list is sorted), each on a new page,
 with page numbers running through the set. A contents page with each song's
-number, title, key and page, clickable in the PDF, can be switched off.
+number, title, key and page, clickable in the PDF, can be switched off; in set
+order it shows the breaks as headings.
 
 The library shows each song's length, and a compilation the total and how many
 songs are untimed. It is the front matter `duration: 3:45` (`m:ss` or

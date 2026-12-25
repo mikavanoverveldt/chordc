@@ -259,7 +259,7 @@ def _post(host, path: str, read_json: ReadJson) -> Response:
         if "charts" in data:    # a whole set as one PDF
             payload, content_type, filename = host.app.export_set(
                 data.get("charts"), data.get("options") or {},
-                data.get("contents"), data.get("title"))
+                data.get("contents"), data.get("title"), data.get("breaks"))
         else:
             payload, content_type, filename = host.app.export_bytes(
                 data.get("source", ""), data.get("options") or {},

@@ -45,3 +45,15 @@ def test_order_breaks_and_stars_survive_a_round_trip(tmp_path):
     assert shape(source) == (
         [("Gig", ["c.txt", "a.txt", "b.txt"], [{"name": "Set 2", "before": "a.txt"}])],
         ["b.txt"])
+
+
+def test_a_restore_that_only_adds_stars_says_so(tmp_path):
+    source = library(tmp_path / "source")
+    for name in "ab":
+        source.create(f"{name}.txt", "C\n")
+    source.update_compilation("favourites", add=["a.txt", "b.txt"])
+    data = backup_zip(source)
+    source.update_compilation("favourites", remove=["b.txt"])
+    done = restore(source, data)
+    assert (done["added"], done["compilations"], done["favourites"]) == (0, 0, 1)
+    assert restore(source, data)["favourites"] == 0

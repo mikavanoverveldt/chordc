@@ -1,9 +1,15 @@
 import { restoreSummary } from "./LibraryBackup";
 
-const done = { ok: true, added: 0, skipped: 0, copies: [], compilations: 0, failures: [] };
+const done = { ok: true, added: 0, skipped: 0, copies: [], compilations: 0, favourites: 0, failures: [] };
 
 it("says what a restore added, skipped, renamed and could not read", () => {
   expect(restoreSummary({ ...done, skipped: 3 })).toBe("Nothing new: all of it is already here.");
+  expect(restoreSummary({ ...done, skipped: 3, favourites: 2 })).toBe(
+    "Restored 2 favourites. 3 charts already here.",
+  );
+  expect(restoreSummary({ ...done, added: 2, compilations: 1, favourites: 1 })).toBe(
+    "Restored 2 charts, 1 compilation and 1 favourite.",
+  );
   expect(restoreSummary({ ...done, added: 1, skipped: 2, compilations: 2 })).toBe(
     "Restored 1 chart and 2 compilations. 2 charts already here.",
   );

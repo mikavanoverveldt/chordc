@@ -248,6 +248,8 @@ export interface RestoreBackupResponse {
   /** Added under a numbered name. */
   copies: string[];
   compilations: number;
+  /** Stars added to charts. */
+  favourites: number;
   failures: string[];
 }
 

@@ -14,10 +14,13 @@ const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 const some = (items: string[]) =>
   items.slice(0, 5).join(", ") + (items.length > 5 ? ` and ${items.length - 5} more` : "");
 
-export function restoreSummary({ added, skipped, compilations, copies, failures }: RestoreBackupResponse) {
-  const restored = [added && count(added, "chart"), compilations && count(compilations, "compilation")]
-    .filter(Boolean)
-    .join(" and ");
+export function restoreSummary({ added, skipped, compilations, favourites, copies, failures }: RestoreBackupResponse) {
+  const what = [
+    added && count(added, "chart"),
+    compilations && count(compilations, "compilation"),
+    favourites && count(favourites, "favourite"),
+  ].filter(Boolean);
+  const restored = [what.slice(0, -1).join(", "), what.at(-1)].filter(Boolean).join(" and ");
   const parts = [
     restored
       ? `Restored ${restored}.`
