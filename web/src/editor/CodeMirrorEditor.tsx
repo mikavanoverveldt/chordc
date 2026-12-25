@@ -58,8 +58,9 @@ import { api } from "../api/client";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { commentToggle, toggleComment } from "./toggleComment";
 import { isTouch } from "../lib/touch";
-import { frontMatterLineCount } from "../lib/frontmatter";
+import { frontMatterLineCount, readsGerman } from "../lib/frontmatter";
 import { selectedLines, transposeKeys, transposeSelection } from "./transposeSelection";
+import { degreeKeys, NO_KEY_MESSAGE } from "../lib/degrees";
 
 const setTokens = StateEffect.define<TokenLine[]>();
 const setDiagnostics = StateEffect.define<Diagnostic[]>();
@@ -376,7 +377,7 @@ export function CodeMirrorEditor() {
     vocabulary: editor.vocabulary,
     toast: editor.toast,
     compileOptions: editor.compileOptions,
-    german: editor.effective?.options.note_reading?.value === "german",
+    german: readsGerman(editor.effective),
   };
 
   useEffect(() => {
@@ -480,6 +481,10 @@ export function CodeMirrorEditor() {
         EditorView.lineWrapping,
         // Before defaultKeymap, which binds Mod-/ too.
         commentToggle,
+        degreeKeys(
+          () => callbacksRef.current.toast(NO_KEY_MESSAGE),
+          () => callbacksRef.current.german,
+        ),
         keymap.of([
           indentWithTab,
           ...transposeKeys(transpose),
@@ -525,6 +530,20 @@ export function CodeMirrorEditor() {
           changes: { from: selection.from, to: selection.to, insert: text },
           selection: { anchor: selection.from + text.length },
           scrollIntoView: true,
+        });
+        view.focus();
+      },
+      selection() {
+        const { from, to } = view.state.selection.main;
+        return { from, to };
+      },
+      edit(changes) {
+        const set = view.state.changes(changes);
+        const { from, to } = view.state.selection.main;
+        view.dispatch({
+          changes: set,
+          selection: { anchor: set.mapPos(from, -1), head: set.mapPos(to, 1) },
+          annotations: isolateHistory.of("full"),
         });
         view.focus();
       },

@@ -296,6 +296,15 @@ Chord completion lists the chart's own chords first, then the chords of the
 `key:` (or the last `[A]` key line) with their degree, such as `Am  vi`, then
 the rest.
 
+In the editor, `Alt+1` … `Alt+7` types that diatonic chord of the chart's key
+(`Alt+Shift` for sevenths; natural minor in a minor key). Select degrees such as
+`1 5 6m 4` or `I V vi IV` and right-click (on touch: **Insert**) for **Numbers to
+chords**, or select chords to turn them into numbers or Roman numerals (text to
+copy or convert back: the sheet draws chord names only). As with `--nns`,
+degrees count from the tonic's major scale (in A minor, C is `b3`), and a chart
+without a key uses C. On a Mac, Option combinations that type `[ ] | #` and the
+like keep typing them.
+
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
 Source line numbers start after the metadata block; **Settings → Layout →

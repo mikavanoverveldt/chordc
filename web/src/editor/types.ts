@@ -1,5 +1,8 @@
 export interface EditorHandle {
   insert(text: string): void;
+  selection(): { from: number; to: number };
+  /** Several edits as one undo step, leaving them selected. */
+  edit(changes: { from: number; to: number; insert: string }[]): void;
   replaceAll(text: string): void;
   /** `length` selects that many characters from the column. */
   jumpToLine(line: number, column?: number, length?: number): void;

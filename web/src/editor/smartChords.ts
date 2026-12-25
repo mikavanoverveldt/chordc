@@ -1,11 +1,9 @@
 /** Ranks chord completions: chords of the chart, then those of the key, then the rest. */
 
 import type { TokenLine } from "../api/types";
-import { parseFrontMatter } from "../lib/frontmatter";
+import { chartFields, KEY_CHANGE } from "../lib/frontmatter";
 import type { CompletionOption } from "./decorations";
 
-/** `[A]` alone on a line changes the key for the rows below it. */
-const KEY_LINE = /^\s*\[\s*([A-H][#b]?(?:m|-)?)\s*\]\s*$/;
 const LETTERS = "CDEFGAB";
 const NATURALS = [0, 2, 4, 5, 7, 9, 11];
 const ACCIDENTALS: Record<string, number> = { "#": 1, b: -1, "♯": 1, "♭": -1 };
@@ -20,10 +18,10 @@ const MAJOR: Degree[] = [
 ];
 // Natural minor, plus the major V that minor songs borrow from harmonic minor.
 const MINOR: Degree[] = [
-  ["i", 0, 0, "m"], ["ii°", 2, 1, "dim"], ["III", 3, 2, ""], ["iv", 5, 3, "m"],
-  ["v", 7, 4, "m"], ["VI", 8, 5, ""], ["VII", 10, 6, ""], ["V", 7, 4, ""],
+  ["i", 0, 0, "m"], ["ii°", 2, 1, "dim"], ["♭III", 3, 2, ""], ["iv", 5, 3, "m"],
+  ["v", 7, 4, "m"], ["♭VI", 8, 5, ""], ["♭VII", 10, 6, ""], ["V", 7, 4, ""],
   ["V7", 7, 4, "7"], ["i7", 0, 0, "m7"], ["iv7", 5, 3, "m7"], ["v7", 7, 4, "m7"],
-  ["IIImaj7", 3, 2, "maj7"], ["VImaj7", 8, 5, "maj7"], ["VII7", 10, 6, "7"], ["iiø7", 2, 1, "m7b5"],
+  ["♭IIImaj7", 3, 2, "maj7"], ["♭VImaj7", 8, 5, "maj7"], ["♭VII7", 10, 6, "7"], ["iiø7", 2, 1, "m7b5"],
 ];
 
 /** The pitch class of a written note; German `H` is B and German `B` is B flat. */
@@ -70,12 +68,8 @@ export function diatonicChords(key: string, german = false): { name: string; deg
 
 /** The key in force at the end of `textBefore`: the last key line, else the front matter. */
 export function keyAt(source: string, textBefore: string): string {
-  const changes = textBefore.split("\n").map((line) => KEY_LINE.exec(line)?.[1]);
-  const change = changes.reverse().find(Boolean);
-  if (change) return change;
-  // As the compiler reads it: comment lines may precede the block, and `Key:` counts.
-  const { fields } = parseFrontMatter(source.replace(/^(\s*#.*\n)+/, ""));
-  return Object.entries(fields).find(([name]) => name.toLowerCase() === "key")?.[1] ?? "";
+  const changes = textBefore.split("\n").map((line) => KEY_CHANGE.exec(line)?.[1]);
+  return changes.reverse().find(Boolean) ?? chartFields(source).key ?? "";
 }
 
 /** The chords written in the chart, most used first, as the tokenizer saw them. */
