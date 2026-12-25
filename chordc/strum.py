@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from .rhythm import meter as read_meter
+
 _LINE_RE = re.compile(r"^STRUM(?=\s)")
 _STROKE_RE = re.compile(r">?[DUX-]|[DUX-]>", re.I)
 
@@ -41,8 +43,7 @@ def stroke(word: str) -> tuple[str, bool]:
 
 def counting(meter: str) -> tuple[int, bool]:
     """``(eighths per bar, count "1 & 2 &")``; 3:8, 6:8 ... count each eighth."""
-    m = re.fullmatch(r"\s*(\d+)\s*[:/]\s*(\d+)\s*", meter or "")
-    num, den = (int(m[1]), int(m[2])) if m else (4, 4)
+    num, den = read_meter(meter)
     if not 1 <= num <= 16 or den not in (2, 4, 8):
         num, den = 4, 4
     return (num, False) if den == 8 else (num * 8 // den, True)

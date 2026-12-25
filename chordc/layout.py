@@ -452,7 +452,7 @@ class Layout:
             elif isinstance(b, strum.Strum):
                 strum.draw(self, b, strum.meter_after(blocks[idx + 1:],
                                                      self.meter))
-                self._above = "other"
+                self._above = "strum"       # counts right down to its foot
             elif isinstance(b, Ruler):
                 self._break_before(self.m["ruler"])
                 self._draw_ruler(b)
@@ -1673,7 +1673,13 @@ class Layout:
                                 for a in boxes for b in placed
                                 if a[0] < b[2] and b[0] < a[2]])
             self._move(lanes["below"], drop)
-            placed += [(a, b + drop, c, d + drop) for a, b, c, d in boxes]
+            boxes = [(a, b + drop, c, d + drop) for a, b, c, d in boxes]
+            if boxes and "rhythm" in lanes["below"][0].meta:
+                # one strip across the row: dynamics and hairpins go under it,
+                # level with each other, not between its notes
+                boxes = [(info.left, min(b[1] for b in boxes),
+                          info.right, max(b[3] for b in boxes))]
+            placed += boxes
         deep = max((box[3] for box in placed), default=foot) - foot
         return deep + 3.0 * self.k if deep > 0 else 0.0
 
@@ -1919,6 +1925,12 @@ class Layout:
             placed += [(a, b - lift, c, d - lift) for a, b, c, d in boxes]
         below = self._above in ("title", "text")
         top = self._barline_geom(y)[0] - self._gap() - room
+        # a strum pattern counts right down to its foot; a ruler is a line
+        # there too, which only the newer marks can reach
+        if self._above == "strum" or self._above == "other" and any(
+                p.meta.get("role") in ("mark", "alternate")
+                for _rank, prims in self._marks for p in prims):
+            top = self._row_top
         over = max([0.0] + [
             top - y0 for x0, y0, x1, _y1 in placed if not below or any(
                 x0 < right + 4.0 * self.k and left - 4.0 * self.k < x1
