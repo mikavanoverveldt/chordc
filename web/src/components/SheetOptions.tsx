@@ -180,6 +180,8 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       segmented("minor_style", "Minor", [["m", "Am"], ["dash", "A−"], ["mi", "Ami"], ["min", "Amin"]], "m"),
       segmented("dim_style", "Diminished", [["dim", "Bdim"], ["circle", "B°"]], "dim"),
       segmented("hdim_style", "Half-diminished", [["m7b5", "Bm7♭5"], ["circle", "Bø7"]], "m7b5"),
+      row("chord_legend", "Chords in this song", undefined,
+        <Switch label="Chords in this song" checked={Boolean(value("chord_legend", false))} onChange={checked => editor.setOption("chord_legend", checked)} />),
     ] },
     { id: "fonts", label: "Fonts", rows: [
       select("chord_font", "Chords", chordFonts, "chordsheet-font"),

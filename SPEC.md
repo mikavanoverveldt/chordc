@@ -465,6 +465,12 @@ title text (not the box). Custom: `P1 #f53497`,
   grows by at least 40 pt. They may overhang a narrow slot.
 * `//` rows: five per row at a 114 x 85 pt pitch (deep shapes get a taller
   row), titled with the literal name centred above the grid.
+* The `chord_legend` option (off by default) draws a strip under the header of
+  each chart's first page: one named diagram per distinct chord in the bars, in
+  order of first appearance, found as for inline diagrams (so after
+  transposition and capo shapes). It wraps as needed; a chord with no shape is
+  left out and named in a warning, and nothing is drawn when diagrams are off.
+  Nashville labels follow `[key]` lines, as in the bars.
 * Without a diagram mark, `C7'` .. `C7'''` draw 1-3 small asterisks above the
   chord.
 * Dictionaries: guitar, ukulele, mandolin, DADGAD guitar (generated shapes

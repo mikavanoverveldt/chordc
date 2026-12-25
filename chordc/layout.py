@@ -22,6 +22,7 @@ from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
 from .config import Settings
 from . import songmap, symbols
 from .bar_numbers import bar_numbers, draw_bar_number
+from .chord_legend import draw_chord_legend
 from .credits import HEIGHT as CREDITS_HEIGHT, credits_text
 from .fill_page import fill_page
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
@@ -473,6 +474,8 @@ class Layout:
             self._section = None
             self._new_page()
             songmap.draw(self)
+            if self.s.chord_legend and self.show_diagrams:
+                draw_chord_legend(self)
             blocks = self.doc.blocks
         groups = self._repeat_groups(blocks)
         for idx, b in enumerate(blocks):
