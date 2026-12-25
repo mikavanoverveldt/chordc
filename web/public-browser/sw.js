@@ -1,8 +1,7 @@
 // The browser-only site, kept for use without a network. scripts/build-browser.mjs
-// writes VERSION and FILES above this: every build's sw.js differs, and each
+// writes PREFIX, VERSION and FILES above this: every build's sw.js differs, and each
 // version holds one complete copy of the site.
-const PREFIX = "chordc-site-"; // the origin's caches may be shared with other sites
-const CACHE = PREFIX + VERSION;
+const CACHE = PREFIX + VERSION; // the origin's caches are shared, with the beta site too
 const URLS = new Set(FILES.map((file) => new URL(file, self.location.href).href));
 
 self.addEventListener("install", (event) => {

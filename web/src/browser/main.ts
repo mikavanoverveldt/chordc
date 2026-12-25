@@ -4,7 +4,7 @@ import "../styles/loading.css";
 import { LIBRARY_PROGRESS_EVENT, setTransport } from "../api/client";
 import { googleConfigured, installGoogle, storedSession } from "./google";
 import { installOffline, reloadNewest } from "./offline";
-import { createTransport, type Role, type WorkerLike } from "./transport";
+import { BETA, createTransport, DATA, type Role, type WorkerLike } from "./transport";
 
 const root = document.getElementById("root")!;
 
@@ -19,7 +19,7 @@ function showLoading(text: string) {
   const status = element("p", "muted", text);
   status.setAttribute("role", "status");
   const content = element("div", "loading-content");
-  content.append(element("span", "wordmark", "chordc"), status);
+  content.append(element("span", "wordmark", BETA ? "chordc beta" : "chordc"), status);
   const screen = element("main", "loading-screen");
   screen.append(content);
   root.replaceChildren(screen);
@@ -41,7 +41,7 @@ function showError(title: string, detail: string, action: string, onClick: () =>
 const lockLibrary = () =>
   new Promise<boolean>((resolve, reject) => {
     navigator.locks
-      .request("chordc-library", { ifAvailable: true }, (lock) => {
+      .request(BETA ? "chordc-library-beta" : "chordc-library", { ifAvailable: true }, (lock) => {
         resolve(lock !== null);
         return lock ? new Promise<never>(() => undefined) : undefined;
       })
@@ -68,8 +68,8 @@ async function boot() {
     JSON.stringify({
       role,
       storage: localStorage.getItem("chordc.storage") === "drive" ? "drive" : "local",
-      folder: "/data/library",
-      appData: "/data/app",
+      folder: `${DATA}/library`,
+      appData: `${DATA}/app`,
       googleConfigured,
       session: role === "library" ? storedSession() : null,
     });

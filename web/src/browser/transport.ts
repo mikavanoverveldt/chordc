@@ -4,6 +4,10 @@
  * aborted one is never sent.
  */
 
+/** The beta site shares its origin with the real one, so it stores its charts apart. */
+export const BETA = import.meta.env.VITE_BETA === "1";
+export const DATA = BETA ? "/data-beta" : "/data";
+
 export type Role = "compute" | "library";
 
 export type ToWorker =

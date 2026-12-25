@@ -12,6 +12,7 @@ function serviceWorker() {
   const handlers: Record<string, (event: never) => void> = {};
   const stores = new Map<string, Map<string, string>>([
     ["chordc-site-old", new Map()],
+    ["chordc-beta-old", new Map()],
     ["another-app", new Map()],
   ]);
   const caches = {
@@ -35,8 +36,8 @@ function serviceWorker() {
   const Request = class {
     constructor(public url: string) {}
   };
-  new Function("self", "caches", "Request", "VERSION", "FILES", source)(
-    self, caches, Request, "new", ["./", "assets/app-1.js"],
+  new Function("self", "caches", "Request", "PREFIX", "VERSION", "FILES", source)(
+    self, caches, Request, "chordc-site-", "new", ["./", "assets/app-1.js"],
   );
   const run = async (type: string) => {
     let work: Promise<unknown> = Promise.resolve();
@@ -70,7 +71,7 @@ describe("the service worker", () => {
     const worker = serviceWorker();
     await worker.run("install");
     await worker.run("activate");
-    expect([...worker.stores.keys()]).toEqual(["another-app", "chordc-site-new"]);
+    expect([...worker.stores.keys()]).toEqual(["chordc-beta-old", "another-app", "chordc-site-new"]);
     expect(worker.self.skipWaiting).not.toHaveBeenCalled();
     worker.message("skipWaiting");
     expect(worker.self.skipWaiting).toHaveBeenCalled();

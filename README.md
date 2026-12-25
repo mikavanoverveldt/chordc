@@ -545,8 +545,10 @@ visitor's first load.
     npm run build:browser          # writes dist/browser/
 
 `.github/workflows/pages.yml` publishes it to GitHub Pages on every push to
-`main`, reading the three Google Drive values below from repository variables
-of the same names. To host it elsewhere, upload `dist/browser/` as it is from the
+`main` or `dev`, reading the three Google Drive values below from repository
+variables of the same names: `main` as the site itself, `dev` as
+[the beta](https://mikavanoverveldt.github.io/chordc/beta/) (`VITE_BETA=1`), which
+keeps its own charts in the browser; Google Drive is the same for both. To host it elsewhere, upload `dist/browser/` as it is from the
 repository root to Cloudflare Pages
 (`npx wrangler pages deploy dist/browser`) or Netlify
 (`npx netlify deploy --dir dist/browser --prod`). Those two read its `_headers`

@@ -4,7 +4,7 @@
  */
 import type { PyodideInterface } from "pyodide";
 import { download } from "./download";
-import type { FromWorker, Role, ToWorker } from "./transport";
+import { DATA, type FromWorker, type Role, type ToWorker } from "./transport";
 
 type Browser = {
   start(config: string): void;
@@ -94,8 +94,8 @@ async function start(base: string, config: string) {
 
   if (role === "library") {
     progress("Opening your charts…");
-    py.FS.mkdirTree("/data");
-    py.FS.mount(py.FS.filesystems.IDBFS, {}, "/data");
+    py.FS.mkdirTree(DATA);
+    py.FS.mount(py.FS.filesystems.IDBFS, {}, DATA);
     // Python must not see the folder before the stored charts are in it.
     await syncfs(true).catch((error) => {
       throw new Error(

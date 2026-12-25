@@ -13,6 +13,7 @@ const out = path.join(root, "dist", "browser");
 const py = path.join(out, "py");
 const pyodide = path.join(web, "node_modules", "pyodide");
 const cache = path.join(web, "node_modules", ".cache", "chordc-wheels");
+const beta = process.env.VITE_BETA === "1"; // lives beside the real site, on the same origin
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 
 const lock = JSON.parse(fs.readFileSync(path.join(pyodide, "pyodide-lock.json"), "utf8"));
@@ -116,7 +117,13 @@ fs.writeFileSync(path.join(py, "manifest.json"), JSON.stringify(manifest) + "\n"
 
 // Installable from here, not from the folder above as under `chordc serve`.
 const app = path.join(out, "manifest.webmanifest");
-const installed = { ...JSON.parse(fs.readFileSync(app, "utf8")), start_url: "./", scope: "./" };
+const named = beta ? { name: "chordc beta", short_name: "chordc beta" } : {};
+const installed = { ...JSON.parse(fs.readFileSync(app, "utf8")), ...named, start_url: "./", scope: "./" };
+if (beta) {
+  const index = path.join(out, "index.html");
+  const html = fs.readFileSync(index, "utf8");
+  fs.writeFileSync(index, html.replace("<title>chordc editor</title>", "<title>chordc beta</title>"));
+}
 fs.writeFileSync(app, JSON.stringify(installed, null, 2) + "\n");
 
 // The service worker keeps every file of this build for use offline.
@@ -128,6 +135,6 @@ const files = fs
 const revision = sha256(files.map((name) => name + sha256(fs.readFileSync(path.join(out, name)))).join());
 fs.writeFileSync(
   path.join(out, "sw.js"),
-  `const VERSION = "${revision.slice(0, 16)}";\nconst FILES = ${JSON.stringify(["./", ...files])};\n` +
+  `const PREFIX = "${beta ? "chordc-beta-" : "chordc-site-"}";\nconst VERSION = "${revision.slice(0, 16)}";\nconst FILES = ${JSON.stringify(["./", ...files])};\n` +
     fs.readFileSync(path.join(web, "public-browser", "sw.js"), "utf8"),
 );
