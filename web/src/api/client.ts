@@ -161,6 +161,11 @@ export class ApiClient {
   // -- reads ---------------------------------------------------------
   tree = () => this.request<TreeResponse>("/api/tree");
   library = () => this.request<LibraryResponse>("/api/library");
+  /** Charts playing a chord progression, with the sections it is in. */
+  search = (chords: string) =>
+    this.request<{ ok: boolean; matches: Record<string, string[]> }>(
+      "/api/search?chords=" + encodeURIComponent(chords),
+    );
   readFile = (path: string) =>
     this.request<FileResponse>("/api/file?path=" + encodeURIComponent(path));
   /** Like readFile, but omits the text when the file still has `revision`. */

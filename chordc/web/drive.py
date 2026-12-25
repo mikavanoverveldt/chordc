@@ -875,6 +875,10 @@ class DriveService(EditorService):
         path, source, _revision = self.read_revision(rel)
         return path, source
 
+    def _search_entries(self) -> list[dict]:
+        self._sync_account()
+        return super()._search_entries()
+
     def _library_source(self, entry: dict) -> str:
         return decode_chart(self._content(self._existing(entry["path"])))
 

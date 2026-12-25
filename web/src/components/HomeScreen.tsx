@@ -36,6 +36,7 @@ import { SelectionMenu } from "./home/SelectionMenu";
 import { useSetOrder } from "./home/setOrder";
 import { useSetBreaks } from "./home/useSetBreaks";
 import { SongLength } from "./home/SongLength";
+import { FoundIn, ProgressionEmpty, useProgressionSearch } from "./home/progressionSearch";
 import { ExportMenu } from "./ExportMenu";
 import { SetBookDialog } from "./SetBookDialog";
 import { FavouriteButton, setFavourites } from "./FavouriteButton";
@@ -233,9 +234,15 @@ export function HomeScreen({
   );
 
   const shownSort = openBook ? bookSort : sort;
+  const progression = useProgressionSearch(query, library);
+  const matches = progression?.matches;
+  const needle = progression ? "" : query;
   const rows = useMemo(
-    () => visibleCharts(charts, library?.recent ?? [], section, keyFilter, query, shownSort, books),
-    [books, charts, keyFilter, library?.recent, query, section, shownSort],
+    () => visibleCharts(
+      matches ? charts.filter((chart) => matches[chart.path]) : charts,
+      library?.recent ?? [], section, keyFilter, needle, shownSort, books,
+    ),
+    [books, charts, keyFilter, library?.recent, matches, needle, section, shownSort],
   );
   // Songs are only moved, and breaks only shown, while the list is the whole set in its own order.
   const wholeSet =
@@ -289,15 +296,15 @@ export function HomeScreen({
   }, [books, library, section]);
 
   useEffect(() => {
-    // Before the library arrives there are no rows to prune against.
-    if (!library) return;
+    // Before the library (or a chord search) arrives there are no rows to prune against.
+    if (!library || progression?.pending) return;
     setSelectedPaths((prev) => {
       const visible = new Set(visiblePaths);
       const next = prev.filter((path) => visible.has(path));
       return next.length === prev.length ? prev : next;
     });
     setAnchorPath((prev) => (prev && visiblePaths.includes(prev) ? prev : null));
-  }, [library, visiblePaths]);
+  }, [library, progression?.pending, visiblePaths]);
 
   useEffect(() => {
     if (selectAllRef.current) {
@@ -1194,7 +1201,7 @@ export function HomeScreen({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={touch ? "Search" : "Search by title, artist, key or lyrics"}
+              placeholder={touch ? "Search" : "Title, artist, key, lyrics or chords: C F G"}
               onKeyDown={(event) => {
                 // Put the on-screen keyboard away so the results show.
                 if (touch && event.key === "Enter") event.currentTarget.blur();
@@ -1310,7 +1317,13 @@ export function HomeScreen({
               </EmptyState>
             )}
             {!loading && !error && charts.length > 0 && rows.length === 0 && (
-              filtering ? (
+              progression ? (
+                <ProgressionEmpty
+                  search={progression}
+                  narrowed={section.kind !== "all" || keyFilter !== "any"}
+                  onClear={clearFilters}
+                />
+              ) : filtering ? (
                 <EmptyState
                   title="No charts match."
                   actions={
@@ -1469,7 +1482,8 @@ export function HomeScreen({
                           onToggle={(on) => void star([chart.path], on)}
                         />
                       </span>
-                      <LyricMatch chart={chart} query={query} />
+                      <LyricMatch chart={chart} query={needle} />
+                      <FoundIn sections={matches?.[chart.path]} />
                     </span>
                     <span role="cell" className="home-artist home-col-artist" title={chart.artist}>
                       {chart.artist}

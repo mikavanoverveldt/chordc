@@ -126,6 +126,8 @@ def _get(host, path: str, q) -> Response:
         name = f"chordc-backup-{time.strftime('%Y-%m-%d')}.zip"
         return (backup.backup_zip(host.app), "application/zip", 200,
                 {"Content-Disposition": f'attachment; filename="{name}"'})
+    if path == "/api/search":
+        return json_response(host.app.search_chords(q("chords")))
     if path == "/api/file":
         rel, source, revision = host.app.read_revision(q("path"))
         payload = {"ok": True, "path": rel, "revision": revision}
