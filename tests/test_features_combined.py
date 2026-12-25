@@ -32,7 +32,7 @@ def _texts(result, role):
 def test_a_multi_bar_rest_counts_as_its_bars(tmp_path):
     chart = "---\ntempo: 120\nmap: auto\n---\n: Intro\nR8\nC\n( G D ) x2\n"
     lay, result = compile_source(chart, Settings(bar_numbers="row"))
-    assert auto_entries(lay) == ["Intro 13"]
+    assert auto_entries(lay) == ["Intro 11 (13 played)"]
     assert [p.text for p in _texts(result, "bar_number")] == ["1", "9", "10"]
     assert duration_seconds(lay.doc) == 13 * 2
     rows = EditorService(tmp_path).compile_payload(chart, {})["rows"]

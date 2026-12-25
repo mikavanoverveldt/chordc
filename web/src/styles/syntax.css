@@ -96,8 +96,6 @@
 .cm-diag-tooltip p { margin: 0; }
 .cm-chord-card { min-width: 180px; max-width: 280px; padding: var(--sp-3); font-size: var(--fs-sm); line-height: 1.4; }
 .cm-chord-card p, .cm-chord-card figure { margin: 0; }
-/* The pointer rests on the chord it right-clicked: the menu goes on top. */
-body:has(.source-context-menu) .cm-tooltip:has(.cm-chord-card) { display: none; }
 .cm-chord-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4); }
 .cm-chord-head strong { font-size: var(--fs-md); }
 .cm-chord-notes { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: var(--sp-2) 0; padding: 0; list-style: none; }

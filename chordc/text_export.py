@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from .articulations import NAMES as ARTICULATIONS
 from .compile import RenderOptions, compile_source
 from .config import Settings
 from .cues import NAMES as CUES
@@ -11,6 +12,7 @@ from .dynamics import NAMES as DYNAMICS
 from .inline_lyrics import LyricLine, _mid_word
 from .layout import Layout
 from .lyrics import parse_markdown
+from .marks import Mark
 from .parser import (Bar, ChordRow, Item, PageBreak, SectionTitle, TextLine)
 from .strum import Strum
 
@@ -61,12 +63,36 @@ def _place(labels: list) -> str:
     return line
 
 
-def _above(it: Item) -> list:
-    """What a slot prints over the bar: its note, cues and dynamics."""
-    return [it.annotation,
-            *(m.name if m.name in DYNAMICS else
-              " ".join([m.name.upper()] * (m.name != "text") + [m.arg])
-              for m in it.marks if m.name in (*CUES, *DYNAMICS))]
+def _mark(lay: Layout, m: Mark, of: str) -> str:
+    """A mark without a place in the cue words, in brackets; ``of`` names its
+    chord when the bar has several."""
+    if m.name in ARTICULATIONS:
+        words = m.name
+    elif m.name == "span":
+        words, of = lay._transpose_text(m.arg) or "bracket", ""
+    elif m.name == "rhythm":
+        words, of = f"rhythm {m.arg}", ""
+    else:
+        words, of = {"<": "cresc", ">": "dim", "end": "end hairpin",
+                     "endspan": "end bracket"}.get(m.name, ""), ""
+    return f"[{of} {words}]".replace("[ ", "[") if words else ""
+
+
+def _above(lay: Layout, bar: Bar, word) -> list:
+    """What the slots of ``bar`` print over it: notes and marks."""
+    out = []
+    for it in bar.items:
+        of = _item(lay, it) if len(bar.items) > 1 else ""
+        out.append(word(it.annotation or ""))
+        for m in it.marks:
+            if m.name in DYNAMICS:
+                out.append(m.name)
+            elif m.name in CUES:
+                out.append(word(" ".join(
+                    [m.name.upper()] * (m.name != "text") + [m.arg])))
+            else:
+                out.append(_mark(lay, m, of))
+    return out
 
 
 def _lyric(lay: Layout, block: LyricLine) -> list[str]:
@@ -139,13 +165,15 @@ def _row(lay: Layout, row: ChordRow, cells: list, widths: list,
         start = len(line)
         line += text.ljust(widths[col])
         line += (" :" if bar.repeat_close else "  ") if repeats else " "
-        for marker in (bar.marker if bar.marker_pos == "start" else None,
-                       instead, *(t for a in bar.items for t in _above(a)),
-                       bar.marker if bar.marker_pos == "end" else None,
-                       bar.end_marker):
-            if marker:
-                words = " ".join(_MARKS.get(w, w) for w in marker.split())
-                above.append((start, note(words)))
+        def word(text):
+            return note(" ".join(_MARKS.get(w, w) for w in text.split()))
+
+        for text in (word((bar.marker_pos == "start" and bar.marker) or ""),
+                     word(instead or ""), *_above(lay, bar, word),
+                     word((bar.marker_pos == "end" and bar.marker) or ""),
+                     word(bar.end_marker or "")):
+            if text:
+                above.append((start, text))
         if bar.repeat_close and bar.repeat_times:
             if col == len(cells) - 1:
                 times = " " + bar.repeat_times

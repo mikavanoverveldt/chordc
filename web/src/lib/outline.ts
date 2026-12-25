@@ -55,12 +55,22 @@ export function findSections(source: string): Section[] {
   return found;
 }
 
-/** Total bars the sheet draws for a section, from the compiled rows. */
+/** Bars written in a section, from the compiled rows. */
 export function barCount(section: Section, rows: { line: number; bars?: number }[]): number {
   return rows.reduce(
     (sum, row) => (row.line > section.start && row.line <= section.end ? sum + (row.bars ?? 0) : sum),
     0,
   );
+}
+
+type Bars = Parameters<typeof barCount>[1];
+
+/** "7 bars (10 played)": written bars, and the played total when it differs (as the song map). */
+export function barLabel(section: Section, rows: Bars, replays: Bars = []): string {
+  const written = barCount(section, rows);
+  if (!written) return "";
+  const played = written + barCount(section, replays);
+  return `${written} ${written === 1 ? "bar" : "bars"}${played === written ? "" : ` (${played} played)`}`;
 }
 
 /** A section's own lines and the gap after it. */

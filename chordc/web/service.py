@@ -22,7 +22,7 @@ import unicodedata
 from pathlib import Path, PureWindowsPath
 from typing import Any, Optional
 
-from .. import api, progression
+from .. import api, progression, songmap
 from ..chart_layout import LAYOUT_KEYS
 from ..chordshapes import chord_shapes
 from ..compile import RenderOptions, compile_source
@@ -1010,6 +1010,7 @@ class EditorService:
             "rows": rows,
             "spots": spots,
             "sections": sections(result.pages),
+            "replays": songmap.replays(lay),
             "chords": chord_shapes(lay, result),
             "pages": len(result.pages),
             "pageSize": {"width": result.pages[0].width,
