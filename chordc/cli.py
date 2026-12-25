@@ -55,6 +55,8 @@ def _build_parser() -> argparse.ArgumentParser:
                         "defaults to the file's modification date")
     p.add_argument("--no-footer", action="store_true",
                    help="do not draw the footer line")
+    p.add_argument("--show-copyright", action="store_true",
+                   help="print the copyright line even without a CCLI number")
     p.add_argument("--page-numbers", default=None,
                    choices=["1", "1/3", "off"],
                    help="footer page-number format (default: 1/3)")
@@ -162,6 +164,8 @@ def _settings_from_args(args) -> Settings:
             overrides["show_diagrams"] = False
     if args.no_footer:
         overrides["footer"] = False
+    if args.show_copyright:
+        overrides["show_copyright"] = True
     if args.page_numbers:
         overrides["page_numbers"] = args.page_numbers
     return settings.merged(overrides) if overrides else settings

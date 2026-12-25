@@ -300,6 +300,8 @@ class Document:
     capo: Optional[int] = None
     url: str = ""
     date: str = ""
+    copyright: str = ""
+    ccli: str = ""
     lyrics: str = ""
     source: str = ""
     warnings: list = field(default_factory=list)
@@ -313,7 +315,7 @@ class Document:
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
                "time", "tempo", "url", "date", "lyrics", "subtitle",
-               "copyright"}
+               "copyright", "ccli"}
 
 
 def split_front_matter(text: str):
@@ -1006,6 +1008,8 @@ class Parser:
         self.doc.tempo = meta.get("tempo") or None
         self.doc.url = meta.get("url", "")
         self.doc.date = meta.get("date", "")
+        self.doc.copyright = meta.get("copyright", "")
+        self.doc.ccli = meta.get("ccli", "")
         self.doc.lyrics = meta.get("lyrics", "")
         if "capo" in meta:
             line, col = locations.get("capo", (1, 1))
