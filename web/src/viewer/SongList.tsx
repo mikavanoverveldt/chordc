@@ -1,6 +1,7 @@
 /** The set the song was opened from: search it, pick from it. */
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { BookIcon, ChevronLeftIcon, FolderIcon, SearchIcon } from "../components/icons";
+import { openQuickSwitcher } from "../lib/quickSwitcher";
 import { foldText } from "../lib/utils";
 import type { SongSet } from "./types";
 
@@ -115,6 +116,18 @@ export function SongList({
           No song here matches “{query.trim()}”.
         </p>
       )}
+      <button
+        type="button"
+        className="button viewer-everywhere"
+        title="Find a song (Ctrl+K)"
+        onClick={() => {
+          openQuickSwitcher(query);
+          setQuery("");
+        }}
+      >
+        <SearchIcon />
+        Search whole library
+      </button>
     </aside>
   );
 }
