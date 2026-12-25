@@ -97,6 +97,7 @@ class Settings:
     chord_font: str = "chordsheet-font"     # or any text_font value
     section_style: str = "regular"          # regular | bold | italic
     info_line: bool = False                 # key / time / feel / capo
+    rehearsal_letters: bool = False         # boxed A, B, C before titles
 
     # -- layout --------------------------------------------------------
     font_size: str = "M"                    # M | S | XS

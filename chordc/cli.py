@@ -84,6 +84,8 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="section title style")
     p.add_argument("--info-line", action="store_true",
                    help="print key, time, feel and capo under the header")
+    p.add_argument("--rehearsal-letters", action="store_true",
+                   help="put boxed letters A, B, C before section titles")
     p.add_argument("--note-reading", default=None,
                    choices=["international", "german"],
                    help="how chord roots are read")
@@ -157,6 +159,8 @@ def _settings_from_args(args) -> Settings:
         overrides["section_style"] = args.section_style
     if args.info_line:
         overrides["info_line"] = True
+    if args.rehearsal_letters:
+        overrides["rehearsal_letters"] = True
     if args.note_reading:
         overrides["note_reading"] = args.note_reading
     if args.note_writing:

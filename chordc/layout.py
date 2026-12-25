@@ -33,6 +33,7 @@ from .spacing import (BOTTOM_MARGIN, LANES, PAGE_INSET, ROW_MIN, ROW_STEP,
 from .parser import (Bar, ChordRow, DiagramDef, DiagramLine, Document, Item,
                      Marker, PageBreak, Ruler, SectionTitle, TabRow, TextLine,
                      Warning)
+from .rehearsal import rehearsal_letters
 
 # --------------------------------------------------------------------------
 # Primitives
@@ -208,6 +209,8 @@ class Layout:
         self.info = (info_line_text(self, source_key or key or doc.key or "")
                      if settings.info_line else "")
         self.info_h = self.size["annotation"] * 1.35 if self.info else 0.0
+        self._letters = (rehearsal_letters(doc.blocks)
+                         if settings.rehearsal_letters else {})
 
     def _row_key_pc(self, key: str) -> int:
         """Displayed tonic of a ``[A]`` key line (it transposes too)."""
@@ -1055,11 +1058,19 @@ class Layout:
         elif style == "italic":
             font = "section_italic"
         font = self._style_font(b.style, font)
+        bold = font == "section_bold"
+        # a rehearsal letter has its own box, left of the title's
+        letter = self._letters.get(id(b), "")
+        letter_w = pre = 0.0
+        if letter:
+            letter_w = max(size * (1.35 if bold else 1.32), self._text_width(
+                letter, "section_bold", size) + 8.0)
+            pre = letter_w + 4.0
         # boxes and columns are sized by the bold width, whatever the style
         wide = max(("section_bold", font),
                    key=lambda f: self._text_width(text, f, size))
         text, size = self._shrink(text, wide, size,
-                                  self.staff_width - 14.0, TEXT_FLOOR)
+                                  self.staff_width - 14.0 - pre, TEXT_FLOOR)
         bw = self._bold_width(text, font, size)
         tw = self._text_width(text, font, size)
         # the box sits in its column (SPEC 1.3): left, centre or right
@@ -1069,13 +1080,21 @@ class Layout:
         elif b.box == 1:
             w = bw + 4.0
             box_left = self.staff_left + 265.8 / 533.28 * (
-                self.text_right - self.staff_left) - w / 2.0
+                self.text_right - self.staff_left) - (pre + w) / 2.0
         else:
             w = bw + 4.0
-            box_left = self.text_right + 1.16 - w
+            box_left = self.text_right + 1.16 - w - pre
         top = self._y + self.m["sect_box_top"]
-        y = self._title_box(box_left, top, w, size, font == "section_bold",
-                            {})
+        start = len(self._cur.prims)
+        if letter:
+            meta = {"line": b.line, "role": "rehearsal_letter"}
+            y = self._title_box(box_left, top, letter_w, size, bold, meta)
+            self._styled_text(
+                box_left + (letter_w - self._text_width(
+                    letter, "section_bold", size)) / 2.0,
+                y, letter, "section_bold", size, "", dict(meta))
+            box_left += pre
+        y = self._title_box(box_left, top, w, size, bold, {})
         first_text = len(self._cur.prims)
         self._styled_text(box_left + (w - tw) / 2.0, y, text, font, size,
                           b.style, {"line": b.line, "role": "section"})
@@ -1087,7 +1106,7 @@ class Layout:
         widths = [self._bold_width(c, inline_font, inline_size) if c else 0.0
                   for c in cols]
         widths += [0.0] * (b.box + 1 - len(widths))
-        widths[b.box] = bw
+        widths[b.box] = pre + bw
         xs = self._column_xs(widths)
         region_left = box_left + w + 10.0
         for k, inline in enumerate(cols):
@@ -1113,7 +1132,7 @@ class Layout:
             p.color = title_color
         self._above = "title"
         self._above_box = box_left + w
-        self._above_right = self._text_edge(first_text - 1)
+        self._above_right = self._text_edge(start)
         self._y += self.m["sect"]
 
     def _text_edge(self, start: int) -> float:

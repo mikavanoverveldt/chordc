@@ -155,6 +155,8 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       segmented("align", "Alignment", [["left", "Left"], ["center", "Center"], ["right", "Right"]], "left", "Paper"),
       colour("canvas_color", "Canvas color", "#ffffff", "Colour"),
       colour("font_color", "Ink color", "#000000", "Colour"),
+      row("rehearsal_letters", "Rehearsal letters", "Sections",
+        <Switch label="Rehearsal letters" checked={Boolean(value("rehearsal_letters", false))} onChange={checked => editor.setOption("rehearsal_letters", checked)} />),
       meta("url", "Credits"), meta("date", "Credits"),
       meta("copyright", "Credits"), meta("ccli", "Credits"),
       row("show_copyright", "Always print copyright", "Credits",

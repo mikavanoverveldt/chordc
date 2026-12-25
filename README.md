@@ -62,6 +62,7 @@ entries that match no section (see SPEC.md).
 | `--bar-numbers {off,row,section}` | `off` | number the first bar of each row; `section` restarts at every section title |
 | `--align {left,center,right}` | `left` | chord alignment in a bar |
 | `--section-style STYLE` | `regular` | `regular`, `bold`, `italic` |
+| `--rehearsal-letters` | off | boxed A, B, C before section titles (`rehearsal_letters`, or *Rehearsal letters* in Sheet options) |
 | `--note-reading`, `--note-writing` | `international` | `international` or `german` |
 | `--spelling {auto,sharps,flats}` | `auto` | output accidental preference (`--sharps`/`--flats` aliases) |
 | `--maj7-style STYLE` | `maj` | `maj`, `j`, `M`, `triangle` |
