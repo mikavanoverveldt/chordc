@@ -54,6 +54,7 @@ import {
 } from "./decorations";
 import { chordRename, openChordRename } from "./renameChord";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
+import { commentToggle, toggleComment } from "./toggleComment";
 import { isTouch } from "../lib/touch";
 import { frontMatterLineCount } from "../lib/frontmatter";
 import { selectedLines, transposeKeys, transposeSelection } from "./transposeSelection";
@@ -455,6 +456,8 @@ export function CodeMirrorEditor() {
         diagnosticTooltip,
         chordRename,
         EditorView.lineWrapping,
+        // Before defaultKeymap, which binds Mod-/ too.
+        commentToggle,
         keymap.of([
           indentWithTab,
           ...transposeKeys(transpose),
@@ -574,6 +577,9 @@ export function CodeMirrorEditor() {
       transpose,
       hasSelectedLines() {
         return selectedLines(view.state) !== null;
+      },
+      toggleComment() {
+        toggleComment(view);
       },
       getValue() {
         return view.state.doc.toString();

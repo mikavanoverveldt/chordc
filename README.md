@@ -289,6 +289,9 @@ phone key row) replaces exactly that chord on every chord line, or only inside
 the selection, as one undo step. `Ctrl+Alt+Up` / `Down` (or a right click)
 moves the chords of the selected lines by a semitone; with nothing selected,
 the whole chart and its `key:`.
+`Ctrl+/` comments the current or selected lines out with `#`; with nothing
+selected on a section title it mutes or unmutes the whole section (on phones:
+the `# line` key above the keyboard).
 
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.

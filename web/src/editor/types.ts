@@ -17,6 +17,7 @@ export interface EditorHandle {
   transpose(semitones: number): void;
   /** False when `transpose` would move the whole chart. */
   hasSelectedLines(): boolean;
+  toggleComment(): void;
   getValue(): string;
   getCursorLine(): number;
 }

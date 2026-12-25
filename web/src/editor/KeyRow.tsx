@@ -53,6 +53,9 @@ export function KeyRow({ onInsertMenu }: { onInsertMenu: () => void }) {
         <button type="button" aria-label="Redo" onClick={() => view()?.redo()}>
           ↷
         </button>
+        <button type="button" aria-label="Comment or uncomment lines" onClick={() => view()?.toggleComment()}>
+          # line
+        </button>
         <button type="button" onClick={onInsertMenu}>
           Insert
         </button>
