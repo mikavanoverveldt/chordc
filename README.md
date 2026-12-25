@@ -250,7 +250,8 @@ song list and fills the width. `Space`, `PageDown` and the arrows turn the page,
 `+`, `-` and `0` zoom. `Ctrl+K` (`Cmd+K` on a Mac; in the library, viewer or
 editor) finds any song by title, artist or key: `Enter` opens its sheet,
 `Shift+Enter` edits it. The viewer's song list has **Search whole library** for
-the same by touch. **Edit** (on a row, in the viewer, or in the menu) opens
+the same by touch. The next and previous sheets are made ready in the
+background, so moving on is immediate. **Edit** (on a row, in the viewer, or in the menu) opens
 the editor, and **View sheet** there goes back to the sheet, unsaved changes
 included. A line under the sheet shows your place in the list and the next
 song with its key, tempo and capo; click it to open that song.

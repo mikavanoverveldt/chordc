@@ -42,7 +42,7 @@ export type SongViewerProps = {
   path: string;
   set: SongSet;
   shift: number;
-  /** Key shifts of the other songs, for the Up next line. */
+  /** Every song's shift, for the Up next line and to ready the neighbours in their own key. */
   shifts?: Record<string, number>;
   onShift: (next: number) => void;
   onSelect: (path: string) => void;
@@ -90,7 +90,12 @@ function keepFocusOffButtons(event: MouseEvent) {
 export function SongViewer(props: SongViewerProps) {
   const { path, set, shift, onShift, onSelect, onBack, onEdit } = props;
   const { toast } = useEditor();
-  const song = useSong(path, shift, viewItems);
+  const index = set.charts.findIndex((chart) => chart.path === path);
+  const chart = set.charts[index];
+  const previous = set.charts[index - 1];
+  const next = set.charts[index + 1];
+  const around = [next, previous].flatMap((other) => (other ? [other.path] : []));
+  const song = useSong(path, shift, viewItems, { around, shifts: props.shifts });
   const narrow = useMedia(NARROW);
   const short = useMedia(SHORT);
   const touch = useTouch();
@@ -126,11 +131,6 @@ export function SongViewer(props: SongViewerProps) {
   const { doc, from, error: drawError } = usePdf(held.current?.pdf ?? null);
   const error = song.error ?? drawError;
   const natural = held.current ?? { width: 612, height: 792 };
-
-  const index = set.charts.findIndex((chart) => chart.path === path);
-  const chart = set.charts[index];
-  const previous = set.charts[index - 1];
-  const next = set.charts[index + 1];
 
   const fit = listHidden
     ? Math.min(WIDE_MAX, desk.width)
@@ -619,7 +619,7 @@ export function SongViewer(props: SongViewerProps) {
           {sides && neighbour(next, "Next", "viewer-side is-next")}
           {shownItems.map(({ id, Part }) => Part && <Part key={id} {...view} />)}
         </div>
-        <UpNext set={set} path={path} shifts={props.shifts} ready={song.current} onSelect={onSelect} />
+        <UpNext set={set} path={path} shifts={props.shifts} ready={song.current} load={song.load} onSelect={onSelect} />
       </main>
     </div>
   );
