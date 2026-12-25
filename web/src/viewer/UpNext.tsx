@@ -43,9 +43,13 @@ export function UpNext({
   const details = [prettyKey(key), next.tempo, next.capo ? `Capo ${next.capo}` : ""]
     .filter(Boolean)
     .join(", ");
+  const breaks = (set.breaks ?? []).filter((item) => item.before === next.path);
   return (
     <button type="button" className="viewer-upnext" onClick={() => onSelect(next.path)}>
       <span>{position}</span>
+      {breaks.map((item, at) => (
+        <span key={at} className="viewer-upnext-details">· {item.name}</span>
+      ))}
       <span>· Next:</span>
       <span className="viewer-upnext-title">{songTitle(next)}</span>
       {details && <span className="viewer-upnext-details">({details})</span>}

@@ -50,3 +50,9 @@ it("drops empty details and ends the set on the last song", () => {
   expect(screen.getByText("· Last song")).toBeInTheDocument();
   expect(screen.getByText("3 / 3")).toBeInTheDocument();
 });
+
+it("names a set break that comes before the next song", () => {
+  const breaks = [{ name: "Break", before: "Two.txt" }, { name: "Encore", before: "Three.txt" }];
+  render(<UpNext set={{ ...set, breaks }} path="One.txt" ready onSelect={vi.fn()} />);
+  expect(screen.getByRole("button")).toHaveTextContent(/^1 \/ 3· Break· Next:Two/);
+});

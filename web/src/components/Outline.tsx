@@ -136,7 +136,7 @@ function OutlineDialog({ onClose }: { onClose: () => void }) {
                   onClick={() => jump(section.line)}
                 >
                   <span>{section.title}</span>
-                  <span className="outline-bars">{bars === null ? "" : `${bars} ${bars === 1 ? "bar" : "bars"}`}</span>
+                  <span className="outline-bars">{!bars ? "" : `${bars} ${bars === 1 ? "bar" : "bars"}`}</span>
                 </button>
                 <button
                   type="button"
