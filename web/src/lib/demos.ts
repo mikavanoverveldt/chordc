@@ -1,4 +1,5 @@
 /** The demo sheets in examples/demo, bundled into the app; they are never written to a library. */
+import type { Tab } from "../app/types";
 import { parseFrontMatter } from "./frontmatter";
 
 const files = import.meta.glob<string>("../../../examples/demo/*.txt", {
@@ -21,3 +22,12 @@ export const DEMOS = Object.keys(files).sort().map((file) => {
 });
 
 export type Demo = (typeof DEMOS)[number];
+
+/**
+ * Which demo sheet a tab is, however it has been edited since; -1 once saved,
+ * for any other chart, and when the bundled text has changed under a stored tab.
+ */
+export function demoIndex(tab: Tab | null): number {
+  if (!tab?.sample || tab.path) return -1;
+  return DEMOS.findIndex((demo) => demo.source === tab.savedSource);
+}

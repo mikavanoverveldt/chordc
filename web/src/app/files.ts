@@ -2,7 +2,7 @@
 import { useCallback, useRef } from "react";
 import { api } from "../api/client";
 import type { TreeResponse } from "../api/types";
-import type { Demo } from "../lib/demos";
+import { demoIndex, type Demo } from "../lib/demos";
 import { fileStem, titleStem, uniqueName } from "../lib/utils";
 import { movePlayed } from "../lib/recentlyPlayed";
 import type { PreferencesState } from "./preferences";
@@ -156,22 +156,37 @@ export function useFiles(
 
   /** A demo sheet is only a tab until it is saved, wherever the library is. */
   const openDemo = useCallback(
-    (demo: Demo): boolean => {
+    (demo: Demo, step = false): boolean => {
       const open = tabsRef.current.find(
         (tab) => tab.sample && !tab.path && tab.source === demo.source,
       );
-      const active = open !== undefined && open.id === activeIdRef.current;
-      if (!active && !confirmSwitch()) return false;
+      if (open && open.id === activeIdRef.current) return true;
+      if (!confirmSwitch()) return false;
+      // Stepping through the demos leaves no trail: an untouched one makes way.
+      const current = currentTab();
+      const drop = step && current && demoIndex(current) >= 0 && !isDirty(current)
+        ? current.id
+        : undefined;
+      const others = tabsRef.current.filter((tab) => tab.id !== drop);
+      let tab: Tab;
       if (open) {
-        if (!active) clearPreview();
-        setActiveId(open.id);
+        // A new id forgets the old cursor and scroll position: stepping starts at the top.
+        tab = step ? { ...open, id: makeTab(null, open.name, "").id } : open;
       } else {
-        const name = uniqueName(tabsRef.current.map((tab) => tab.name), titleStem(demo.title));
-        showNew({ ...makeTab(null, name, demo.source), sample: true, overrides: demo.options });
+        const name = uniqueName(others.map((item) => item.name), titleStem(demo.title));
+        tab = { ...makeTab(null, name, demo.source), sample: true, overrides: demo.options };
       }
+      const slot = open?.id ?? drop;
+      setTabs((prev) => {
+        if (!slot) return [...prev, tab];
+        return (open ? prev.filter((item) => item.id !== drop) : prev)
+          .map((item) => (item.id === slot ? tab : item));
+      });
+      setActiveId(tab.id);
+      clearPreview();
       return true;
     },
-    [activeIdRef, clearPreview, confirmSwitch, setActiveId, showNew, tabsRef],
+    [activeIdRef, clearPreview, confirmSwitch, currentTab, setActiveId, setTabs, tabsRef],
   );
 
   const closeTab = useCallback(

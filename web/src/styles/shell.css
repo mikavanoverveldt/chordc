@@ -139,7 +139,7 @@
   .topbar, .pane-tabs { --control-sm: 40px; }
   .kb-only { display: none; }
   /* Typing in the chart: only a slim bar with Save and Preview stays. */
-  html.kb-open .app:has(.editor-pane:focus-within) :is(.statusbar, .topbar-tabs, .pane-tabs, .topbar-lead) { display: none; }
+  html.kb-open .app:has(.editor-pane:focus-within) :is(.statusbar, .topbar-tabs, .pane-tabs, .demo-bar, .topbar-lead) { display: none; }
   html.kb-open .app:has(.editor-pane:focus-within) .topbar { flex: none; justify-content: flex-end; }
   html.kb-open .app:has(.editor-pane:focus-within) .topbar > * { height: 44px; }
   html.kb-open .app:has(.editor-pane:focus-within) .topbar-actions > :not(.kb-only) { display: none; }

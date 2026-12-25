@@ -22,7 +22,7 @@ type StoredTabs = { tabs: Tab[]; activeId: string | null };
 export function isDirty(tab: Tab | null | undefined): boolean {
   if (!tab) return false;
   // An untouched demo sheet is nobody's work: closing it loses nothing.
-  if (tab.sample && tab.source === tab.savedSource) return false;
+  if (tab.sample && !tab.path && tab.source === tab.savedSource) return false;
   return tab.path === null || tab.source !== tab.savedSource || Boolean(tab.conflict);
 }
 

@@ -16,9 +16,9 @@ export function DemoDialog() {
     <Modal title="Demo sheets" onClose={close} testId="demo-dialog">
       <p>These show everything chordc can do. Nothing is added to your library until you save.</p>
       <div className="conflict-choices">
-        {DEMOS.map((demo) => (
+        {DEMOS.map((demo, index) => (
           <button key={demo.title} type="button" className="button" onClick={() => open(demo)}>
-            {demo.title}
+            {index + 1}. {demo.title}
             <span>{demo.kicker}</span>
           </button>
         ))}

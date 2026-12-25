@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Simpler appearance settings: **System**, **Light** or **Dark** and eight accent colours, in place of custom themes.
-- **Demo sheets**: five charts that show everything chordc can do, in place of the single sample. Nothing is added to your library until you save one.
+- **Demo sheets**: five charts that show everything chordc can do, in place of the single sample. Nothing is added to your library until you save one, and a bar above an open demo steps to the previous or next one.
 - Fixed: `[ C G ]` with spaces keeps its closing bracket, `C△` means Cmaj7, chords in `[C G]` follow when you transpose the chart text, and `To Coda` or `D.C.` no longer touches the text line above it in large print.
 
 ## v0.2.1 (2026-12-25)

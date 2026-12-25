@@ -202,7 +202,8 @@ A corpus chart may declare compile options in a comment, e.g.
 `examples/demo/` holds up to five demo sheets that together show everything
 chordc can do. The editor is built with them inside: **Demo sheets** (on the
 library screen, in the empty editor or in the command palette) opens one as an
-unsaved tab, and nothing is written to your library or Drive until you save it.
+unsaved tab, with a bar to step to the previous or next one, and nothing is
+written to your library or Drive until you save it.
 
 ## Linting
 

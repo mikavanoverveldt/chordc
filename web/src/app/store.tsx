@@ -92,7 +92,8 @@ export interface EditorContextValue extends DriveState {
   setDemosOpen: (open: boolean) => void;
   openFile: (path: string) => Promise<boolean>;
   newTab: (source?: string, name?: string, folder?: string) => void;
-  openDemo: (demo: Demo) => boolean;
+  /** `step`: an untouched demo sheet in front makes way, and the other starts at the top. */
+  openDemo: (demo: Demo, step?: boolean) => boolean;
   closeTab: (id: string, force?: boolean) => void;
   activateTab: (id: string) => void;
   save: () => Promise<void>;

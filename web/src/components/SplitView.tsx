@@ -5,6 +5,7 @@ import { useTouch } from "../lib/touch";
 import { Sidebar } from "./Sidebar";
 import { EditorPane } from "./EditorPane";
 import { Preview } from "./Preview";
+import { DemoBar } from "./DemoBar";
 import {
   SPLIT_DEFAULT_PCT,
   clampSplitPct,
@@ -124,6 +125,7 @@ export function SplitView() {
           </button>
         </div>
       )}
+      <DemoBar />
       <div
         ref={containerRef}
         className={`split split-${mode} ${dragging ? "is-dragging" : ""}`}

@@ -17,6 +17,7 @@
   .topbar .button-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .topbar .button-caret { display: none; }
   .toast-host { top: var(--sp-2); bottom: auto; --toast-from: -8px; }
+  .demo-bar-previous { display: none; }
   .source-context-submenu, .source-context-submenu.is-left { position: static; width: min(300px, 80vw); max-height: 50dvh; border: 0; box-shadow: none; }
 }
 /* Touch targets. */
