@@ -88,6 +88,19 @@
 .viewer-pages.is-waiting { opacity: 0.6; transition: opacity var(--dur-enter) ease 250ms; }
 .viewer-pages .sheet-page { flex: none; background: var(--preview-paper); box-shadow: var(--elev-1); }
 .viewer-pages .preview-skeleton { flex: none; }
+/* Dark stage mode (stageDark.tsx): the whole viewer, so nothing glares. The tints are redone from the new text colour. */
+.viewer:has(.stage-dark) {
+  color-scheme: dark; color: var(--text);
+  --bg: #000000; --surface: #0c0c0c; --surface-2: #0c0c0c; --editor-bg: #000000; --border: #2e2e2e;
+  --text: #e6e6e6; --text-muted: #9a9a9a; --accent: #ff7b72; --accent-text: #000000; --danger: #ff7b72;
+  --preview-backdrop: #000000; --preview-paper: #000000;
+  --fill: color-mix(in srgb, var(--text) 8%, transparent);
+  --hover: color-mix(in srgb, var(--text) 7%, transparent);
+  --selected: color-mix(in srgb, var(--text) 14%, transparent);
+  --pressed: color-mix(in srgb, var(--text) 18%, transparent);
+}
+/* Black on black: a hairline shows where a page ends. */
+.viewer:has(.stage-dark) .sheet-page { box-shadow: 0 0 0 1px var(--border); }
 .viewer-side { position: absolute; top: 50%; display: flex; align-items: center; gap: var(--sp-3); max-width: 176px; min-height: 60px; padding: var(--sp-2); translate: 0 -50%; border: 0; border-radius: var(--radius-lg); background: transparent; color: var(--text-muted); }
 .viewer-side:hover { background: var(--selected); color: var(--text); }
 .viewer-side.is-previous { left: var(--sp-4); text-align: left; }
