@@ -1234,7 +1234,7 @@ export function HomeScreen({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={touch ? "Search" : "Title, artist, tag, lyrics or chords: C F G"}
+              placeholder={touch ? "Search" : "Songs, lyrics or chords: C F G"}
               onKeyDown={(event) => {
                 // Put the on-screen keyboard away so the results show.
                 if (touch && event.key === "Enter") event.currentTarget.blur();
@@ -1515,38 +1515,40 @@ export function HomeScreen({
                       />
                     </span>
                     <span role="cell" className="home-title-cell home-col-title">
-                      <span className="home-title-line">
-                        {openBook && (
-                          <span className="home-set-number">{openBook.charts.indexOf(chart.path) + 1}</span>
-                        )}
-                        <span className="home-title" title={chart.title}>{chart.title}</span>
-                        <TagChips tags={chart.tags} active={tagFilter} onPick={pickTag} />
-                        {copyOf.has(chart.path) && (
-                          <span className="home-row-book" title={`Copy for ${copyOf.get(chart.path)}`}>
-                            <span className="sr-only">Copy for </span>
-                            {copyOf.get(chart.path)}
-                          </span>
-                        )}
-                        {chart.errors > 0 && (
-                          <span
-                            className="home-row-error"
-                            title={chart.error || "This chart could not be read or compiled"}
-                          >
-                            <AlertIcon />
-                            <span className="sr-only">
-                              Error: {chart.error || "this chart could not be read or compiled"}
+                      <span className="home-title-main">
+                        <span className="home-title-line">
+                          {openBook && (
+                            <span className="home-set-number">{openBook.charts.indexOf(chart.path) + 1}</span>
+                          )}
+                          <span className="home-title" title={chart.title}>{chart.title}</span>
+                          <TagChips tags={chart.tags} active={tagFilter} onPick={pickTag} />
+                          {copyOf.has(chart.path) && (
+                            <span className="home-row-book" title={`Copy for ${copyOf.get(chart.path)}`}>
+                              <span className="sr-only">Copy for </span>
+                              {copyOf.get(chart.path)}
                             </span>
-                          </span>
-                        )}
-                        <FavouriteButton
-                          className="home-star"
-                          title={chart.title}
-                          on={!!chart.favourite}
-                          onToggle={(on) => void star([chart.path], on)}
-                        />
+                          )}
+                          {chart.errors > 0 && (
+                            <span
+                              className="home-row-error"
+                              title={chart.error || "This chart could not be read or compiled"}
+                            >
+                              <AlertIcon />
+                              <span className="sr-only">
+                                Error: {chart.error || "this chart could not be read or compiled"}
+                              </span>
+                            </span>
+                          )}
+                        </span>
+                        <LyricMatch chart={chart} query={needle} />
+                        <FoundIn sections={matches?.[chart.path]} />
                       </span>
-                      <LyricMatch chart={chart} query={needle} />
-                      <FoundIn sections={matches?.[chart.path]} />
+                      <FavouriteButton
+                        className="home-star"
+                        title={chart.title}
+                        on={!!chart.favourite}
+                        onToggle={(on) => void star([chart.path], on)}
+                      />
                     </span>
                     <span role="cell" className="home-artist home-col-artist" title={chart.artist}>
                       {chart.artist}

@@ -106,7 +106,9 @@
   .home-table-head:hover input, .home-row:is(:hover, :focus-within, .is-selected) .home-check-cell input,
   .home-table:has(.is-selected) .home-check-cell input { opacity: 1; }
 }
-.home-title-cell { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.home-title-cell { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+/* The title and what goes under it; the star stays beside them. */
+.home-title-main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .home-title-line { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 .home-title, .home-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-title { min-width: 0; font-weight: 600; }
@@ -117,7 +119,11 @@
 .home-row:has(.home-row-match, .home-row-found), .home .home-row:has(.home-row-match, .home-row-found) { height: auto; min-height: 48px; padding-block: var(--sp-1); }
 .home-row-match, .home-row-found { min-width: 0; overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .home-row-match mark { background: var(--pressed); color: var(--text); }
-.home-tags { display: flex; flex: none; align-items: center; gap: var(--sp-1); max-width: 55%; min-width: 0; overflow: hidden; }
+.home-tags { display: flex; align-items: center; gap: var(--sp-1); max-width: 100%; min-width: 0; overflow: hidden; }
+/* Tags that do not fit beside the title go under it. */
+.home-title-line:has(.home-tags) { flex-wrap: wrap; row-gap: 2px; }
+.home-title-line:has(.home-tags) .home-title { max-width: calc(100% - 5ch); }
+.home-row:has(.home-tags) { height: auto; min-height: 36px; padding-block: var(--sp-1); }
 .home-tag { min-width: 7ch; max-width: 16ch; padding: 0 var(--sp-2); overflow: hidden; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-muted); font-size: var(--fs-sm); line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
 .home-tag:hover { background: var(--pressed); color: var(--text); }
 .home-tag[aria-pressed="true"] { border-color: var(--text); color: var(--text); }
@@ -224,6 +230,10 @@
   .home-table-head, .home-row, .has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 2.2fr) minmax(0, 1.4fr) 48px var(--time-col,) var(--played,) 96px; }
   .home-col-capo, .home-col-pages { display: none; }
 }
+@media (min-width: 721px) and (max-width: 900px) {
+  .home-table-head, .home-row { column-gap: var(--sp-2); }
+  .home-table-head, .home-row, .has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 2.8fr) minmax(0, 1.2fr) 40px var(--time-col,) var(--played,) 80px; }
+}
 /* Little room for two times: the rows share one column, which shows Played while sorted by it. */
 @media (max-width: 900px) {
   .has-played { --played: 56px; }
@@ -233,15 +243,13 @@
   .is-by-played .home-row .home-edited-time { visibility: hidden; }
   .is-by-played .home-row:is(:hover, :focus-visible, :has(:focus-visible)) .home-col-played { visibility: hidden; }
 }
-/* Narrow: the rail becomes a header whose folders wrap, and artists sit under titles. */
-/* Narrow: the search box takes its own line, and tags go under titles. */
+/* Narrow: the search box takes its own line. */
 @media (max-width: 900px) {
   .home-topbar:has(.home-tag-filter) { flex-wrap: wrap; height: auto; }
   .home-topbar:has(.home-tag-filter) .home-search { flex-basis: 100%; }
-  .home-title-line:has(.home-tags) { flex-wrap: wrap; row-gap: 2px; }
-  .home-tags { flex: 0 0 100%; max-width: 100%; }
-  .home-row:has(.home-tags) { height: auto; min-height: 36px; padding-block: var(--sp-1); }
+  .home-missing-keys .button-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+/* Narrow: the rail becomes a header whose folders wrap, and artists sit under titles. */
 @media (max-width: 720px) {
   .home { flex-direction: column; }
   .home-sidebar {

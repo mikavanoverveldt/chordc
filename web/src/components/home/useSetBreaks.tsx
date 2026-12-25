@@ -115,7 +115,7 @@ export function useSetBreaks({
         items={[
           { id: "rename", label: "Rename", run: () => void rename(menu.index) },
           ...([-1, 1] as const).map((step) => ({
-            id: step < 0 ? "up" : "down",
+            id: step < 0 ? "break-up" : "break-down",   // Alt+arrows move songs, not breaks
             label: step < 0 ? "Move up" : "Move down",
             disabled: stepBreak(breaks, menu.index, step, book.charts) === breaks,
             run: () => void move(menu.index, step),
