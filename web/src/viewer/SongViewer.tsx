@@ -33,6 +33,7 @@ import { attachPinch, type PinchHandlers, type Point } from "../preview/pinch";
 import { usePedalNextSong } from "./pedalNextSong";
 import { PitchPipe } from "./PitchPipe";
 import { useChordShapes } from "./ChordShapes";
+import { jumped } from "./HalfPageTurns";
 import { printSheet, removePrintSheet } from "./printSheet";
 import { SectionChips } from "./SectionChips";
 import { SheetPage, usePdf } from "./SheetPage";
@@ -252,6 +253,7 @@ export function SongViewer(props: SongViewerProps) {
   const goToPage = (number: number) => {
     const top = pageTops()[number - 1];
     if (top === undefined || !scroller.current) return;
+    jumped();
     scroller.current.scrollTop = top;
     setPage(number);
   };

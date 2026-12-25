@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { playChord } from "../lib/audio";
 import { PitchPipe } from "./PitchPipe";
+import { enterStageLock } from "./StageLock";
 
 const oscillators: { frequency: { value: number }; stop: ReturnType<typeof vi.fn> }[] = [];
 const param = () => ({
@@ -67,6 +68,15 @@ it("holds a root and fifth after a long press until pressed again, retuning with
   expect(button()).toHaveAttribute("aria-pressed", "false");
   expect(oscillators[3].stop).toHaveBeenCalled();
   expect(playChord).not.toHaveBeenCalled();
+});
+
+it("ends a drone when full screen hides the button", () => {
+  render(pipe({ tonic: "G" }));
+  fireEvent.click(button(), { shiftKey: true });
+  act(() => enterStageLock());
+  expect(button()).toHaveAttribute("aria-pressed", "false");
+  expect(oscillators).toHaveLength(2);
+  expect(oscillators.every((oscillator) => oscillator.stop.mock.calls.length > 0)).toBe(true);
 });
 
 it("is plain text when there is nothing to sound", () => {

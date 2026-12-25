@@ -7,13 +7,16 @@ import { SectionChips } from "./SectionChips";
 import { SongViewer } from "./SongViewer";
 import { setViewOption } from "./viewOptions";
 
-const song = { status: "ready", source: "G", compileOptions: {}, pdf: new ArrayBuffer(1), compile: { pageSize: { width: 600, height: 800 } }, error: null, key: "G", current: true };
+const sections = [0, 1].map((page) => ({ page, title: `Part ${page + 1}`, top: 0, bottom: 20 }));
+const song = { status: "ready", source: "G", compileOptions: {}, pdf: new ArrayBuffer(1), compile: { pageSize: { width: 600, height: 800 }, sections }, error: null, key: "G", current: true };
+const opened = vi.hoisted(() => vi.fn());
 vi.mock("./useSong", () => ({ useSong: () => song }));
 vi.mock("./SheetPage", () => ({
   usePdf: () => ({ doc: { numPages: 4 }, from: song.pdf, error: null }),
   SheetPage: ({ pageNumber }: { pageNumber: number }) => (
     <div className="sheet-page" data-testid={`page${pageNumber}`}>
       <canvas />
+      <button type="button" className="chord-spot" aria-label={`Chord ${pageNumber}`} onClick={() => opened(pageNumber)} />
     </div>
   ),
 }));
@@ -81,6 +84,49 @@ it("leaves a held key to the viewer while half-page turns are on", () => {
   fireEvent.keyDown(document.body, { key: "PageDown", repeat: true });
   expect(tops()).toHaveLength(0);
   expect(sheet.scrollTop).toBe(712);
+});
+
+it("keeps a click on the previewed pages off the chords under them", () => {
+  pairs();
+  const chord = screen.getByRole("button", { name: "Chord 1" });
+  const click = (clientX: number, clientY: number) => fireEvent.click(chord, { detail: 1, clientX, clientY });
+  opened.mockClear();
+  fireEvent.keyDown(document.body, { key: "PageDown" });
+  click(100, 100);
+  click(700, 100);
+  expect(opened).not.toHaveBeenCalled();
+  click(100, 600); // under the divider this page still shows
+  expect(opened).toHaveBeenCalledTimes(1);
+});
+
+it("turns on a tap over a chord at either side, and leaves the chord to a tap in the middle", () => {
+  const { tops } = pairs();
+  const chord = screen.getByRole("button", { name: "Chord 1" });
+  const tap = (x: number) => {
+    const point = { touches: [{ clientX: x, clientY: 400 }], changedTouches: [{ clientX: x, clientY: 400 }] };
+    fireEvent.touchStart(chord, point);
+    return fireEvent.touchEnd(chord, point);
+  };
+  expect(tap(600)).toBe(true); // the click follows
+  expect(tops()).toHaveLength(0);
+  // An open chord shape closes on a press that is not on a chord.
+  const pressed = vi.fn((event: Event) => (event.target as Element).matches(".chord-spot"));
+  document.addEventListener("pointerdown", pressed);
+  expect(tap(1100)).toBe(false); // no click
+  document.removeEventListener("pointerdown", pressed);
+  expect(tops()).toHaveLength(2);
+  expect(pressed).toHaveReturnedWith(false);
+});
+
+it.each([
+  ["a section chip", () => fireEvent.click(screen.getByRole("button", { name: "Part 1" }))],
+  ["the page box", () => fireEvent.change(screen.getByRole("spinbutton", { name: "Page number" }), { target: { value: "2" } })],
+  ["Home", () => fireEvent.keyDown(document.body, { key: "Home" })],
+])("drops a pending half turn on going to a place with %s, even without scrolling", (_, jump) => {
+  const { sheet, tops } = pairs();
+  fireEvent.keyDown(document.body, { key: "PageDown" });
+  act(() => void jump());
+  expect([tops().length, sheet.scrollTop]).toEqual([0, 0]);
 });
 
 it.each([

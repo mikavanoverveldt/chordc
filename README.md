@@ -357,12 +357,14 @@ On a wide screen, **Two pages side by side** (`2`) stands the pages in pairs,
 fitted to height, and a turn moves on a pair.
 **Half-page turns** (remembered per device) turns in two steps: the top of the
 next page first covers the top half of the screen, the next turn shows the whole
-page (back takes it back); tapping the left or right third of the sheet turns too.
+page (back takes it back); tapping the left or right third of the sheet turns too,
+even on a chord.
 **Full screen** (`F`) is for the stage: only the sheet shows, page turns and
 swipes still move through the list, and `Esc`, or holding the lock for one second,
 leaves.
 Press the key name to hear its chord, or hold it (keyboard: `Shift+Enter`) for a
-drone until pressed again, at the pitch that sounds (with capo shapes too);
+drone until pressed again (or until full screen), at the pitch that sounds (with
+capo shapes too);
 `start: E4` in the front matter (Sheet options: Starting note) sounds that note
 instead.
 A chart with two or more section titles (headings or boxed floats) gets a strip

@@ -9,11 +9,11 @@ import { isTouch, useTouch } from "../lib/touch";
 import { useWakeLock } from "./touchReading";
 import type { ViewContext } from "./viewOptions";
 
-const ENTER = "chordc:stage-lock";
+export const STAGE_LOCK = "chordc:stage-lock";
 const HOLD_MS = 1000;
 const HINT_MS = 3000;
 
-export const enterStageLock = () => void window.dispatchEvent(new Event(ENTER));
+export const enterStageLock = () => void window.dispatchEvent(new Event(STAGE_LOCK));
 
 /** The browser's full screen, or the desktop window's. Where there is neither, the lock still works. */
 function fullScreen(on: boolean) {
@@ -39,8 +39,8 @@ export function StageLock({ scroller }: ViewContext) {
       setLocked(true);
       setHint(true);
     };
-    window.addEventListener(ENTER, enter);
-    return () => window.removeEventListener(ENTER, enter);
+    window.addEventListener(STAGE_LOCK, enter);
+    return () => window.removeEventListener(STAGE_LOCK, enter);
   }, []);
 
   useEffect(() => {

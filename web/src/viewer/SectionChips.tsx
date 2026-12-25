@@ -1,6 +1,7 @@
 /** A strip of the chart's section titles; picking one scrolls the sheet there and flashes it. */
 import type { RefObject } from "react";
 import type { SheetSection } from "../api/types";
+import { jumped } from "./HalfPageTurns";
 
 /** Space left above the title it lands on, in CSS pixels. */
 const ABOVE = 8;
@@ -22,6 +23,7 @@ export function SectionChips({
     const pages = node?.querySelectorAll<HTMLElement>(".sheet-page");
     const target = pages?.[page];
     if (!node || !pages || !target) return;
+    jumped();
     // Side by side, a pair that fits stays whole.
     const whole = node.querySelector(".is-spread") && target.offsetHeight <= node.clientHeight;
     node.scrollTop = target.offsetTop - pages[0].offsetTop + (whole ? 0 : top * scale - ABOVE);
