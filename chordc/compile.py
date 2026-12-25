@@ -15,6 +15,7 @@ from .chord import note_to_pc
 from .config import Settings
 from .layout import Layout, LayoutResult
 from .parser import Document, Warning, parse
+from .simplify import LEVELS
 
 __all__ = ["RenderOptions", "compile_source",
            "compile_document", "compile_sources", "diagnostics", "key_offset"]
@@ -47,6 +48,8 @@ class RenderOptions:
     one_page: bool = False
     spelling: Optional[str] = None
     capo_shapes: bool = False
+    #: beginner chords: ``""`` (as written), ``triads`` or ``sevenths``
+    simplify: str = ""
     #: markdown lyrics page (SPEC 5.6); ``None`` falls back to front matter
     lyrics: Optional[str] = None
 
@@ -75,6 +78,8 @@ class RenderOptions:
                 "spelling must be auto, sharps or flats")
         if not isinstance(self.capo_shapes, bool):
             raise ValueError("capo_shapes must be true or false")
+        if self.simplify not in LEVELS:
+            raise ValueError("simplify must be triads or sevenths")
         if self.lyrics is not None and not isinstance(self.lyrics, str):
             raise ValueError("lyrics must be markdown text")
         if self.kicker is not None and not isinstance(self.kicker, str):
@@ -158,7 +163,8 @@ def compile_document(doc: Document, settings: Settings,
                  title=doc.title, artist=doc.artist, url=doc.url,
                  kicker=doc.kicker,
                  date=date, show_diagrams=show_diagrams,
-                 spelling=spelling, capo_shapes=opts.capo_shapes)
+                 spelling=spelling, capo_shapes=opts.capo_shapes,
+                 simplify=opts.simplify)
     result = lay.run()
     if opts.one_page and len(result.pages) > 1:
         presets = ["M", "S", "XS"]
@@ -172,7 +178,7 @@ def compile_document(doc: Document, settings: Settings,
                 title=doc.title, artist=doc.artist, url=doc.url,
                 kicker=doc.kicker,
                 date=date, show_diagrams=show_diagrams, spelling=spelling,
-                capo_shapes=opts.capo_shapes)
+                capo_shapes=opts.capo_shapes, simplify=opts.simplify)
             trial_result = trial.run()
             lay, result = trial, trial_result
             if len(result.pages) <= 1:

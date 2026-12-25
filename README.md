@@ -66,6 +66,7 @@ the title.
 | `--lyrics FILE` | off | append a markdown lyrics page (`-` for stdin) |
 | `--one-page` | off | retry S/XS until the chart fits one page |
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
+| `--simplify {triads,sevenths}` | off | beginner chords: triads without slash bass, or up to the seventh; chart and diagrams only |
 | `--no-footer` | off | do not draw the footer line |
 | `--page-numbers {1,1/3,off}` | `1/3` | footer page number: `N`, `page N of M`, or none |
 | `--html [FILE]` | off | also write an HTML preview |
