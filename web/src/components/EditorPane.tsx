@@ -23,6 +23,9 @@ function Welcome() {
           <button type="button" className="button primary" onClick={() => editor.setNewChartOpen(true)}>
             New chart
           </button>
+          <button type="button" className="button" onClick={() => editor.setDemosOpen(true)}>
+            Demo sheets
+          </button>
           <button type="button" className="button" onClick={() => editor.setOptionsOpen(true)}>
             App settings
           </button>

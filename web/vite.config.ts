@@ -39,6 +39,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // The demo sheets live beside web/, outside what the dev server reads by default.
+    fs: { allow: [".", "../examples/demo"].map((path) => fileURLToPath(new URL(path, import.meta.url))) },
     proxy: {
       "/api": "http://127.0.0.1:8080",
     },

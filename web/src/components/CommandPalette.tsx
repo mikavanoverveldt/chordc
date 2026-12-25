@@ -63,6 +63,8 @@ function listCommands(editor: EditorContextValue): Command[] {
     }, keys);
 
   add("New chart", () => editor.setNewChartOpen(true), "Ctrl+N");
+  add("Open demo sheets", () => editor.setDemosOpen(true), undefined,
+    "help example tutorial syntax learn sample");
   if (tab) {
     add("Save", () => void editor.save(), "Ctrl+S");
     add("Save as…", () => void editor.saveAs(), undefined, "copy rename");

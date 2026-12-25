@@ -680,15 +680,6 @@ def test_compilation_routes(server, tmp_path):
     assert send("DELETE", {"id": made["id"]})[0] == 404
 
 
-def test_the_sample_compiles_cleanly():
-    from chordc.compile import compile_source
-    from chordc.web.sample import SAMPLE_SHEET
-
-    from chordc.config import Settings
-
-    assert not compile_source(SAMPLE_SHEET, Settings())[1].warnings
-
-
 def test_notepad_bom_is_dropped_and_save_is_not_a_conflict(tmp_path):
     (tmp_path / "song.txt").write_bytes(
         "\ufeff---\ntitle: Song\n---\nC G\n".encode("utf-8"))

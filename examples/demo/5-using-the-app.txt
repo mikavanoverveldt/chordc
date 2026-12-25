@@ -1,0 +1,114 @@
+---
+title: Using the App
+artist: chordc demo 5 of 5
+kicker: Library, editor, stage and export
+key: C
+paper: a4
+orientation: portrait
+font_size: S
+bars_per_row: 4
+align: left
+chord_font: chordsheet-font
+text_font: Inter
+section_style: bold
+map: Library, Editor, Sheet options, Stage, Export, Command line
+tags: demo, app
+lyrics: *A lyrics page:* one line starting lyrics: in the block at the top adds it after the chart, with **bold** words.
+---
+
+# The lines at the top also set the layout: paper, orientation (portrait or
+# landscape), font_size (XS S M L XL), bars_per_row (1 to 16), align (left,
+# center, right), chord_font (chordsheet-font, PatrickHand, Inter, BonaNova),
+# text_font (the last three) and section_style (regular, bold, italic).
+# map: here is your own running order, printed as boxes.
+
+: Library
+- The home screen lists your charts. Click the chordc name to get there.
+- New chart (Ctrl+N), New Folder and New compilation are on the left.
+- Add your own files: drop them on the list, or press Open chart files.
+- You can paste a whole song into a chart, headings and all.
+- Right-click a song (hold on a phone) to move, rename, copy, tag or delete it.
+- The star marks a favourite. A tags: line labels a song. Filter by tag or key.
+- Search finds titles, artists and words inside songs.
+- Type chords: F G Em Am to find songs that play this, in any key.
+F G Em Am
+- chords: 4 5 3m 6m does the same with numbers.
+- Recent, Lyrics pages and the Played column help too. Delete can be undone.
+- Add keys suggests a key for songs that have none. You choose which to write.
+- Press Ctrl+K anywhere to jump to a song.
+-
+b- Compilations (set lists)
+- A song can be in many. Drag to reorder, and add breaks such as Set 2.
+- Right-click one: Print set list, Print set or Export as one PDF.
+-
+b- Keeping your charts safe
+- Settings, Library: back up everything as one zip, or restore it.
+- In a browser your charts live only in that browser, so back up.
+- Google Drive, if set up: click the folder name at the bottom left.
+- With Drive on you can also copy songs there and keep PDFs next to them.
+- The website also works offline and can be installed from the browser menu.
+
++
+: Editor
+- Type on one side, watch the sheet on the other. Click the sheet to find a line.
+- On a Mac, use Cmd where this says Ctrl.
+- F1 (or Ctrl+Shift+P) lists every command. Type, then press Enter.
+- Right-click for Insert, a menu of everything you can write.
+- F2 renames a chord everywhere. Ctrl+Alt+Up or Down moves chords a semitone.
+- Ctrl+/ mutes lines, or a whole section when you are on its title.
+- Alt+1 to Alt+7 types a chord of the key. Add Shift for sevenths.
+C Dm Em F
+- Select numbers like 1 5 6m 4, right-click: Numbers to chords. Or the reverse.
+- Hover a chord to see it. Alt+click or Alt+Enter plays it. Alt+I shows its card.
+- Ctrl+Shift+O lists sections: jump, move (Alt+Up, Down) or copy (Ctrl+D).
+- Fold sections with the arrows at the side.
+- Open charts sit in tabs. Ctrl+B shows or hides the side list.
+- Ctrl+F finds text. Ctrl+S saves. Ctrl+Enter compiles. Ctrl+, opens Settings.
+- Settings has light or dark mode, colours, fonts, and can hide the top block.
+- It can also turn off auto-compile and syntax highlighting.
+- Autosave: off, draft (a local copy) or file (writes the chart).
+-
+b- Desktop
+- Get the Windows app from the project page on GitHub. It works offline.
+
+: Sheet options
+- The Sheet options button changes the sheet without typing.
+b- Essentials
+- Song details, info line, transpose, bars per row, bar numbers, size.
+- Save in chart keeps paper, size and fonts in the file.
+- Keep sections together and Fill the page tidy the page breaks and gaps.
+b- Page
+- Paper, orientation, alignment, turn cues, page and ink colour.
+- Rehearsal letters, link, date, copyright and CCLI number.
+b- Transpose
+- Target key, source key, sharps or flats, and capo shapes.
+b- Chord notation and Fonts
+- Simpler chords, how to write maj7, minor, diminished and half-diminished.
+- Chords in this song draws every shape. Color per chord colours them.
+
++
+: Stage
+- Open a song (double-click) to see only the sheet, with your list beside it.
+- Space, arrows or a page pedal turn pages, then go to the next song.
+- Plus, minus and 0 zoom. The key buttons change key without changing the file.
+- Press the key name to hear it. Hold it for a long note.
+- Tap a chord for its shape. Tap a section name at the top to jump there.
+- View menu: Dark stage mode (N), Two pages side by side (2), Half-page turns,
+- and Full screen (F). Hold the lock for one second to leave.
+- On a phone: swipe for the next song, pinch or double-tap to zoom.
+- Print from here, or press Edit to go back to the text.
+
+: Export
+- Export menu: PDF, HTML, Text, Copy as text, MIDI, MIDI with click,
+- and a list of warnings. Copy as text is made for chat and mail.
+- MIDI is a backing track that follows repeats and jumps.
+
+: Command line
+- Only the command line has these (see the README):
+- number chords (--nns) and German H and B (--note-writing german)
+- ukulele, mandolin and bass diagrams (--diagram-dict), or none
+- a contents page (--toc), one page (--one-page), footer and page numbers
+- chordc lint, watch, transpose, text, setlist, serve and app
+- A config file, chordc.yaml, sets grid margins (offset_left, offset_right),
+- turns the colour palette off, picks Nashville styles and the lyrics text size.
+- With --note-reading german you type H for B, and B for B flat.

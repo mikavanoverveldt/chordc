@@ -17,6 +17,7 @@ import { compileOptionsFor, useChartOptions, useCompile } from "./compile";
 import { useDisk } from "./disk";
 import { useDrive, type DriveState } from "./drive";
 import { useFiles } from "./files";
+import type { Demo } from "../lib/demos";
 import { useLayout } from "./layout";
 import { usePreferences } from "./preferences";
 import { useSaving } from "./saving";
@@ -62,6 +63,7 @@ export interface EditorContextValue extends DriveState {
   optionsOpen: boolean;
   /** Open New chart dialog; `folder` is where the sidebar asked for the chart. */
   newChartOpen: boolean | { folder: string };
+  demosOpen: boolean;
   /** Last explicit jump target, used to scroll the preview once. */
   previewJump: { line: number; seq: number } | null;
   saveState: "idle" | "saving" | "saved";
@@ -87,8 +89,10 @@ export interface EditorContextValue extends DriveState {
   setSinglePane: (pane: "editor" | "preview" | null) => void;
   setOptionsOpen: (open: boolean) => void;
   setNewChartOpen: (open: boolean | { folder: string }) => void;
+  setDemosOpen: (open: boolean) => void;
   openFile: (path: string) => Promise<boolean>;
   newTab: (source?: string, name?: string, folder?: string) => void;
+  openDemo: (demo: Demo) => boolean;
   closeTab: (id: string, force?: boolean) => void;
   activateTab: (id: string) => void;
   save: () => Promise<void>;

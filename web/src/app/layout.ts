@@ -78,6 +78,7 @@ export function useLayout(
   const [narrow, setNarrow] = useState(isNarrow);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [newChartOpen, setNewChartOpen] = useState<boolean | { folder: string }>(false);
+  const [demosOpen, setDemosOpen] = useState(false);
   const [seenWelcome, setSeenWelcomeState] = useState(
     () => localStorage.getItem(SEEN_KEY) === "1",
   );
@@ -157,5 +158,6 @@ export function useLayout(
   return {
     sidebarOpen, toggleSidebar, splitPct, setSplitPct, singlePane, setSinglePane, narrow,
     optionsOpen, setOptionsOpen, newChartOpen, setNewChartOpen, seenWelcome, setSeenWelcome,
+    demosOpen, setDemosOpen,
   };
 }

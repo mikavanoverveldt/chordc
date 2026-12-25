@@ -5,8 +5,8 @@ Run from the project root::
 
     python scripts/rebuild_examples.py
 
-Every ``examples/*.txt`` and ``examples/corpus/*.txt`` chart is compiled at
-M/S/XS and must pass ``check_layout``. The M-size PDFs are written next to the
+Every chart in ``examples/``, ``examples/corpus/`` and ``examples/demo/`` is
+compiled at M/S/XS and must pass ``check_layout``. The M-size PDFs are written next to the
 sources; they are not committed. A chart may declare compile options in a
 ``# chordc: {...}`` comment (see ``corpus_options.py``).
 """
@@ -27,10 +27,12 @@ from corpus_options import options_for, split_options  # noqa: E402
 
 EXAMPLES = ROOT / "examples"
 CORPUS = EXAMPLES / "corpus"
+DEMO = EXAMPLES / "demo"
 
 
 def sources() -> list[Path]:
-    return sorted(EXAMPLES.glob("*.txt")) + sorted(CORPUS.glob("*.txt"))
+    return [p for folder in (EXAMPLES, CORPUS, DEMO)
+            for p in sorted(folder.glob("*.txt"))]
 
 
 def main() -> int:

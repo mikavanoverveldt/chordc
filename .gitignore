@@ -21,3 +21,6 @@ chordc-compilations.json
 
 # local build settings for the browser-only site
 web/.env*.local
+
+# example PDFs are generated, never committed
+examples/**/*.pdf

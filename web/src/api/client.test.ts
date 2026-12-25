@@ -20,7 +20,7 @@ describe("ApiClient", () => {
     meta.content = "secret-token";
     document.head.appendChild(meta);
     const fetchMock = vi.fn<typeof fetch>(async () =>
-      jsonResponse({ folder: "/charts", entries: [], sample: "" }),
+      jsonResponse({ folder: "/charts", entries: [] }),
     );
     vi.stubGlobal("fetch", fetchMock);
     const client = new ApiClient("");

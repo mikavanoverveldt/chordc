@@ -1,0 +1,59 @@
+# chordc: {"info_line": true}
+---
+title: Start Here
+artist: chordc demo 1 of 5
+kicker: The basics
+key: G
+time: 4/4
+tempo: 96
+feel: Easy swing
+duration: 3:45
+tags: demo, basics
+---
+
+# The text is on one side, the finished sheet on the other. Change
+# something and watch the sheet follow: this demo is a copy, not a file.
+# A line that starts with # is a comment. It is never printed.
+# The block between the --- lines is about the song. Sheet options edits it.
+
+: Bars
+- One chord is one bar. Four bars fill a row; a new line is a new row.
+G D Em C
+- Underscore: chords that share a bar.  Slash: another bass note.
+G_D/F# Em C _ G/B Am7_D7
+- Star: an empty bar.  NC or N.C.: no chord.  X: skip a place.
+G * NC D
+XXCD
+
+: Repeats and endings
+- Brackets repeat: add x2 or 3x for the count.
+( G D ) x2 ( Em C ) 3x
+- Numbers make endings. 1.-3. is for the first three times.
+( G D 1.-3. Em C 4. C G )
+- Percent: same bar again.  Two of them: same two bars.  %1, %2 or %4 writes them out.
+G % D %
+Em C %%
+G D %2 %1
+- Two upright lines: a double bar line.
+C D || G G
+
+: Words
+- A dash starts text  centre  right
+-  Two spaces after the dash centre it
+-     Five put it on the right
+; A   semicolon   keeps   your   spaces
+~ [G]Chords can [D]stand a[Em]bove the [C]words
+~ [G]put them in square [D]brackets; a star makes a [*softly] small [G]note
+
+: Section titles  words beside the title  and right
+- A colon makes a title. An equals sign also closes it off with double lines:
+= Chorus
+C "a note above the chord" D G Em
+
+# You can paste songs too: these two headings work without a colon.
+[Verse 2]
+G D Em C
+
+Bridge:
+> next: demo 2
+Am7 C D D

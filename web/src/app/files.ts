@@ -2,7 +2,8 @@
 import { useCallback, useRef } from "react";
 import { api } from "../api/client";
 import type { TreeResponse } from "../api/types";
-import { fileStem, uniqueName } from "../lib/utils";
+import type { Demo } from "../lib/demos";
+import { fileStem, titleStem, uniqueName } from "../lib/utils";
 import { movePlayed } from "../lib/recentlyPlayed";
 import type { PreferencesState } from "./preferences";
 import { NEW_CHART, isDirty, makeTab, type TabsState } from "./tabs";
@@ -148,16 +149,29 @@ export function useFiles(
   const newTab = useCallback(
     (source?: string, name?: string, folder = "") => {
       if (!confirmSwitch()) return;
-      // Opened from a local library, the sample is only a tab until it is saved.
-      const sample = source !== undefined && source === tree?.sample;
-      if (sample) name ||= uniqueName(tabsRef.current.map((tab) => tab.name), "Sample song");
-      if (sample && !inDrive) {
-        showNew({ ...makeTab(null, name!, source), sample });
-        return;
-      }
       void createChart(source ?? NEW_CHART, name || "untitled.txt", folder);
     },
-    [confirmSwitch, createChart, inDrive, showNew, tabsRef, tree],
+    [confirmSwitch, createChart],
+  );
+
+  /** A demo sheet is only a tab until it is saved, wherever the library is. */
+  const openDemo = useCallback(
+    (demo: Demo): boolean => {
+      const open = tabsRef.current.find(
+        (tab) => tab.sample && !tab.path && tab.source === demo.source,
+      );
+      const active = open !== undefined && open.id === activeIdRef.current;
+      if (!active && !confirmSwitch()) return false;
+      if (open) {
+        if (!active) clearPreview();
+        setActiveId(open.id);
+      } else {
+        const name = uniqueName(tabsRef.current.map((tab) => tab.name), titleStem(demo.title));
+        showNew({ ...makeTab(null, name, demo.source), sample: true, overrides: demo.options });
+      }
+      return true;
+    },
+    [activeIdRef, clearPreview, confirmSwitch, setActiveId, showNew, tabsRef],
   );
 
   const closeTab = useCallback(
@@ -333,7 +347,7 @@ export function useFiles(
   );
 
   return {
-    refreshTree, openFile, newTab, closeTab, activateTab,
+    refreshTree, openFile, newTab, openDemo, closeTab, activateTab,
     followPaths, forgetPaths, createEntry, renameEntry, deleteEntry,
   };
 }

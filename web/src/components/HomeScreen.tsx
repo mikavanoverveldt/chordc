@@ -64,6 +64,7 @@ import {
   PlusIcon,
   RefreshIcon,
   SearchIcon,
+  PageIcon,
   SettingsIcon,
   StarIcon,
   UploadIcon,
@@ -1221,6 +1222,9 @@ export function HomeScreen({
         </nav>
         </div>
 
+        <button type="button" className="home-nav-item home-demos" title="Demo sheets" onClick={() => editor.setDemosOpen(true)}>
+          <span><PageIcon /> <span className="button-label">Demo sheets</span></span>
+        </button>
         <button type="button" className="home-nav-item home-settings" onClick={() => editor.setOptionsOpen(true)}>
           <span><SettingsIcon /> <span className="button-label">Settings</span></span>
         </button>
@@ -1385,15 +1389,8 @@ export function HomeScreen({
                 actions={
                   <>
                     <button type="button" className="button primary" onClick={newChart}>New chart</button>
-                    <button
-                      type="button"
-                      className="button"
-                      onClick={() => {
-                        editor.newTab(editor.tree?.sample);
-                        onOpenEditor();
-                      }}
-                    >
-                      Open the sample
+                    <button type="button" className="button" onClick={() => editor.setDemosOpen(true)}>
+                      Demo sheets
                     </button>
                     <button type="button" className="button" onClick={() => fileInput.current?.click()}>
                       Choose files
@@ -1401,8 +1398,10 @@ export function HomeScreen({
                   </>
                 }
               >
-                <span>A chart is plain text. {touch ? "Choose files" : "Drop files here"}, or write one like this:</span>
-                <pre className="home-example">{": Verse\nC   G   Am  F\n\n: Chorus\nF   G   C"}</pre>
+                <span>
+                  New here? The demo sheets show everything you can do.
+                  {!touch && " You can also drop files here."}
+                </span>
               </EmptyState>
             )}
             {!loading && !error && charts.length > 0 && rows.length === 0 && (

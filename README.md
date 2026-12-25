@@ -199,6 +199,11 @@ landscape, tabs, rulers and more). PDFs are generated on demand, not committed:
 A corpus chart may declare compile options in a comment, e.g.
 `# chordc: {"nns": true}` or `# chordc: {"orientation": "landscape"}`.
 
+`examples/demo/` holds up to five demo sheets that together show everything
+chordc can do. The editor is built with them inside: **Demo sheets** (on the
+library screen, in the empty editor or in the command palette) opens one as an
+unsaved tab, and nothing is written to your library or Drive until you save it.
+
 ## Linting
 
     chordc lint examples/*.txt
@@ -330,8 +335,8 @@ songs you have neglected first. The history is kept on this device only.
 
 **New chart** (the button, `Ctrl+N` or the sidebar) writes the file straight
 away, named after the title, into the folder the library or sidebar is showing
-you; an existing name gets a number. The sample stays unsaved until you save it
-(except in Google Drive).
+you; an existing name gets a number. A demo sheet stays unsaved until you save it,
+which makes your own copy.
 
 **Add keys** appears while some charts have no `key:`. It proposes one for each
 from its chords (sure, likely or unsure, with the runner-up); change any of

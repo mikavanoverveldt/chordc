@@ -72,7 +72,7 @@ export function StatusBar() {
             : fileMode;
 
   const saving = editor.saveState === "saving";
-  // A tab with no file and no unsaved work (the untouched sample) is not "Saved".
+  // A tab with no file and no unsaved work (an untouched demo sheet) is not "Saved".
   const save = !tab || (tab.path === null && !editor.isDirty(tab))
     ? null
     : saving

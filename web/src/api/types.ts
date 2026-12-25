@@ -211,7 +211,6 @@ export interface TreeResponse {
   folder: string;
   storage?: Storage;
   entries: FileEntry[];
-  sample: string;
 }
 
 export interface FileResponse {

@@ -5,6 +5,7 @@ import type { CompileResult } from "../api/types";
 import { DEFAULT_PREFERENCES, type Preferences } from "../preferences/schema";
 import { EditorProvider, useEditor } from "./store";
 import { titleStem } from "../lib/utils";
+import { DEMOS } from "../lib/demos";
 
 const DRAFTS = "chordc.tabs.v2:/music";
 const song = { id: "a", path: "song.txt", name: "song.txt", source: "C G", savedSource: "C G" };
@@ -27,7 +28,7 @@ function serve(method: string, url: URL, body: Record<string, string>): [number,
   const current = files.get(path);
   switch (`${method} ${url.pathname}`) {
     case "GET /api/tree":
-      return [200, { folder: "/music", entries: [], sample: "C G Am F" }];
+      return [200, { folder: "/music", entries: [] }];
     case "GET /api/file": {
       if (current === undefined) return [404, { error: "file not found" }];
       const same = url.searchParams.get("revision") === rev(current);
@@ -114,17 +115,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("starts with no tab, and an untouched sample is not unsaved work", async () => {
+it("starts with no tab, and an untouched demo sheet is not unsaved work", async () => {
   const editor = await boot();
   expect(editor.current.tabs).toEqual([]);
   expect(window.location.hash).toBe("#/home");
 
   const confirm = vi.spyOn(window, "confirm");
-  act(() => editor.current.newTab(editor.current.tree?.sample));
-  expect(editor.current.activeTab?.name).toBe("Sample song.txt");
+  act(() => void editor.current.openDemo(DEMOS[0]));
+  act(() => void editor.current.openDemo(DEMOS[0]));
+  expect(editor.current.tabs.map((tab) => tab.name)).toEqual([`${DEMOS[0].title}.txt`]);
   act(() => editor.current.closeTab(editor.current.activeId!));
   expect(confirm).not.toHaveBeenCalled();
   expect(editor.current.tabs).toEqual([]);
+});
+
+it("opens a demo sheet with its options and writes nothing, in Google Drive too", async () => {
+  const editor = await boot();
+  vi.spyOn(api, "tree").mockResolvedValue({ folder: "/music", storage: "drive", entries: [] });
+  await act(() => editor.current.refreshTree(true));
+  const create = vi.spyOn(api, "create");
+  const demo = DEMOS.find((item) => Object.keys(item.options).length)!;
+  act(() => void editor.current.openDemo(demo));
+  await pass(5000);
+  expect(editor.current.tree?.storage).toBe("drive");
+  expect(editor.current.activeTab?.path).toBeNull();
+  expect(editor.current.compileOptions).toMatchObject(demo.options);
+  expect(create).not.toHaveBeenCalled();
+  expect([...files.keys()]).toEqual(["song.txt"]);
 });
 
 it("writes a new chart at once, without overwriting a file it did not know about", async () => {
@@ -487,7 +504,6 @@ it.each([
   storeDrafts(DRAFTS, { ...song, path: null, source: "---\ntitle: AC/DC\n---\nC" });
   vi.spyOn(api, "tree").mockResolvedValue({
     folder: "/music",
-    sample: "",
     entries: [{ path: "Gigs", name: "Gigs", kind: "folder" }],
   });
   const prompt = vi.spyOn(window, "prompt").mockReturnValue(typed);

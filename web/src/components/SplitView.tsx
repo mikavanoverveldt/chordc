@@ -31,13 +31,13 @@ export function SplitView() {
     return () => observer.disconnect();
   }, []);
 
-  // By finger the sidebar of a narrow screen is a drawer: backdrop, Back, New chart close it.
+  // By finger the sidebar of a narrow screen is a drawer: backdrop, Back and its dialogs close it.
   const drawer = useTouch() && editor.narrow && editor.sidebarOpen;
-  const { toggleSidebar, newChartOpen } = editor;
+  const { toggleSidebar, newChartOpen, demosOpen } = editor;
   useBackClose(drawer, toggleSidebar);
   useEffect(() => {
-    if (drawer && newChartOpen) toggleSidebar();
-  }, [drawer, newChartOpen, toggleSidebar]);
+    if (drawer && (newChartOpen || demosOpen)) toggleSidebar();
+  }, [drawer, newChartOpen, demosOpen, toggleSidebar]);
 
   const bounds = splitBounds(width);
   const apply = useCallback(

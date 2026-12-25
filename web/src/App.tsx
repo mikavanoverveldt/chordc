@@ -15,6 +15,7 @@ import { SplitView } from "./components/SplitView";
 import { StatusBar } from "./components/StatusBar";
 import { AppSettingsWindow } from "./components/AppSettingsWindow";
 import { NewChartDialog } from "./components/NewChartDialog";
+import { DemoDialog } from "./components/DemoDialog";
 import { ConflictDialog } from "./components/ConflictDialog";
 import { QuickSwitcher } from "./components/QuickSwitcher";
 import { DriveDialogs, DriveFatalActions } from "./components/StorageDialog";
@@ -373,6 +374,7 @@ function Shell() {
         {switcher}
         <AppSettingsWindow />
         <NewChartDialog />
+        <DemoDialog />
         <ConflictDialog />
         <DriveDialogs />
         <ToastHost offerUpdate />
@@ -395,6 +397,7 @@ function Shell() {
       {switcher}
       <AppSettingsWindow />
       <NewChartDialog />
+      <DemoDialog />
       <ConflictDialog />
       <DriveDialogs />
       <ToastHost offerUpdate />

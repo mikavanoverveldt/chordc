@@ -819,7 +819,7 @@ class EditorService:
     def list_tree(self) -> dict:
         entries = self.entries()
         return {"folder": self.label, "storage": self.storage,
-                "entries": entries, "sample": self.sample()}
+                "entries": entries}
 
     def after_save(self, rel: str, source: str, options: Any,
                    pdf: bool) -> None:
@@ -974,10 +974,6 @@ class EditorService:
             if found is not None:
                 matches[entry["path"]] = found
         return {"ok": True, "matches": matches}
-
-    def sample(self) -> str:
-        from .sample import SAMPLE_SHEET
-        return SAMPLE_SHEET
 
     # -- compile / export ---------------------------------------------
     def _options(self, options: Any) -> dict:

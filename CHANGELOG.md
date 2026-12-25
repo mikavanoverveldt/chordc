@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Simpler appearance settings: **System**, **Light** or **Dark** and eight accent colours, in place of custom themes.
+- **Demo sheets**: five charts that show everything chordc can do, in place of the single sample. Nothing is added to your library until you save one.
 
 ## v0.2.1 (2026-12-25)
 
