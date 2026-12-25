@@ -159,6 +159,11 @@ the text and `--warnings-json` emits an array whose items also carry `file`.
 `SPEC.md`). A hex value (`P1 #f53497`) or a CSS colour name (`P1 yellowgreen`)
 may follow the marker. `color_palette: false` in the config disables colours.
 
+## Rhythmic hits
+
+`G !rhythm"8 8 4 r4 4"` draws slash notation under the bar: `1 2 4 8 16`, `r`
+rest, `.` dot, `~` tie. It warns when the bar is not full.
+
 ## Nashville numbers
 
 `chordc song.txt --nns` prints chord roots as degrees relative to the song key

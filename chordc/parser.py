@@ -10,6 +10,7 @@ from typing import Optional
 
 from .chord import PAREN_PATTERN, Chord, parse_chord
 from .marks import DRAW, MARK_RE, Mark
+from .rhythm import check as check_rhythm
 
 # --------------------------------------------------------------------------
 # AST
@@ -1174,6 +1175,7 @@ class Parser:
             for mark in self._pending_marks:
                 mark.after = True
                 last.items[-1].marks.append(mark)
+        check_rhythm(self.doc, self.warn)
         # unbalanced constructs (Tier 1.3): warn, but the chart still renders
         if self._open_positions:
             line, col, _n, tok = self._open_positions[0]
@@ -1634,8 +1636,13 @@ class _RowBuilder:
             hint = f"; did you mean !{near[0]}?" if near else ""
             self.p.warn(f"unknown mark !{t.value}{hint}", line, t.pos + 1,
                         end_col=t.pos + t.n + 1, code="unknown_mark")
-        self.pending_marks.append(Mark(t.value, t.extra, line=line,
-                                       col=t.pos + 1))
+        mark = Mark(t.value, t.extra, line=line, col=t.pos + 1)
+        # ``!rhythm`` is written after the chord whose bar it gives
+        if t.value == "rhythm" and self.bars and self.bars[-1].items:
+            mark.after = True
+            self.bars[-1].items[-1].marks.append(mark)
+        else:
+            self.pending_marks.append(mark)
 
     def _on_annotation(self, t: Tok) -> None:
         self._decorate(t, "annotation", t.value, 3)

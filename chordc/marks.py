@@ -10,6 +10,8 @@ import re
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from .rhythm import draw as _rhythm
+
 #: ``!name``, ``!<``, ``!>``, ``!name"arg"``; ``!"arg"`` is the name ``text``
 MARK_RE = re.compile(
     r'!(?:([<>]|[A-Za-z][A-Za-z0-9+.-]*)(?:"([^"]*)")?|"([^"]*)")')
@@ -63,4 +65,4 @@ class MarkRow:
 
 
 #: mark name -> draw function; earlier functions sit nearer the bars
-DRAW: dict[str, Callable[[MarkRow], None]] = {}
+DRAW: dict[str, Callable[[MarkRow], None]] = {"rhythm": _rhythm}

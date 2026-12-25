@@ -111,6 +111,13 @@ The editor's highlighting and source transposition follow the same rule.
   one. It is not a cell or a chord (never transposed or counted, `_` glue
   holds, `Dm7_!name G7`) and `%n` copies it with its bar. A line of only marks waits for the
   next chord. An unknown name warns and prints nothing.
+* `!rhythm"8 8 4 r4 4"` after a chord (or before it at the start of a line)
+  draws that bar's hits under it: values `1 2 4 8 16`, `r` rest, `.` dot, `~`
+  tie (leading or trailing `~`: across the bar line). Slash noteheads with
+  stems, diamonds for `1` and `2`; eighths and sixteenths are beamed by beat
+  (dotted beats in `6/8`, `9/8`, `12/8`). Several in one split bar join up. It
+  warns when the values do not fill the time signature in force (per bar, else
+  front-matter `time`, else 4/4); a lone `r1` fills any bar.
 * `NC` and `N.C.` are the same no-chord marker: the cell renders the marker
   but no chord and no diagram. `*` is different — it is invisible.
 
