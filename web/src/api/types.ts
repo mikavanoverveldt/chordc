@@ -40,6 +40,7 @@ export interface SourceRow {
   bottom: number;
   /** Lines drawn beside this row: floating titles and key lines. */
   lines?: number[];
+  bars?: number;
 }
 
 /** A drawn piece of source: its box on the page and where it was typed. */

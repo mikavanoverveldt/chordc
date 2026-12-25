@@ -98,6 +98,7 @@
   }
   .insert-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-1) var(--sp-2) 0 var(--sp-3); }
   .insert-sheet-head .button { width: var(--control); padding: 0; justify-content: center; }
+  .insert-sheet-head .outline-open { width: auto; margin-left: auto; margin-right: var(--sp-2); padding: 0 var(--sp-3); }
   .insert-sheet-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));

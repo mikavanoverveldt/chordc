@@ -310,6 +310,10 @@ like keep typing them.
 strum it: slash bass included, at the pitch that sounds with the sheet's
 transposition and capo (with capo shapes the written chord already sounds).
 
+`Ctrl+Shift+O` (also in the right-click and touch Insert menus)
+lists the sections with their bar counts: type to filter, `Enter` jumps,
+`Alt+Up`/`Down` moves a whole section and `Ctrl+D` duplicates it.
+
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
 Source line numbers start after the metadata block; **Settings → Layout →

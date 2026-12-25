@@ -4,6 +4,7 @@ import { useBackClose } from "../lib/backClose";
 import { readsGerman } from "../lib/frontmatter";
 import { INSERT_GROUPS } from "../lib/featureInserts";
 import { CONVERSIONS, convert, NO_KEY_MESSAGE, NOT_DRAWN_MESSAGE } from "../lib/degrees";
+import { OPEN_OUTLINE } from "../lib/outline";
 import { ChevronRightIcon, CloseIcon } from "./icons";
 import { exitGhost, menuKeys } from "./overlay";
 
@@ -80,6 +81,16 @@ export function InsertSheet({ onClose }: { onClose: () => void }) {
     >
       <div className="insert-sheet-head">
         <h3>Insert</h3>
+        <button
+          type="button"
+          className="button outline-open"
+          onClick={() => {
+            onClose();
+            window.dispatchEvent(new Event(OPEN_OUTLINE));
+          }}
+        >
+          Sections
+        </button>
         <button type="button" className="button" aria-label="Close insert list" onClick={onClose}>
           <CloseIcon />
         </button>
@@ -212,6 +223,18 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
         data-testid="context-hear"
       >
         Hear chord <span className="menu-hint">Alt+Enter</span>
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        className="more-menu-item"
+        onMouseEnter={() => setInsertOpen(false)}
+        onClick={() => {
+          onClose();
+          window.dispatchEvent(new Event(OPEN_OUTLINE));
+        }}
+      >
+        Sections… <span className="menu-hint">Ctrl+Shift+O</span>
       </button>
       {insertOpen && (
         <div
