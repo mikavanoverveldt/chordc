@@ -1681,8 +1681,9 @@ def _tokenize(text: str, spans: list, line_numbers: list) -> None:
         elif kind == "lyrics":
             _text_spans(line.rstrip(), indent, n, start, spans)
         else:
-            depth = _chord_line_spans(stripped, n, start + indent, spans,
-                                      depth)
+            # padded back so columns count from the start of the line
+            depth = _chord_line_spans(" " * indent + stripped, n, start,
+                                      spans, depth)
 
 
 def tokens(text: str) -> dict:
