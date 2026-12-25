@@ -4,7 +4,7 @@
  * side by side, the next pair is laid over this one the same way.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useViewOption, type ViewContext } from "./viewOptions";
+import { OPEN_OVERLAY, useViewOption, type ViewContext } from "./viewOptions";
 
 /** A touch that moves or lasts longer than this is not a tap. */
 const TAP_SLOP = 10;
@@ -113,7 +113,7 @@ export function HalfPageTurns({ path, scroller, song }: ViewContext) {
       // A held key is the viewer's: it knows when one must not page through a new song.
       if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
       const target = event.target as HTMLElement;
-      if (document.querySelector('[role="menu"], [role="dialog"], dialog[open]')) return;
+      if (document.querySelector(OPEN_OVERLAY)) return;
       if (target.closest?.("input, textarea, select, [contenteditable='true']")) return;
       const { key, shiftKey } = event;
       if (key === " " && target.closest?.("button")) return;

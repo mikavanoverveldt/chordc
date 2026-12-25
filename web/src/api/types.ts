@@ -49,6 +49,30 @@ export interface SheetSection {
   bottom: number;
 }
 
+export interface ChordShape {
+  frets: string;
+  /** The simpler chord the shape is of, when the chord itself has none. */
+  of: string;
+  svg: string;
+}
+
+export interface ChordInfo {
+  name: string;
+  notes: string[];
+  bass: string;
+  /** By instrument dictionary. */
+  shapes: Record<string, ChordShape | null>;
+  /** With capo shapes on, what the named shape really sounds. */
+  sounds?: { capo: number; name: string; notes: string[] };
+}
+
+/** The chord symbols on the sheet, as boxes in PDF points, and what they are. */
+export interface SheetChords {
+  instrument: string;
+  spots: { page: number; x: number; y: number; w: number; h: number; chord: number }[];
+  chords: ChordInfo[];
+}
+
 export interface CompileResult {
   ok: boolean;
   error?: string;
@@ -58,6 +82,7 @@ export interface CompileResult {
   diagnostics: Diagnostic[];
   rows: SourceRow[];
   sections?: SheetSection[];
+  chords?: SheetChords;
   pages: number;
   pageSize: { width: number; height: number };
   metadata: Record<string, string>;

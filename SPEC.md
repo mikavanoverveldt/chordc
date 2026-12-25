@@ -406,7 +406,8 @@ title text (not the box). Custom: `P1 #f53497`,
   separately defined diagram; the chart shows the chord without the marks.
 * `..` before a line ⇒ show diagrams for that line; `.` after a chord ⇒ show
   that chord's diagram. A chord with no definition and no dictionary entry
-  shows no diagram (never a different chord).
+  shows no diagram (never a different chord). Only the viewer's tapped-chord
+  popover falls back to a simpler shape, and names it.
 * Drawing: portrait grid (fret spacing 1.5x string spacing, constant string
   spacing), strings thinner from the bass, 3-5 fret rows from the nut when
   every fret is <= 4, else from `min(lowest fretted, highest - 2)`; a nut only

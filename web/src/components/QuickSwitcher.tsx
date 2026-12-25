@@ -5,6 +5,7 @@ import type { LibraryChart, LibraryResponse } from "../api/types";
 import { errorMessage } from "../app/toasts";
 import { findSongs, OPEN_EVENT } from "../lib/quickSwitcher";
 import { prettyKey, songTitle } from "../viewer/SongList";
+import { OPEN_OVERLAY } from "../viewer/viewOptions";
 import { LibraryLoading } from "./home/parts";
 import { Modal } from "./Modal";
 
@@ -23,7 +24,7 @@ export function QuickSwitcher({ onPick }: { onPick: Pick }) {
       // The browser has its own Ctrl+K.
       event.preventDefault();
       if (document.querySelector('[data-testid="quick-switcher"]')) setStart(null);
-      else if (!document.querySelector('[role="menu"], [role="dialog"], dialog[open]')) setStart("");
+      else if (!document.querySelector(OPEN_OVERLAY)) setStart("");
     };
     const onOpen = (event: Event) => setStart((event as CustomEvent<string>).detail);
     window.addEventListener("keydown", onKey);

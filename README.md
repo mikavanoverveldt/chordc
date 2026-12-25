@@ -275,6 +275,8 @@ drone until pressed again, at the pitch that sounds (with capo shapes too);
 instead.
 A chart with two or more section titles (headings or boxed floats) gets a strip
 of them over the sheet: pick one to jump there.
+Click or tap a chord for its notes and its guitar, ukulele or mandolin shape
+(your choice of instrument is remembered); click elsewhere or press `Esc` to close.
 
 A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves

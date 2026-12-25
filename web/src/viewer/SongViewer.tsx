@@ -29,6 +29,7 @@ import { isTouch, useTouch } from "../lib/touch";
 import { attachPinch, type PinchHandlers, type Point } from "../preview/pinch";
 import { usePedalNextSong } from "./pedalNextSong";
 import { PitchPipe } from "./PitchPipe";
+import { useChordShapes } from "./ChordShapes";
 import { printSheet, removePrintSheet } from "./printSheet";
 import { SectionChips } from "./SectionChips";
 import { SheetPage, usePdf } from "./SheetPage";
@@ -40,7 +41,7 @@ import { useReadingGestures, useWakeLock } from "./touchReading";
 import { useSong } from "./useSong";
 import { ViewButton } from "./ViewButton";
 import { viewItems } from "./viewMenu";
-import { runViewShortcut, useViewOption, type ViewContext } from "./viewOptions";
+import { OPEN_OVERLAY, runViewShortcut, useViewOption, type ViewContext } from "./viewOptions";
 
 export type SongViewerProps = {
   path: string;
@@ -154,6 +155,13 @@ export function SongViewer(props: SongViewerProps) {
   const scale = pageWidth / natural.width;
   const sheetWidth = spread ? 2 * pageWidth + SPREAD_GAP : pageWidth;
   const sides = listHidden && (desk.width - sheetWidth) / 2 + (touch ? 4 : DESK_PAD) >= SIDE_ROOM;
+
+  // Only over a drawn page that these positions were measured on.
+  const chords = useChordShapes(
+    song.pdf && from === song.pdf ? song.compile?.chords : undefined,
+    natural,
+    `${path} ${pageWidth}`,
+  );
 
   const nns = Boolean(song.compileOptions.nns);
   const nnsTitle = nns ? "Nashville numbers do not change with the key" : undefined;
@@ -387,7 +395,7 @@ export function SongViewer(props: SongViewerProps) {
     const target = event.target as HTMLElement;
     if (event.defaultPrevented || event.altKey) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    if (document.querySelector('[role="menu"], [role="dialog"], dialog[open]')) {
+    if (document.querySelector(OPEN_OVERLAY)) {
       // The browser has its own Ctrl+B; keep it off here too.
       if ((event.ctrlKey || event.metaKey) && key === "b") event.preventDefault();
       return;
@@ -644,7 +652,9 @@ export function SongViewer(props: SongViewerProps) {
               >
                 {doc ? (
                   Array.from({ length: pageCount }, (_, number) => (
-                    <SheetPage key={number} doc={doc} pageNumber={number + 1} width={pageWidth} height={pageHeight} />
+                    <SheetPage key={number} doc={doc} pageNumber={number + 1} width={pageWidth} height={pageHeight}>
+                      {chords.spots(number)}
+                    </SheetPage>
                   ))
                 ) : (
                   <>
@@ -665,6 +675,7 @@ export function SongViewer(props: SongViewerProps) {
           {sides && neighbour(previous, "Previous", "viewer-side is-previous")}
           {sides && neighbour(next, "Next", "viewer-side is-next")}
           {shownItems.map(({ id, Part }) => Part && <Part key={id} {...view} />)}
+          {chords.popover}
         </div>
         <UpNext set={set} path={path} shifts={props.shifts} ready={song.current} load={song.load} onSelect={onSelect} />
       </main>

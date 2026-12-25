@@ -36,6 +36,9 @@ export type ViewItem = {
   | { type: "action"; run: (view: ViewContext) => void }
 );
 
+/** While one of these is open the viewer's keys are off. A chord's shape is no modal. */
+export const OPEN_OVERLAY = '[role="menu"], [role="dialog"]:not(.chord-popover), dialog[open]';
+
 const PREFIX = "chordc.view.";
 /** Values storage would not take: they last for this visit. */
 const unsaved = new Map<string, string>();
