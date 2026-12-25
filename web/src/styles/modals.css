@@ -25,6 +25,9 @@
 .modal-body p:last-child { margin-bottom: 0; }
 .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); margin: var(--sp-5) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) 0; }
 .modal-actions .button { min-width: 80px; }
+.set-book-option { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: 44px; margin-top: var(--sp-3); }
+.set-book-option small { display: block; color: var(--text-muted); }
+.set-book-option .switch { min-width: 44px; min-height: 44px; }
 .form-field { display: flex; flex-direction: column; gap: var(--sp-1); margin-bottom: var(--sp-3); }
 .form-field > span { color: var(--text-muted); font-size: var(--fs-sm); }
 .form-field input, .form-field select { width: 100%; }

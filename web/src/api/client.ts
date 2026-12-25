@@ -291,6 +291,13 @@ export class ApiClient {
       method: "POST",
       body: { source, options, format, filename, ...extra },
     });
+  /** Several charts as one PDF; `options` styles the contents page and page numbers. */
+  exportSet = (
+    charts: { name: string; source: string; options: Record<string, unknown> }[],
+    options: Record<string, unknown>,
+    contents: boolean,
+    title: string,
+  ) => this.blob("/api/export", { body: { charts, options, contents, title } });
 }
 
 export const api = new ApiClient(import.meta.env.VITE_API_BASE || "");

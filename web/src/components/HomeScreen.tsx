@@ -34,6 +34,7 @@ import { SelectionMenu } from "./home/SelectionMenu";
 import { useSetOrder } from "./home/setOrder";
 import { useSetBreaks } from "./home/useSetBreaks";
 import { ExportMenu } from "./ExportMenu";
+import { SetBookDialog } from "./SetBookDialog";
 import { FolderButton } from "./FolderButton";
 import { LibraryDeleteDialog } from "./LibraryDeleteDialog";
 import { LibraryRenameDialog } from "./LibraryRenameDialog";
@@ -114,6 +115,7 @@ export function HomeScreen({
   const [anchorPath, setAnchorPath] = useState(place.anchorPath);
   const [barMenu, setBarMenu] = useState<"move" | "add" | null>(null);
   const [bookMenu, setBookMenu] = useState<{ x: number; y: number; book: Compilation } | null>(null);
+  const [setBook, setSetBook] = useState<{ book: Compilation; print: boolean } | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; label: string } | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
@@ -1589,6 +1591,12 @@ export function HomeScreen({
             y={bookMenu.y}
             label={`Actions for ${bookMenu.book.name}`}
             items={[
+              ...[false, true].map((print) => ({
+                id: print ? "print-set" : "export-set",
+                label: print ? "Print set" : "Export as one PDF",
+                disabled: bookMenu.book.charts.length === 0,
+                run: () => setSetBook({ book: bookMenu.book, print }),
+              })),
               { id: "rename", label: "Rename", run: () => void renameBook(bookMenu.book) },
               {
                 id: "break",
@@ -1599,6 +1607,17 @@ export function HomeScreen({
               { id: "delete", label: "Delete", run: () => void deleteBook(bookMenu.book) },
             ]}
             onClose={() => setBookMenu(null)}
+          />
+        )}
+
+        {setBook && (
+          <SetBookDialog
+            name={setBook.book.name}
+            print={setBook.print}
+            sort={bookSort}
+            // Every song, whatever the search or key filter hides just now.
+            songs={visibleCharts(charts, [], { kind: "compilation", id: setBook.book.id }, "any", "", bookSort, books)}
+            onClose={() => setSetBook(null)}
           />
         )}
 
