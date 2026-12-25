@@ -13,6 +13,7 @@ To install the command-line tool from a checkout:
     pip install -e .
     chordc input.txt -o out.pdf                 # writes out.pdf
     chordc a.txt b.txt -o book.pdf               # one PDF, each chart on a new page
+    chordc setlist a.txt b.txt -o list.pdf       # one-page stage set list (--title)
     chordc input.txt -o out.pdf --transpose 2    # +2 semitones
     chordc input.txt -o out.pdf --html           # optional HTML preview
     chordc input.txt -o out.pdf --font-size S    # M / S / XS preset
@@ -266,7 +267,9 @@ are part of the set order: a song moved past one changes set, and songs added
 later go at the end. Sorting by another column or searching hides them.
 Compilations are stored
 in `chordc-compilations.json` in the library folder. Renames and moves made in
-the editor are followed; ones made outside it are not.
+the editor are followed; ones made outside it are not. **Print set list** in a
+compilation's menu (right-click, or ⋯ on touch) saves a one-page PDF in large
+type: number, title, key, capo and tempo, in set order, with its breaks.
 
 A compilation's menu (right-click, or `⋯` on touch) has **Export as one PDF**
 and **Print set**: every song in set order (or as the list is sorted), each on a new page,
