@@ -71,6 +71,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--section-style", default=None,
                    choices=["regular", "bold", "italic"],
                    help="section title style")
+    p.add_argument("--section-frame", default=None,
+                   choices=["box", "filled", "underline", "rounded", "plain"],
+                   help="how section titles are framed")
     p.add_argument("--note-reading", default=None,
                    choices=["international", "german"],
                    help="how chord roots are read")
@@ -138,6 +141,8 @@ def _settings_from_args(args) -> Settings:
         overrides["align"] = args.align
     if args.section_style:
         overrides["section_style"] = args.section_style
+    if args.section_frame:
+        overrides["section_frame"] = args.section_frame
     if args.note_reading:
         overrides["note_reading"] = args.note_reading
     if args.note_writing:

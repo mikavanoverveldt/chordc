@@ -118,6 +118,7 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       select("paper", "Paper size", [["a4", "A4"], ["letter", "Letter"], ["legal", "Legal"]], "a4", "Paper"),
       segmented("orientation", "Orientation", [["portrait", "Portrait"], ["landscape", "Landscape"]], "portrait", "Paper"),
       segmented("align", "Alignment", [["left", "Left"], ["center", "Center"], ["right", "Right"]], "left", "Paper"),
+      select("section_frame", "Section titles", [["box", "Box"], ["filled", "Filled"], ["underline", "Underline"], ["rounded", "Rounded"], ["plain", "Plain"]], "box", "Paper"),
       colour("canvas_color", "Canvas color", "#ffffff", "Colour"),
       colour("font_color", "Ink color", "#000000", "Colour"),
       meta("url", "Credits"), meta("date", "Credits"),

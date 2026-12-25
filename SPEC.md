@@ -152,6 +152,10 @@ right after the prefix means column 1 is empty. `-  text` is centred,
 (`-     text`) means columns 1 and 2 are empty, so the text is right-aligned.
 The same rule places the box of a `:`, `=` or `+` title: `=  Title` centres
 the box.
+The `section_frame` setting draws every title box, boxed floats included, as
+`box` (default), `filled`, `underline`, `rounded` or `plain`; positions do not
+change. Filled titles are printed in the paper or ink colour, whichever reads
+better.
 
 ### 1.4 Section inline text
 A section title can carry inline text after the first run of two or more
@@ -381,7 +385,8 @@ title or text above.
 `p1`–`p9` apply the palette colour to the next chord only; `P1`–`P9` keep it
 active, across lines, until another one or `P0` (default foreground); the
 marker may stand on its own line. That lasting colour also colours section
-title text (not the box). Custom: `P1 #f53497`,
+title text (not the box; a `filled` section title takes it as its fill).
+Custom: `P1 #f53497`,
 `P1 yellowgreen`.  Palette (observed):
 `1 #bf0d0d  2 #4f8d08  3 #2b4d8d  4 #ff5e00  5 #5acb65
  6 #4169e1  7 #fec405  8 #c4ea70  9 #82bfe0`.

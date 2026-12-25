@@ -53,6 +53,7 @@ class Prim:
     line_width: float = 1.0
     points: list = field(default_factory=list)
     fill: bool = False
+    radius: float = 0.0         # rounded corners of a "rect"
     dash: Optional[list] = None
     meta: dict = field(default_factory=dict)
     #: chord display parts (see :func:`chordc.chord.glyph_parts`);
@@ -342,6 +343,7 @@ class Layout:
         for k, prim in enumerate(self._footer_prims):
             prim.text = page_number_text(k + 1, total, self.s.page_numbers)
         self._sanitize_pages()
+        self._frame_titles()
         self._fill_source_spans()
         metadata = {
             "title": self.title,
@@ -1040,11 +1042,13 @@ class Layout:
             w = bw + 4.0
             box_left = self.text_right + 1.16 - w
         top = self._y + self.m["sect_box_top"]
+        box_at = len(self._cur.prims)
         y = self._title_box(box_left, top, w, size, font == "section_bold",
                             {})
         first_text = len(self._cur.prims)
         self._styled_text(box_left + (w - tw) / 2.0, y, text, font, size,
                           b.style, {"line": b.line, "role": "section"})
+        inline_at = len(self._cur.prims)
         # inline text uses the text columns, the title taking its own
         inline_font = self._style_font(b.style, "body")
         inline_size = self.size["section"]
@@ -1077,9 +1081,11 @@ class Layout:
         title_color = self._chord_color(Item(color=b.color))
         for p in self._cur.prims[first_text:]:
             p.color = title_color
+        if self.s.section_frame == "filled":
+            self._knock_out(box_at, inline_at, title_color)
         self._above = "title"
         self._above_box = box_left + w
-        self._above_right = self._text_edge(first_text - 1)
+        self._above_right = self._text_edge(box_at)
         self._y += self.m["sect"]
 
     def _text_edge(self, start: int) -> float:
@@ -1102,8 +1108,48 @@ class Layout:
         lw = size * (0.1 if bold else 0.07)
         self._cur.prims.append(Prim(
             "rect", left, top, width=width, height=size * 1.25 + lw,
-            color=self.s.font_color, line_width=lw, fill=False, meta=meta))
+            color=self.s.font_color, line_width=lw, fill=False,
+            meta=dict(meta, title_box=True)))
         return top + size * (1.042 if bold else 1.013)
+
+    def _frame_titles(self) -> None:
+        """Turn the title boxes into the ``section_frame`` shape.
+
+        Done once everything is placed: the layout always measures the box,
+        so a frame changes the ink and never where things sit.
+        """
+        frame = self.s.section_frame
+        for page in self.pages:
+            for p in page.prims:
+                if not p.meta.pop("title_box", False):
+                    continue
+                if frame == "filled":
+                    p.fill, p.line_width = True, 0
+                elif frame == "rounded":
+                    p.radius = p.height * 0.27
+                elif frame == "underline":
+                    p.y += p.height - p.line_width * 1.5
+                    p.height, p.fill, p.line_width = p.line_width * 1.5, True, 0
+                elif frame == "plain":
+                    p.kind = ""        # dropped below
+            page.prims = [p for p in page.prims if p.kind]
+
+    def _knock_out(self, start: int, end: int, fill: str) -> None:
+        """Colour a filled title box ``fill`` and make ``prims[start:end]``,
+        the box and its text, readable on it: paper or ink, whichever
+        contrasts more (yellow needs ink)."""
+        from reportlab.lib.colors import toColor
+
+        def luma(color: str) -> float:
+            c = toColor(color, toColor("black"))
+            return 0.299 * c.red + 0.587 * c.green + 0.114 * c.blue
+
+        text = max((self.s.canvas_color, self.s.font_color),
+                   key=lambda c: abs(luma(c) - luma(fill)))
+        box, *texts = self._cur.prims[start:end]
+        box.color = fill
+        for p in texts:
+            p.color = text
 
     def _style_font(self, style: str, default: str) -> str:
         """Font for ``b``/``i``/``r`` style letters (bold wins over italic)."""
@@ -1914,6 +1960,7 @@ class Layout:
                     line: int) -> None:
         """One float label at ``x``; ``<=`` / ``>=`` centre it in a box."""
         tx = x
+        start = len(self._cur.prims)
         if boxed:
             bold = "b" in style
             self._title_box(x, y - size * (1.042 if bold else 1.013),
@@ -1922,6 +1969,8 @@ class Layout:
             tx = x + (width + 3.0 - self._text_width(txt, font, size)) / 2.0
         self._styled_text(tx, y, txt, font, size, style,
                           {"line": line, "role": "float"})
+        if boxed and self.s.section_frame == "filled":
+            self._knock_out(start, len(self._cur.prims), self.s.font_color)
 
     # -- bar lines ------------------------------------------------------
     def _barline_geom(self, y: float):

@@ -98,13 +98,16 @@ class PdfRenderer:
             if p.fill:
                 c.setFillColor(_rgb(p.color))
                 c.setStrokeColor(_rgb(p.color))
-                c.rect(p.x, y - p.height, p.width, p.height,
-                       stroke=1 if p.line_width else 0, fill=1)
+                stroke = 1 if p.line_width else 0
             else:
                 c.setStrokeColor(_rgb(p.color))
                 c.setLineWidth(max(0.01, p.line_width))
-                c.rect(p.x, y - p.height, p.width, p.height, stroke=1,
-                       fill=0)
+                stroke = 1
+            box = (p.x, y - p.height, p.width, p.height)
+            if p.radius:
+                c.roundRect(*box, p.radius, stroke=stroke, fill=int(p.fill))
+            else:
+                c.rect(*box, stroke=stroke, fill=int(p.fill))
             c.restoreState()
         elif kind == "poly":
             pts = p.points or [(p.x, p.y)]

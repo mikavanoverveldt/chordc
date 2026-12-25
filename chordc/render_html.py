@@ -150,8 +150,9 @@ def _prim_svg(p, s: Settings) -> str:
             return (f'<rect x="{p.x:.2f}" y="{p.y:.2f}" '
                     f'width="{p.width:.2f}" height="{p.height:.2f}" '
                     f'fill="{color}"/>')
+        rx = f' rx="{p.radius:.2f}"' if p.radius else ""
         return (f'<rect x="{p.x:.2f}" y="{p.y:.2f}" width="{p.width:.2f}" '
-                f'height="{p.height:.2f}" fill="none" stroke="{color}" '
+                f'height="{p.height:.2f}"{rx} fill="none" stroke="{color}" '
                 f'stroke-width="{max(0.01, p.line_width):.2f}"/>')
     if p.kind == "poly":
         pts = " ".join(f"{x:.2f},{y:.2f}" for x, y in (p.points or []))

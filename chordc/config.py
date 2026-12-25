@@ -95,6 +95,7 @@ class Settings:
     text_font: str = "PatrickHand"          # PatrickHand | BonaNova | Inter
     chord_font: str = "chordsheet-font"     # or any text_font value
     section_style: str = "regular"          # regular | bold | italic
+    section_frame: str = "box"              # box | filled | underline | rounded | plain
 
     # -- layout --------------------------------------------------------
     font_size: str = "M"                    # M | S | XS
