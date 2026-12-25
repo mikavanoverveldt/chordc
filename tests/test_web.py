@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
 import threading
 import time
 import urllib.error
@@ -45,6 +46,19 @@ def server(tmp_path: Path):
         srv.shutdown()
         srv.server_close()
         thread.join(timeout=5)
+
+
+def test_a_burst_of_connections_waits_its_turn(tmp_path):
+    srv = create_server(str(tmp_path), "127.0.0.1", 0)
+    burst = []
+    try:  # nothing is accepted yet, as when the server is busy
+        for _ in range(20):
+            burst.append(socket.create_connection(
+                ("127.0.0.1", srv.server_port), timeout=5))
+    finally:
+        for connection in burst:
+            connection.close()
+        srv.server_close()
 
 
 def _request(url: str, data=None, *, method: str = "GET",

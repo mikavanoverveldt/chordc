@@ -76,6 +76,9 @@ def _local_hosts(host: str) -> set[str]:
 
 class _EditorHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
+    # A page load opens several connections at once; past the default 5 Windows
+    # refuses them, and the page could come up without its stylesheet.
+    request_queue_size = 128
     # On Windows this would allow binding a port that is already being served.
     allow_reuse_address = os.name != "nt"
 
