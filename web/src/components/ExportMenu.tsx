@@ -5,6 +5,7 @@ import { ChevronDownIcon, DownloadIcon } from "./icons";
 import { exitGhost, menuKeys } from "./overlay";
 import { useBackClose } from "../lib/backClose";
 import { useTouch } from "../lib/touch";
+import { copyAsText } from "../lib/textExport";
 import { downloadExport, EXPORT_FORMATS, toastExported, type ExportFormat } from "../lib/export";
 
 const EXTENSIONS: Record<ExportFormat, string> = {
@@ -13,6 +14,7 @@ const EXTENSIONS: Record<ExportFormat, string> = {
   txt: ".txt",
   midi: ".mid",
   "midi-click": ".mid",
+  chat: "",
   warnings: ".json",
 };
 
@@ -75,6 +77,11 @@ export function ExportMenu({
       return;
     }
     if (!tab) return;
+    if (format === "chat") {
+      const chart = { source: tab.source, name: tab.name, compileOptions: editor.compileOptions };
+      void copyAsText([async () => chart], editor.toast);
+      return;
+    }
     try {
       const { filename } = await downloadExport({
         format,
@@ -132,7 +139,13 @@ export function ExportMenu({
                 role="menuitem"
                 className="more-menu-item"
                 disabled={!canExport}
-                title={canExport ? `Download ${item.label}` : "Fix the compile error before exporting"}
+                title={
+                  !canExport
+                    ? "Fix the compile error before exporting"
+                    : item.id === "chat"
+                      ? "Copy an aligned chart to paste into a chat or mail"
+                      : `Download ${item.label}`
+                }
                 onClick={() => void download(item.id)}
               >
                 {item.label}

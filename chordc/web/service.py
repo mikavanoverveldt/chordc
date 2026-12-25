@@ -29,6 +29,7 @@ from ..midi import export_midi
 from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
+from ..text_export import chart_text
 from ..transpose import transpose_source
 
 TEXT_SUFFIXES = {".txt", ".text", ".chord", ".chart", ".crd", ".chords",
@@ -928,13 +929,17 @@ class EditorService:
             data, _ = export_midi(source, settings, render,
                                   click=fmt == "midi-click")
             return data, "audio/midi", self.download_name(filename, ".mid")
+        if fmt == "chat":
+            out = chart_text(source, settings, render)
+            return out.encode("utf-8"), "text/plain; charset=utf-8", \
+                self.download_name(filename, ".txt")
         if fmt == "warnings":
             _, result = compile_source(source, settings, render)
             data = json.dumps(api.diagnostics(result), indent=2).encode("utf-8")
             return data, "application/json; charset=utf-8", \
                 self.download_name(filename, ".json")
         raise ServiceError(
-            "format must be pdf, html, txt, midi, midi-click or warnings")
+            "format must be pdf, html, txt, chat, midi, midi-click or warnings")
 
     @staticmethod
     def download_name(filename: Any, suffix: str) -> str:

@@ -213,6 +213,15 @@ round-trips every example exactly.
 When `--key` and `--by` are combined, the shift to the target key and the
 explicit semitone shift are added, matching PDF compilation.
 
+## Text for a chat or mail
+
+    chordc text song.txt
+    chordc text song.txt --key D -o song-chat.txt
+
+`text` writes the chart as aligned monospace text: section names, bar pipes,
+repeats and endings, with the chords the PDF would show (`--transpose`, `--nns`
+and `--capo-shapes` work too).
+
 ## Watching
 
     chordc watch song.txt
@@ -308,7 +317,9 @@ Hide metadata** hides that block from the source entirely.
 appearance page also creates, edits, imports and exports custom colour themes,
 and **About** shows the version and a link for reporting problems.
 The **Export** menu writes PDF, HTML, text, a MIDI backing track (with or
-without a click) or warnings JSON.
+without a click) or warnings JSON. **Copy as text** puts an aligned monospace
+chart on the clipboard, transposed as shown and fenced with ``` so chat apps
+keep the columns.
 
 On phones and tablets (a finger as the main pointer) a tap opens a song and a
 long press selects it. In the viewer, swipe sideways for the next song and pinch

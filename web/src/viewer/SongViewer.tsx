@@ -24,6 +24,7 @@ import {
 } from "../components/icons";
 import { SidebarButton } from "../components/SidebarButton";
 import { useBackClose } from "../lib/backClose";
+import { copyAsText } from "../lib/textExport";
 import { downloadExport, toastExported, type ExportFormat } from "../lib/export";
 import { isTouch, useTouch } from "../lib/touch";
 import { attachPinch, type PinchHandlers, type Point } from "../preview/pinch";
@@ -330,6 +331,11 @@ export function SongViewer(props: SongViewerProps) {
   };
 
   const exportAs = async (format: ExportFormat) => {
+    if (format === "chat") {
+      const name = chart?.name ?? path;
+      const copied = { source: song.source, name, compileOptions: song.compileOptions };
+      return copyAsText([async () => copied], toast);
+    }
     try {
       const { filename } = await downloadExport({
         format,
