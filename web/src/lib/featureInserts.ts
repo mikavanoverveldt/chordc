@@ -27,6 +27,7 @@ export const INSERT_GROUPS: InsertGroup[] = [
       { id: "comment", feature: "D-03", label: "Comment", text: "# note\n", description: "Whole line ignored" },
       { id: "section", feature: "D-04", label: "Section", text: ": Verse\n", description: "Boxed section title" },
       { id: "section-delimited", feature: "D-05", label: "Delimited section", text: "= Chorus\n", description: "Section with double bars" },
+      { id: "section-recall", feature: "D-05", label: "Reprint a section", text: "@Chorus\n", description: "Print an earlier section again; add +2 to modulate" },
       { id: "page-break", feature: "D-06", label: "Page break", text: "+\n", description: "Start a new page" },
       { id: "page-break-section", feature: "D-07", label: "Page break + section", text: "+ Bridge\n", description: "Break followed by a delimited section" },
       { id: "repeat", feature: "C-06", label: "Repeat group", text: "( C G Am F ) x2\n", description: "Repeat with a count" },

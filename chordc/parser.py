@@ -1106,6 +1106,25 @@ class Parser:
             first = stripped[0]
             if first == "#":
                 continue
+            if first == "@":        # reprint an earlier section
+                from .recall import recall
+                blocks = recall(self, stripped, lineno, self._indent_of(raw))
+                keyed = next((b for b in blocks if isinstance(b, LyricLine)
+                              or isinstance(b, ChordRow) and b.bars), None)
+                if keyed is not None:
+                    keyed.key, pending_key = pending_key or keyed.key, None
+                row = next((b for b in blocks
+                            if isinstance(b, ChordRow) and b.bars), None)
+                if row is not None:
+                    _attach_floats(row, pending_floats)
+                    pending_floats = []
+                    # marks waiting for a chord start with the reprint
+                    it = next((b.items[0] for b in row.bars if b.items), None)
+                    if it is not None:
+                        it.marks = self._pending_marks + it.marks
+                        self._pending_marks = []
+                self.doc.blocks.extend(blocks)
+                continue
             if stripped.startswith("//"):
                 self._parse_diagram_def(stripped, lineno, self._indent_of(raw))
                 continue
