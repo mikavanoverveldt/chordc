@@ -11,7 +11,7 @@ import unicodedata
 from .config import Settings
 from .fonts import sanitize_text
 from .layout import Layout, Page, Prim
-from .spacing import BOTTOM_MARGIN
+from .spacing import BOTTOM_MARGIN, metrics
 
 _HEADER_Y = 72.0         # baseline of the column names
 _GAP = 14.0              # between columns
@@ -29,7 +29,10 @@ def contents_pages(lay: Layout, settings: Settings,
     size = settings.size()["text"]
     small = settings.size()["footer"]
     pitch = size * 1.9
-    top = _HEADER_Y + 8.0                       # top of the first line
+    # large print has a taller headline, so everything below it moves down
+    drop = metrics(settings.font_size)["content_top"] - 50.0
+    header_y = _HEADER_Y + drop
+    top = header_y + 8.0                       # top of the first line
     per_page = max(1, int((height - BOTTOM_MARGIN - top) // pitch))
     chunks = [entries[i:i + per_page]
               for i in range(0, len(entries), per_page)]
@@ -82,13 +85,13 @@ def contents_pages(lay: Layout, settings: Settings,
             "text", left, 19.8 + head, text="Contents", font="headline",
             size=head, color=settings.font_color,
             meta={"role": "title"}, parts=lay._small_caps("Contents")))
-        rule(46.9375, settings.font_color)
-        text(left, _HEADER_Y, "Title", "footer", small)
+        rule(46.9375 + drop, settings.font_color)
+        text(left, header_y, "Title", "footer", small)
         if artist_w:
-            text(artist_x, _HEADER_Y, "Artist", "footer", small)
+            text(artist_x, header_y, "Artist", "footer", small)
         if key_w:
-            text(key_x, _HEADER_Y, "Key", "footer", small)
-        text(right, _HEADER_Y, "Page", "footer", small, align="right")
+            text(key_x, header_y, "Key", "footer", small)
+        text(right, header_y, "Page", "footer", small, align="right")
 
         for i, (title, artist, key, first) in enumerate(chunk):
             y = top + i * pitch

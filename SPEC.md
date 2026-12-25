@@ -298,12 +298,13 @@ letters (Tier 4.2).
   combinations have layout snapshots and a PDF MediaBox check (Tier 4.4).
 * White background; black (or configured) foreground.
 * A chart may carry its layout in the front matter: `paper`, `orientation`,
-  `font_size`, `bars_per_row` (1–16), `align`, `chord_font`, `text_font` and
+  `font_size`, `bars_per_row` (1â€“16), `align`, `chord_font`, `text_font` and
   `section_style`, with the values of the settings of the same name (case is
   ignored). They beat the config file and editor defaults; CLI flags, API
   options and Sheet options still win. An invalid value warns and is ignored.
-* Header: title left, artist right, small caps, one shared size (20 pt at every
-  preset); both shrink, then truncate with `…`, to fit one line.
+* Header: title left, artist right, small caps, one shared size (20 pt at M, S
+  and XS, 24 at L, 28 at XL); both shrink, then truncate with `â€¦`, to fit one
+  line.
   A front-matter `kicker` renders small above the title, and a front-matter
   `tempo` renders above the artist (a number as a quarter note and `=120`,
   other text as written); an absent field means no kicker. Thin rule underneath.
@@ -337,8 +338,10 @@ letters (Tier 4.2).
   title there as `Chorus (cont.)`; after a `+` it is left out if it would cost
   a page. The date makes way for the cue.
 * Chord font: `chordsheet-font` by default, size depends on `font_size`
-  setting (M / S / XS). `chord_font` may instead be `PatrickHand`, `Inter`
-  or `BonaNova`; `text_font` (one of those three, default `PatrickHand`) sets
+  setting (XL / L / M / S / XS: 46, 40, 34, 29, 24 pt). `L` and `XL` are
+  large print: chords, text, titles, diagrams and row pitch all grow, and
+  `one_page` steps down through the presets. `chord_font` may instead be
+  `PatrickHand`, `Inter` or `BonaNova`; `text_font` (one of those three, default `PatrickHand`) sets
   all other text, including the lyrics page.
 * Fill the page (`--fill-page`, off by default): a chart that takes one page
   shares its spare height between the gaps above its sections and chord rows,
@@ -373,8 +376,9 @@ letters (Tier 4.2).
   float (`<=`, `>=`, `<:`, `>:`).
 * `offset_left` / `offset_right` (pt) narrow the whole chord grid; section
   boxes and text stay at the margin, floats move into the freed space.
-* Vertical rhythm: chord rows are 62.7 pt apart at M (54 at S, 46 at XS).
-  A row with push, volta, repeat-count, annotation, fermata or `fine` gets more
+* Vertical rhythm: chord rows are 62.7 pt apart at M (54 at S, 46 at XS, 74
+  at L, 85 at XL). A row with push, volta, repeat-count, annotation, fermata
+  or `fine` gets more
   room above it, less directly after a title or text; lanes overlap rather than
   stack, inline diagrams add their height, and a mark never reaches the row
   above. Text lines have a fixed pitch; an empty source line between two text

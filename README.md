@@ -15,7 +15,7 @@ To install the command-line tool from a checkout:
     chordc a.txt b.txt -o book.pdf               # one PDF, each chart on a new page
     chordc input.txt -o out.pdf --transpose 2    # +2 semitones
     chordc input.txt -o out.pdf --html           # optional HTML preview
-    chordc input.txt -o out.pdf --font-size S    # M / S / XS preset
+    chordc input.txt -o out.pdf --font-size S    # XL / L / M / S / XS preset
     chordc input.txt -o out.pdf --text-font Inter
     chordc input.txt --one-page                  # retry smaller presets to fit
 
@@ -55,7 +55,7 @@ entries that match no section (see SPEC.md).
 | `--url TEXT`, `--date DATE` | front matter / file mtime | footer overrides |
 | `--paper {a4,letter,legal}` | `a4` | paper size |
 | `--orientation {portrait,landscape}` | `portrait` | page orientation |
-| `--font-size {M,S,XS}` | `M` | chord/text size preset |
+| `--font-size {XL,L,M,S,XS}` | `M` | chord/text size preset; `L` and `XL` are large print |
 | `--chord-font FONT` | `chordsheet-font` | chord symbols: `chordsheet-font`, `PatrickHand`, `Inter` (sans serif), `BonaNova` (serif) |
 | `--text-font FONT` | `PatrickHand` | all other text: `PatrickHand`, `BonaNova`, `Inter` |
 | `--bars-per-row N` | `4` | default bars per row |
@@ -72,7 +72,7 @@ entries that match no section (see SPEC.md).
 | `--no-diagrams` | off | never draw chord diagrams |
 | `--nns` | off | Nashville numbers relative to the song key |
 | `--lyrics FILE` | off | append a markdown lyrics page (`-` for stdin) |
-| `--one-page` | off | retry S/XS until the chart fits one page |
+| `--one-page` | off | retry smaller presets until the chart fits one page |
 | `--info-line` | off | print key, time, `feel` and capo under the header |
 | `--keep-sections` | off | a section that would split over two pages but fits on one starts on the next page (setting `keep_sections`) |
 | `--fill-page` | off | share a one-page chart's spare height between sections and rows |

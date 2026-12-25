@@ -68,8 +68,13 @@ PALETTE = {
     9: "#82bfe0",
 }
 
-#: font sizes ("M", "S", "XS") - measured from the reference output
+#: font sizes: "M", "S", "XS" measured from the reference output; "L" and
+#: "XL" (large print) grow them by the same kind of step
 FONT_SIZES = {
+    "XL": dict(chord=46.0, text=21.0, section=21.0, headline=28.0, footer=12.0,
+               annotation=19.0, nc=22.0),
+    "L": dict(chord=40.0, text=18.0, section=18.0, headline=24.0, footer=11.0,
+              annotation=16.5, nc=19.0),
     "M": dict(chord=34.0, text=15.0, section=15.0, headline=20.0, footer=10.0,
               annotation=14.0, nc=16.0),
     "S": dict(chord=29.0, text=13.0, section=13.0, headline=20.0, footer=10.0,
@@ -101,7 +106,7 @@ class Settings:
     rehearsal_letters: bool = False         # boxed A, B, C before titles
 
     # -- layout --------------------------------------------------------
-    font_size: str = "M"                    # M | S | XS
+    font_size: str = "M"                    # XL | L | M | S | XS
     bars_per_row: int = 4
     bar_numbers: str = "off"                # off | row | section
     align: str = "left"                     # left | center | right
