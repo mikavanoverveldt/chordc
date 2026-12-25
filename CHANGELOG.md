@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Simpler appearance settings: **Light** or **Dark** and eight accent colours, in place of custom themes.
+- Simpler appearance settings: **System**, **Light** or **Dark** and eight accent colours, in place of custom themes.
 
 ## v0.2.1 (2026-12-25)
 

@@ -484,7 +484,7 @@ and its compile options: page, transposition, chord notation and fonts.
 changing those options edits the chart.
 Source line numbers start after the metadata block; **Settings → Layout →
 Hide metadata** hides that block from the source entirely.
-`Ctrl+,` opens **Settings** (light or dark mode, one of eight accent colours,
+`Ctrl+,` opens **Settings** (System, Light or Dark theme, one of eight accent colours,
 fonts, autosave and compile delay); **About** shows the version and a link for
 reporting problems.
 The **Export** menu writes PDF, HTML, text, a MIDI backing track (with or

@@ -41,6 +41,23 @@ test.describe("app settings", () => {
     await page.getByTestId("open-options").click();
     await page.locator('[data-setting="theme"]').getByRole("button", { name: "Reset" }).click();
     await page.locator('[data-setting="accent"]').getByRole("button", { name: "Reset" }).click();
+
+    // System (the default) follows the device; Light does not.
+    const theme = page.getByRole("radiogroup", { name: "Theme" });
+    await expect(theme.getByRole("radio", { name: "System" })).toBeChecked();
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await theme.getByText("Light").click();
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    const saved = page.waitForResponse(
+      (response) => response.request().method() === "PUT" && !!response.request().postData()?.includes('"theme":"system"'),
+    );
+    await page.locator('[data-setting="theme"]').getByRole("button", { name: "Reset" }).click();
+    await saved;
   });
 
   test("autosave mode and delay are saved", async ({ page }) => {

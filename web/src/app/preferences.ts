@@ -8,7 +8,6 @@ import {
   clonePreferences,
   mergePreferences,
   normalizePreferences,
-  resolvedBase,
   type PreferenceIssue,
   type Preferences,
 } from "../preferences/schema";
@@ -161,7 +160,6 @@ export function usePreferences(toast: ShowToast) {
 
   return {
     preferences, preferenceIssues, preferencesPath: "chordc-editor.json",
-    resolvedTheme: resolvedBase(preferences, systemDark),
     preferencesRef, preferencesLoadedRef, hydratePreferences,
     setPreferences, updatePreferences, resetPreferences,
     setChartDefault, resetChartDefault, resetChartDefaults,

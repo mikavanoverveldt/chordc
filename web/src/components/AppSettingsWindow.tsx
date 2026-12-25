@@ -27,10 +27,9 @@ export function AppSettingsWindow() {
       control: (
         <Segmented
           label="Theme"
-          value={editor.resolvedTheme}
-          choices={[["light", "Light"], ["dark", "Dark"]]}
+          value={preferences.theme}
+          choices={[["system", "System"], ["light", "Light"], ["dark", "Dark"]]}
           onChange={(theme) => update({ theme: theme as ThemeChoice })}
-          onReselect={(theme) => update({ theme: theme as ThemeChoice })}
         />
       ),
     },

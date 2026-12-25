@@ -52,17 +52,15 @@ export function Switch({ label, checked, onChange }: {
 }
 
 /** A short list of choices, one click each; arrow keys move within it. */
-export function Segmented({ label, value, choices, onChange, onReselect }: {
+export function Segmented({ label, value, choices, onChange }: {
   label: string; value: string; choices: Array<[value: string, text: string]>;
   onChange: (value: string) => void;
-  /** A click on the choice already shown, which a radio does not report. */
-  onReselect?: (value: string) => void;
 }) {
   return (
     <span className="segmented" role="radiogroup" aria-label={label}>
       {choices.map(([choice, text]) => (
         <label key={choice}>
-          <input type="radio" name={label} checked={value === choice} onChange={() => onChange(choice)} onClick={() => value === choice && onReselect?.(choice)} />
+          <input type="radio" name={label} checked={value === choice} onChange={() => onChange(choice)} />
           <span>{text}</span>
         </label>
       ))}

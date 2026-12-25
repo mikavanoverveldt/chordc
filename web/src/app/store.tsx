@@ -49,7 +49,6 @@ export interface EditorContextValue extends DriveState {
   outOfDate: boolean;
   pdf: ArrayBuffer | null;
   activeLine: number;
-  resolvedTheme: "light" | "dark";
   preferences: Preferences;
   preferenceIssues: PreferenceIssue[];
   preferencesPath: string;
