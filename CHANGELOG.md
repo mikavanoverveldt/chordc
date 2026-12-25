@@ -3,6 +3,7 @@
 ## v0.2.1 (2026-12-25)
 
 - A simpler loading screen.
+- This changelog as a web page, linked from the start page and **Settings → About**.
 - A [beta site](https://mikavanoverveldt.github.io/chordc/beta/) with the newest version; it keeps its own charts, but Google Drive is shared.
 
 ## v0.2.0 (2026-12-25)

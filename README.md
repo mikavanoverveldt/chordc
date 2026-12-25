@@ -8,6 +8,8 @@ Compile plain-text chord charts into clean PDF chord sheets.
 * [Download the Windows app](https://github.com/mikavanoverveldt/chordc/releases):
   unzip and run `chordc.exe`. It is unsigned, so Windows may warn you, and it
   needs the Microsoft Edge WebView2 Runtime (included with Windows 11).
+* [Changelog](https://mikavanoverveldt.github.io/chordc/changelog.html): what is
+  new in each version.
 
 To install the command-line tool from a checkout:
 
