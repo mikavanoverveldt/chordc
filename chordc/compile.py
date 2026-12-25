@@ -15,6 +15,7 @@ from typing import Optional
 from .chord import note_to_pc
 from .config import Settings
 from .layout import Layout, LayoutResult
+from .page_cue import add_cues
 from .parser import Document, Warning, parse
 
 __all__ = ["RenderOptions", "compile_source",
@@ -200,6 +201,8 @@ def compile_document(doc: Document, settings: Settings,
     _append_lyrics(lay, result,
                    opts.lyrics if opts.lyrics is not None else doc.lyrics,
                    settings)
+    if settings.turn_cues:
+        add_cues(lay, result.pages)
     return lay, result
 
 

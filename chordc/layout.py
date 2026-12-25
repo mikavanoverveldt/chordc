@@ -28,6 +28,7 @@ from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
 from .fonts import place_parts, sanitize_text, supports_char
 from .info_line import info_line_text
 from .keep_sections import keep_section
+from .page_cue import continued, row_section
 from .spacing import (BOTTOM_MARGIN, LANES, PAGE_INSET, ROW_MIN, ROW_STEP,
                       LINE_H, TEXT_BOTTOM_MARGIN, metrics as spacing_metrics,
                       tab_height)
@@ -72,6 +73,8 @@ class Page:
     prims: list[Prim] = field(default_factory=list)
     #: what the page was measured with; a chart may choose its own fonts
     settings: Optional[Settings] = field(default=None, compare=False)
+    #: title of the section this page opens with (for turn cues)
+    head: str = ""
 
 
 @dataclass
@@ -188,6 +191,11 @@ class Layout:
         #: redundant page breaks that would otherwise produce blank pages)
         self._page_has_content = False
         self._cur_line = 0
+        #: the section being laid out and the index of the current block
+        self._section: Optional[SectionTitle] = None
+        self._idx = 0
+        #: whether a "+" also repeats the running section's title
+        self._cont_after_break = True
         self._footer_prims: list[Prim] = []
         #: whether the row currently being drawn asked for diagrams
         self._row_diagrams = False
@@ -349,13 +357,45 @@ class Layout:
         if not self._fits(need) and need <= self._content_height():
             self._new_page()
             self._overflow = True
+            self._continue_section(self._idx, need)
             return True
         return False
+
+    def _continue_section(self, start: int, need: float = 0.0) -> None:
+        """Repeat a running section's title on the page just started."""
+        if not (self.s.turn_cues and self._section):
+            return
+        title = continued(self._section, self.doc.blocks[start:])
+        # never at the price of what had to fit on this page
+        if title and need + self.m["sect"] + self.m["lead"] \
+                <= self._content_height():
+            self._cur.head = self._transpose_text(title.text)
+            line = self._cur_line
+            self._draw_section(title, "section_cont", self._section)
+            self._cur_line = line
+
+    def _enter_section(self, section: SectionTitle) -> None:
+        self._section = section if section.text else None
+        if not self._page_has_content:
+            self._cur.head = self._transpose_text(section.text)
 
     def run(self) -> LayoutResult:
         self._mark_volta_continuations(self.doc.blocks)
         self._mark_section_delimiters(self.doc.blocks)
-        self._fit_pages()
+        start = self.m["row"], self.key_pc, list(self.warnings)
+
+        def fit(cont_after_break: bool) -> bool:
+            self.m["row"], self.key_pc = start[:2]
+            self.warnings = list(start[2])
+            self._cont_after_break = cont_after_break
+            return self._fit_pages()
+
+        if not fit(True) and self.s.turn_cues:
+            # rather no "(cont.)" after a "+" than a page more because of it
+            count = len(self.pages)
+            fit(False)
+            if len(self.pages) >= count:
+                fit(True)
         total = len(self.pages)
         for k, prim in enumerate(self._footer_prims):
             prim.text = page_number_text(k + 1, total, self.s.page_numbers)
@@ -375,10 +415,12 @@ class Layout:
         return LayoutResult(pages=self.pages, warnings=self.warnings,
                             rows=self.rows, metadata=metadata)
 
-    def _fit_pages(self) -> None:
+    def _fit_pages(self) -> bool:
         """Flow the chart.  When it spills over a page (between explicit
         ``+`` breaks), use the widest row pitch at which nothing does; if
-        even the tightest does not help, keep the default pitch."""
+        even the tightest does not help, keep the default pitch.
+
+        Returns whether nothing spilled."""
         natural = self.m["row"]
         key_pc, warnings = self.key_pc, list(self.warnings)
         done: dict = {}
@@ -398,7 +440,7 @@ class Layout:
             return fits
 
         if flow(natural):
-            return
+            return True
         pitches = []
         pitch = natural - ROW_STEP
         while pitch > ROW_MIN * self.k - 0.01:
@@ -406,7 +448,7 @@ class Layout:
             pitch -= ROW_STEP
         if not pitches or not flow(pitches[-1]):
             flow(natural)
-            return
+            return False
         lo, hi = 0, len(pitches) - 1         # pitches[hi] is known to fit
         while lo < hi:
             mid = (lo + hi) // 2
@@ -414,15 +456,17 @@ class Layout:
                 hi = mid
             else:
                 lo = mid + 1
-        flow(pitches[lo])
+        return flow(pitches[lo])
 
     def _flow(self, blocks=None) -> None:
         if blocks is None:
+            self._section = None
             self._new_page()
             songmap.draw(self)
             blocks = self.doc.blocks
         groups = self._repeat_groups(blocks)
         for idx, b in enumerate(blocks):
+            self._idx = idx
             if self.s.keep_sections:
                 keep_section(self, blocks, idx)
             if isinstance(b, PageBreak):
@@ -430,6 +474,8 @@ class Layout:
                 # consecutive breaks) is redundant: never emit blank pages
                 if self._page_has_content:
                     self._new_page()
+                    if self._cont_after_break:
+                        self._continue_section(idx + 1)
             elif isinstance(b, ChordRow):
                 if b.key:
                     self.key_pc = self._row_key_pc(b.key)
@@ -441,11 +487,15 @@ class Layout:
                     # only the ink has to fit, not the room below it
                     self._break_before(
                         self._row_est_height(chunk) - self._row_tail())
+                    opened = chunk is chunks[0] and row_section(b)
+                    if opened:
+                        self._enter_section(opened)
                     self._draw_row(chunk)
             if isinstance(b, SectionTitle):
                 # keep the heading with its first content blocks; never leave
                 # a section title (or a single following line) orphaned
                 self._break_before(self._section_keep_height(blocks, idx))
+                self._enter_section(b)
                 self._draw_section(b)
             elif isinstance(b, TextLine):
                 if b.blank:
@@ -1049,7 +1099,8 @@ class Layout:
     # ------------------------------------------------------------------
     # Blocks
     # ------------------------------------------------------------------
-    def _draw_section(self, b: SectionTitle) -> None:
+    def _draw_section(self, b: SectionTitle, role: str = "section",
+                      of: Optional[SectionTitle] = None) -> None:
         self._page_has_content = True
         self._cur_line = b.line
         text = self._transpose_text(b.text)
@@ -1064,7 +1115,7 @@ class Layout:
         font = self._style_font(b.style, font)
         bold = font == "section_bold"
         # a rehearsal letter has its own box, left of the title's
-        letter = self._letters.get(id(b), "")
+        letter = self._letters.get(id(of or b), "")  # "(cont.)" keeps it
         letter_w = pre = 0.0
         if letter:
             letter_w = max(size * (1.35 if bold else 1.32), self._text_width(
@@ -1101,7 +1152,7 @@ class Layout:
         y = self._title_box(box_left, top, w, size, bold, {})
         first_text = len(self._cur.prims)
         self._styled_text(box_left + (w - tw) / 2.0, y, text, font, size,
-                          b.style, {"line": b.line, "role": "section"})
+                          b.style, {"line": b.line, "role": role})
         # inline text uses the text columns, the title taking its own
         inline_font = self._style_font(b.style, "body")
         inline_size = self.size["section"]

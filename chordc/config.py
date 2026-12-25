@@ -88,6 +88,7 @@ class Settings:
     footer_url: str = ""
     show_copyright: bool = False            # print copyright without a ccli
     page_numbers: str = "1/3"               # 1 | 1/3 | off
+    turn_cues: bool = False                 # "turn: ..." and "(cont.)"
     canvas_color: str = "#ffffff"
     font_color: str = "#000000"
     date: str = ""                          # "YYYY-MM-DD"; never "today"

@@ -79,6 +79,7 @@ entries that match no section (see SPEC.md).
 | `--no-footer` | off | do not draw the footer line |
 | `--show-copyright` | off | print the `copyright:` line even without `ccli:` |
 | `--page-numbers {1,1/3,off}` | `1/3` | footer page number: `N`, `page N of M`, or none |
+| `--turn-cues` | off | `turn: Bridge` at the foot of a page; `Chorus (cont.)` when a section runs over |
 | `--html [FILE]` | off | also write an HTML preview |
 | `--midi FILE` | off | also write a [MIDI backing track](#midi-backing-track) (one input) |
 | `--click` | off | add a click track and a one-bar count-in to `--midi` |
