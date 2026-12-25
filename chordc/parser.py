@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Optional
 
+from . import alternate_changes
 from .chord import PAREN_PATTERN, Chord, parse_chord
 
 # --------------------------------------------------------------------------
@@ -156,6 +157,10 @@ class Bar:
     line: int = 0
     repeat_of: Optional[int] = None     # index of the first bar of the repetition
     tie_over: bool = False              # tie over the bar line into next bar
+    #: ``{Em7_A7}`` chords printed above the bar, and their source
+    #: ``(line, col_start, col_end)`` (the braces may be on a later line)
+    alternate: list[Chord] = field(default_factory=list)
+    alternate_src: tuple = (0, 0, 0)
     #: 1-based source span covered by this bar's tokens
     col_start: int = 0
     col_end: int = 0
@@ -404,7 +409,7 @@ def _is_group_close(line: str, i: int) -> bool:
     return False
 
 
-_STRUCT_CHARS = '"%|\x01\x02'
+_STRUCT_CHARS = '"%|{}\x01\x02'
 
 #: Multi-word navigational phrases.  Each is replaced by a placeholder of
 #: the **same length** so positions after it stay accurate.
@@ -475,6 +480,19 @@ def scan_chord_line(line: str, depth: int = 0):
             toks.append(Tok("annotation", line[i + 1:j], pos=i,
                             extra="unclosed" if unclosed else None))
             i = j + 1
+            continue
+        if c == "{":                    # alternate changes
+            j = line.find("}", i + 1)
+            unclosed = j < 0
+            if unclosed:
+                j = n
+            toks.append(Tok("alternate", line[i + 1:j], pos=i,
+                            extra="unclosed" if unclosed else None))
+            i = j + 1
+            continue
+        if c == "}":
+            toks.append(Tok("alternate", pos=i, extra="stray"))
+            i += 1
             continue
         if c == "(" and (i == 0 or line[i - 1].isspace()):
             toks.append(Tok("group_open", pos=i))
@@ -1308,6 +1326,7 @@ class _RowBuilder:
         self.group_pending = False
         self.pending_color = parser._color
         self.pending_marker: list[str] = []
+        self.pending_alternate: list = []     # ``{..}`` before its bar
         self.pending_ts: Optional[str] = parser._pending_timesig
         parser._pending_timesig = None
         self.ts_inside = False
@@ -1336,6 +1355,13 @@ class _RowBuilder:
         if self.pending_marker and not self.out:
             self.out.append(Marker(text=" ".join(self.pending_marker),
                                    line=self.lineno))
+        if self.pending_alternate:
+            # ``{..}`` on a line of its own belongs to the bar before it
+            if self.p._bar_history:
+                self._take_alternate(self.p._bar_history[-1])
+            else:
+                self.p.warn("alternate changes with no bar to go above",
+                            self.lineno, 1)
         # a trailing signature waits for the next chord line
         self.p._pending_timesig = self.pending_ts
         return self.out
@@ -1384,6 +1410,7 @@ class _RowBuilder:
             self.pending_marker.clear()
         self.group_pending = False
         self.open_double = False
+        self._take_alternate(b)
         self.bars.append(b)
         self.all_bars.append(b)
         self.p._bar_history.append(b)
@@ -1588,6 +1615,22 @@ class _RowBuilder:
         self._close_repeat(self._last_bar(), t.extra, t.pos + t.n + 1)
         self._end_volta()
 
+    def _on_alternate(self, t: Tok) -> None:
+        chords = alternate_changes.read(self.p, t, self.lineno)
+        if chords:
+            self.pending_alternate.append(
+                (chords, (self.lineno, t.pos + 1, t.pos + len(t.value) + 3)))
+            bar = self._last_bar()
+            if bar is not None:
+                self._take_alternate(bar)
+
+    def _take_alternate(self, bar: Bar) -> None:
+        for chords, src in self.pending_alternate:
+            if not bar.alternate:
+                bar.alternate_src = src
+            bar.alternate = bar.alternate + chords
+        self.pending_alternate.clear()
+
     def _on_annotation(self, t: Tok) -> None:
         self._decorate(t, "annotation", t.value, 3)
 
@@ -1632,6 +1675,7 @@ class _RowBuilder:
         for src in srcs:
             nb = Bar(line=self.lineno)
             nb.items = [copy.deepcopy(it) for it in src.items]
+            nb.alternate, nb.alternate_src = src.alternate, src.alternate_src
             self.bars.append(nb)
             self.p._bar_history.append(nb)
             self.last_bar = nb

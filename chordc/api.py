@@ -1518,6 +1518,21 @@ def _chord_line_spans(line: str, line_no: int, line_start: int,
             end = len(line) if end < 0 else end + 1
             spans.append(_span("annotation", line[pos:end], line_no, pos,
                                end, line_start))
+        elif tok.kind == "alternate":
+            if tok.extra == "stray":
+                spans.append(_span("unknown", "}", line_no, pos, pos + 1,
+                                   line_start))
+                continue
+            end = pos + 1 + len(tok.value)
+            spans.append(_span("marker", "{", line_no, pos, pos + 1,
+                               line_start))
+            for word in scan_chord_line(tok.value)[0]:
+                if word.kind == "word":
+                    _chord_word_spans(word.value, pos + 1 + word.pos, line_no,
+                                      line_start, spans)
+            if tok.extra != "unclosed":
+                spans.append(_span("marker", "}", line_no, end, end + 1,
+                                   line_start))
         elif tok.kind == "group_open":
             spans.append(_span("repeat_paren", "(", line_no, pos, pos + 1,
                                line_start))
