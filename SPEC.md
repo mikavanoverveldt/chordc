@@ -277,6 +277,12 @@ letters (Tier 4.2).
   marks it as transposable (e.g. `= Verse in [D]`). This works in text lines,
   titles, floats and annotations; the brackets are not printed. `[#]` prints
   ♯ and `[b]` prints ♭.
+* `--simplify triads|sevenths` — beginner chords, applied to the printed chords
+  and their diagrams (`//` rows too, one shape per resulting name); the source
+  and the key are untouched. `triads` keeps major, minor, dim, aug, sus and
+  power chords and drops the slash bass (`Cmaj9` → `C`, `Bm7b5` → `Bdim`,
+  `G/B` → `G`, a lone `/B` is left empty). `sevenths` keeps the seventh and
+  the bass (`C13` → `C7`, `Cmaj9` → `Cmaj7`, `C6` → `C`).
 * `--nns` — render chords as Nashville numbers relative to the
   song key. Style variants: Arabic vs Roman numerals, minor as `m` / `-` /
   lowercase roman.

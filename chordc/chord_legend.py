@@ -44,7 +44,8 @@ def _chords(lay) -> list:
                 if "'" not in d.name:
                     it = replace(it, chord=replace(it.chord, marks=0))
                 label = lay._item_text(it)
-                key = (label, it.chord.marks, d.frets, d.fingering)
+                marks = lay.chord_of(it).marks      # none once simplified
+                key = (label, marks, d.frets, d.fingering)
                 # ``_item_parts`` ignores the size it is given
                 found.setdefault(key, (it, d, label,
                                        lay._item_parts(it, _LABEL)))
@@ -70,7 +71,7 @@ def draw_chord_legend(lay) -> None:
     extents = [diagram_extent(c[1], gap) for c in chords]
     grid_w = max(w for w, _h in extents)
     # voicing asterisks follow the name
-    marks_w = max(c[0].chord.marks for c in chords) * 8.6 * lay.k
+    marks_w = max(lay.chord_of(c[0]).marks for c in chords) * 8.6 * lay.k
     # the room between grids holds a position label ("VIII")
     cell = max(grid_w + 3 * gap, max(widths) + 2 * marks_w + gap) + gap
     per_line = max(1, int(lay.staff_width // cell))
@@ -89,7 +90,7 @@ def draw_chord_legend(lay) -> None:
                 "text", mid - widths[i] / 2.0, base,
                 text=label, font="chord", size=size,
                 color=lay.s.font_color, parts=parts, meta=meta))
-            lay._voicing_marks(it.chord, mid + widths[i] / 2.0,
+            lay._voicing_marks(lay.chord_of(it), mid + widths[i] / 2.0,
                                base - size * 0.6, lay.s.font_color)
             lay._diagram_prims(d, mid - extents[i][0] / 2.0,
                                lay._y + label_h, gap)

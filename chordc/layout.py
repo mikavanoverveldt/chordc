@@ -26,6 +26,7 @@ from .bar_numbers import bar_numbers, draw_bar_number
 from .chord_legend import draw_chord_legend
 from .credits import HEIGHT as CREDITS_HEIGHT, credits_text
 from .fill_page import fill_page
+from .simplify import simplify_chord
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
 from .fonts import place_parts, sanitize_text, supports_char
@@ -139,7 +140,8 @@ class Layout:
                  tempo: str = "", time_signature: str = "",
                  capo: Optional[int] = None, spelling: str = "auto",
                  capo_shapes: bool = False, source_key: str = "",
-                 fill_page: bool = False):
+                 fill_page: bool = False, simplify: str = ""):
+        self.simplify = simplify
         self.doc = doc
         self.fill_page = fill_page
         #: extra room above blocks and split rows (see :mod:`.fill_page`)
@@ -1662,7 +1664,7 @@ class Layout:
         items = bar.items or [Item()]
         widths = self._bar_item_widths(bar)
         total = sum(widths)
-        pads = [2.0 if it.chord is not None and it.chord.bass else 0.0
+        pads = [2.0 if it.chord is not None and self.chord_of(it).bass else 0.0
                 for it in items]
         if len(items) > 1:
             lead, spacers = 1, len(items) + 1
@@ -2264,7 +2266,7 @@ class Layout:
                                             color=col, meta=meta,
                                             parts=parts))
                 if self._item_diagram(it) is None:
-                    self._voicing_marks(it.chord, tx, y - chordsize * 0.97,
+                    self._voicing_marks(self.chord_of(it), tx, y - chordsize * 0.97,
                                         col)
         if it.bracket_close:
             self._cur.prims.append(Prim("text", tx + cw + self._text_width(
@@ -2623,7 +2625,16 @@ class Layout:
         pitch = min(114.0, (self.staff_width - 72.0) / 4.0)
         title = 15.0 * z
         drawn = []
+        seen = set()
         for name, d in b.entries:
+            if self.simplify:
+                simpler = self._simpler_name(name)
+                if simpler != name:
+                    name, d = simpler, None
+                shape = (name, d.frets if d else "")
+                if shape in seen:           # ``C Cmaj7`` is one shape now
+                    continue
+                seen.add(shape)
             if d is None:
                 d = _defined(self.doc, name, b.line)
                 if d is None:
@@ -2661,13 +2672,24 @@ class Layout:
                 self._diagram_prims(d, x, top - gap * 0.9 + drop, gap)
             self._y += row_h
 
+    def _simpler_name(self, name: str) -> str:
+        """A ``//`` row entry under ``--simplify``."""
+        ch = parse_chord(name.rstrip("'"), self.s.german_read())
+        if ch is None:
+            return name
+        simpler = simplify_chord(ch, self.simplify)
+        return name if simpler is ch else simpler.text(
+            german=self.s.german_read())
+
     def _diagram_prims(self, d, x: float, y: float, gap: float) -> None:
         diagram_prims(self._cur.prims, d, x, y, gap)
 
     # ------------------------------------------------------------------
     def chord_of(self, it: Item) -> Optional[Chord]:
-        """The chord of ``it`` with the requested transposition applied."""
-        return None if it.chord is None else self._transposed(it.chord)
+        """The chord of ``it`` as printed: transposed, then simplified."""
+        if it.chord is None:
+            return None
+        return simplify_chord(self._transposed(it.chord), self.simplify)
 
     def _transposed(self, ch: Chord) -> Chord:
         force = self.prefer_flats is not None

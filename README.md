@@ -78,6 +78,7 @@ entries that match no section (see SPEC.md).
 | `--keep-sections` | off | a section that would split over two pages but fits on one starts on the next page (setting `keep_sections`) |
 | `--fill-page` | off | share a one-page chart's spare height between sections and rows |
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
+| `--simplify {triads,sevenths}` | off | beginner chords: triads without slash bass, or up to the seventh; chart and diagrams only |
 | `--no-footer` | off | do not draw the footer line |
 | `--show-copyright` | off | print the `copyright:` line even without `ccli:` |
 | `--page-numbers {1,1/3,off}` | `1/3` | footer page number: `N`, `page N of M`, or none |

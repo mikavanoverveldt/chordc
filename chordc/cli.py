@@ -136,6 +136,9 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="spread a one-page chart down the page")
     p.add_argument("--capo-shapes", action="store_true",
                    help="show chords as capo-relative shapes (front-matter capo)")
+    p.add_argument("--simplify", default="", choices=["triads", "sevenths"],
+                   help="beginner chords: reduce every chord to its triad "
+                        "(no slash bass) or its seventh")
     p.add_argument("--config", default=None, metavar="FILE",
                    help="YAML configuration file")
     p.add_argument("--quiet", action="store_true", help="no warnings")
@@ -226,6 +229,7 @@ def _options_from_args(args) -> RenderOptions:
         fill_page=args.fill_page,
         capo_shapes=args.capo_shapes,
         pinned=tuple(k for k in LAYOUT_KEYS if getattr(args, k) is not None),
+        simplify=args.simplify,
     ).validate()
 
 

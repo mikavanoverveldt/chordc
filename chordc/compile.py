@@ -17,6 +17,7 @@ from .config import Settings
 from .layout import Layout, LayoutResult
 from .page_cue import add_cues
 from .parser import Document, Warning, parse
+from .simplify import LEVELS
 
 __all__ = ["RenderOptions", "compile_source",
            "compile_document", "compile_sources", "diagnostics", "key_offset"]
@@ -51,6 +52,8 @@ class RenderOptions:
     fill_page: bool = False
     spelling: Optional[str] = None
     capo_shapes: bool = False
+    #: beginner chords: ``""`` (as written), ``triads`` or ``sevenths``
+    simplify: str = ""
     #: markdown lyrics page (SPEC 5.6); ``None`` falls back to front matter
     lyrics: Optional[str] = None
     #: contents page before a book of several charts (SPEC 5.6)
@@ -87,6 +90,8 @@ class RenderOptions:
             raise ValueError("toc must be true or false")
         if not isinstance(self.capo_shapes, bool):
             raise ValueError("capo_shapes must be true or false")
+        if self.simplify not in LEVELS:
+            raise ValueError("simplify must be triads or sevenths")
         if self.lyrics is not None and not isinstance(self.lyrics, str):
             raise ValueError("lyrics must be markdown text")
         if self.kicker is not None and not isinstance(self.kicker, str):
@@ -174,7 +179,7 @@ def compile_document(doc: Document, settings: Settings,
                  kicker=doc.kicker,
                  date=date, show_diagrams=show_diagrams,
                  spelling=spelling, capo_shapes=opts.capo_shapes,
-                 fill_page=opts.fill_page)
+                 fill_page=opts.fill_page, simplify=opts.simplify)
     result = lay.run()
     if opts.one_page and len(result.pages) > 1:
         presets = ["XL", "L", "M", "S", "XS"]
@@ -189,7 +194,7 @@ def compile_document(doc: Document, settings: Settings,
                 kicker=doc.kicker,
                 date=date, show_diagrams=show_diagrams, spelling=spelling,
                 capo_shapes=opts.capo_shapes, source_key=base,
-                fill_page=opts.fill_page)
+                fill_page=opts.fill_page, simplify=opts.simplify)
             trial_result = trial.run()
             lay, result = trial, trial_result
             if len(result.pages) <= 1:

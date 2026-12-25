@@ -176,6 +176,7 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
         <Switch label="Capo shapes" checked={Boolean(value("capo_shapes", false))} onChange={checked => editor.setOption("capo_shapes", checked)} />),
     ] },
     { id: "notation", label: "Chord notation", rows: [
+      segmented("simplify", "Simplify chords", [["", "Off"], ["triads", "Triads"], ["sevenths", "Sevenths"]], ""),
       segmented("maj7_style", "Major 7th", [["maj", "Cmaj7"], ["j", "Cj7"], ["M", "CM7"], ["triangle", "C△7"]], "maj"),
       segmented("minor_style", "Minor", [["m", "Am"], ["dash", "A−"], ["mi", "Ami"], ["min", "Amin"]], "m"),
       segmented("dim_style", "Diminished", [["dim", "Bdim"], ["circle", "B°"]], "dim"),
