@@ -16,6 +16,8 @@ type Half = {
   page: number;
   /** The next pages as drawn, and where they go: their columns, down to the middle of this page. */
   next: { drawn: HTMLCanvasElement; left: number; width: number; height: number }[];
+  /** Where the sheet starts under the desk's top edge: stage lock leaves a strip there. */
+  top: number;
   pad: number;
   cut: number;
   /** The view it was made for; scrolling, zooming or resizing drops it. */
@@ -97,6 +99,7 @@ export function HalfPageTurns({ path, scroller, song }: ViewContext) {
         row: current + 1,
         page: rows.slice(0, current + 1).flat().length,
         next: copies,
+        top: node.offsetTop,
         pad,
         cut: (Math.max(page.top, desk.top) + Math.min(page.bottom, desk.bottom)) / 2 - desk.top,
         seen: viewOf(node),
@@ -185,7 +188,7 @@ export function HalfPageTurns({ path, scroller, song }: ViewContext) {
         {half ? `Top of page ${half.page + 1} above the foot of page ${half.page}` : ""}
       </span>
       {half && (
-        <div className="half-turn" aria-hidden="true">
+        <div className="half-turn" style={{ top: half.top }} aria-hidden="true">
           {half.next.map(({ drawn, left, width, height }, column) => (
             <div key={column} className="half-turn-top" style={{ left, width, height: half.cut }}>
               <canvas ref={copyOf(drawn)} style={{ top: half.pad, width, height }} />
