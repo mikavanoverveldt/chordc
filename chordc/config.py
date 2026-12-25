@@ -121,7 +121,7 @@ class Settings:
     lyrics_font_size: float = 0.0           # 0 = auto
 
     # -- chord diagrams ------------------------------------------------
-    diagram_dict: str = "guitar"            # guitar | ukulele | mandolin | dadgad | none
+    diagram_dict: str = "guitar"            # guitar|ukulele|mandolin|dadgad|bass|bass5|none
     show_diagrams: bool = True
 
     def size(self) -> dict:

@@ -101,7 +101,8 @@ def _build_parser() -> argparse.ArgumentParser:
                    choices=["m7b5", "circle"],
                    help="how half-diminished chords are written")
     p.add_argument("--diagram-dict", default=None,
-                   choices=["guitar", "ukulele", "mandolin", "dadgad", "none"],
+                   choices=["guitar", "ukulele", "mandolin", "dadgad", "bass",
+                            "bass5", "none"],
                    help="built-in chord diagram dictionary")
     p.add_argument("--no-diagrams", action="store_true",
                    help="do not draw chord diagrams")

@@ -848,8 +848,8 @@ def line_kind(line: str, german: bool = False) -> tuple[str, str]:
 def _diagram_shape(tok: str):
     """``x32010`` / ``35343xt4132x`` -> ``(frets, fingering)``, else None.
 
-    Frets: ``0-9``, ``a-f`` (10-15), ``x`` muted, any case.  A token of 8 or
-    12 characters whose second half is a fingering (``0-4``, ``t``, ``x``)
+    Frets: ``0-9``, ``a-f`` (10-15), ``x`` muted, any case.  A token of 8, 10
+    or 12 characters whose second half is a fingering (``0-4``, ``t``, ``x``)
     is split in two.  A token that reads as a chord (``Cadd9``) is a name.
     """
     frets = r"[0-9a-fA-FxX]+"
@@ -857,7 +857,7 @@ def _diagram_shape(tok: str):
             or parse_chord(tok) is not None:
         return None
     half = len(tok) // 2
-    if len(tok) in (8, 12) and re.fullmatch(frets, tok[:half]) \
+    if len(tok) in (8, 10, 12) and re.fullmatch(frets, tok[:half]) \
             and re.fullmatch(r"[0-4tTxX]+", tok[half:]):
         return tok[:half], tok[half:]
     if re.fullmatch(frets, tok):

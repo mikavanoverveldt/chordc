@@ -17,6 +17,7 @@ import unicodedata
 from dataclasses import dataclass, field, replace
 from typing import Optional
 
+from .bass_diagrams import row_diagram
 from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
     SUS, POWER, NONE, PART_CLASS, glyph_parts, transpose_note, parse_chord
 from .config import Settings
@@ -684,7 +685,7 @@ class Layout:
     def _diagram_raise(self, d, row_shift: float) -> float:
         """Distance of ``d`` above the usual place: the lane, plus any fret
         rows past the fourth so the grid never reaches the chord."""
-        rows = _plot(parse_frets(d.frets))[1]
+        rows = _plot(d.positions())[1]
         return self._diagram_lift(row_shift) \
             + max(0, rows - 4) * 1.5 * self.INLINE_GAP
 
@@ -2494,6 +2495,8 @@ class Layout:
                     if ch is not None:
                         d = get_diagram(self.doc, self.s,
                                         replace(ch, marks=marks), b.line)
+            if isinstance(d, DiagramDef):
+                d = row_diagram(self.s, name, d)
             if d is not None and d.frets:
                 drawn.append((name, d))
         self._cur_line = b.line
@@ -2502,6 +2505,7 @@ class Layout:
             # 85 pt per row; deep shapes need more to clear the next title
             row_h = max(85.0, max(
                 diagram_extent(d, gap)[1] + (16.5 if d.fingering else 12.0)
+                + (3.5 if d.dots else 0.0)
                 for _n, d in chunk))
             self._break_before(row_h)
             self._page_has_content = True
@@ -2514,7 +2518,9 @@ class Layout:
                     text=name, font=DIAGRAM_FONT, size=title,
                     color=self.s.font_color, align="center",
                     meta={"role": "diagram_title", "line": b.line}))
-                self._diagram_prims(d, x, top - gap * 0.9, gap)
+                # bass marks open notes above the nut: keep them off the title
+                drop = 3.5 if d.dots else 0.0
+                self._diagram_prims(d, x, top - gap * 0.9 + drop, gap)
             self._y += row_h
 
     def _diagram_prims(self, d, x: float, y: float, gap: float) -> None:

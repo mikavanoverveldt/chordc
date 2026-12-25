@@ -24,10 +24,16 @@ class Diagram:
     name: str = ""
     frets: str = ""                     # e.g. "x32010"
     fingering: Optional[str] = None     # e.g. "032010"
+    #: bass only: ``(string, fret or None, label)``, possibly two on a string
+    dots: tuple = ()
 
     @property
     def strings(self) -> int:
         return len(self.frets)
+
+    def positions(self) -> list[Optional[int]]:
+        """Every fret the grid has to show (``None`` = muted)."""
+        return [f for _s, f, _l in self.dots] or parse_frets(self.frets)
 
 
 def parse_frets(frets: str) -> list[Optional[int]]:
@@ -389,11 +395,22 @@ def get_diagram(doc, settings, chord, line: Optional[int] = None
     marks = "'" * getattr(chord, "marks", 0)
     if marks:
         names = [n + marks for n in names] + names
+    dictionary = getattr(settings, "diagram_dict", "guitar")
+    bass = dictionary in ("bass", "bass5")
+    if bass:
+        from . import bass_diagrams
     for name in names:
         d = _defined(doc, name, line)
         if d is not None and d.frets:
-            return Diagram(name=name, frets=d.frets, fingering=d.fingering)
-    return dictionary_diagram(getattr(settings, "diagram_dict", "guitar"),
+            if not bass:
+                return Diagram(name=name, frets=d.frets,
+                               fingering=d.fingering)
+            shown = bass_diagrams.defined(name, d.frets, d.fingering, chord)
+            if shown:
+                return shown
+    if bass:
+        return bass_diagrams.arpeggio(dictionary, chord)
+    return dictionary_diagram(dictionary,
                               [n for n in names if "'" not in n])
 
 
@@ -434,7 +451,7 @@ def diagram_extent(d: Diagram, gap: float) -> tuple[float, float]:
     frets = parse_frets(d.frets)
     if len(frets) < 2:
         return 0.0, 0.0
-    _start, rows = _plot(frets)
+    _start, rows = _plot(d.positions())
     return (len(frets) - 1) * gap, \
         gap * 0.9 + rows * gap * 1.5 + gap * (0.85 if d.fingering else 0.3)
 
@@ -453,7 +470,7 @@ def diagram_prims(prims, d: Diagram, x: float, y: float,
     n = len(frets)
     if n < 2:
         return 0.0
-    start, rows = _plot(frets)
+    start, rows = _plot(d.positions())
     fgap = gap * 1.5
     width = (n - 1) * gap
     top = y + gap * 0.9
@@ -462,16 +479,16 @@ def diagram_prims(prims, d: Diagram, x: float, y: float,
     # fret lines and nut reach the outer edge of the first and last string
     left, right = x - gap * 0.05, x + width + gap * 0.025
 
-    def text(tx, ty, s, size, align="center"):
+    def text(tx, ty, s, size, align="center", color=_DOT):
         prims.append(Prim("text", tx, ty, text=s, font=DIAGRAM_FONT,
-                          size=size, color=_DOT, align=align, meta=md))
+                          size=size, color=color, align=align, meta=md))
 
     def line(x1, y1, x2, y2, w):
         prims.append(Prim("line", x1, y1, x2=x2, y2=y2, line_width=w,
                           color=_DOT, meta=md))
 
     # a shape that reaches past fret 4 has no nut, even from fret 1
-    nut = all(f is None or f <= 4 for f in frets)
+    nut = all(f is None or f <= 4 for f in d.positions())
     if nut:
         line(left, top - gap * 0.15, right, top - gap * 0.15, gap * 0.3)
     for r in range(rows + 1):
@@ -482,7 +499,7 @@ def diagram_prims(prims, d: Diagram, x: float, y: float,
         line(x + k * gap, top, x + k * gap, top + height,
              gap * max(0.05, 0.125 - 0.025 * k))
     for k, f in enumerate(frets):
-        if f is None or f == 0:
+        if (f is None or f == 0) and not d.dots:
             text(x + k * gap, top - gap * 0.4, "x" if f is None else "o",
                  gap * 0.66)
     # barres: strings sharing a finger number at the same fret
@@ -500,14 +517,21 @@ def diagram_prims(prims, d: Diagram, x: float, y: float,
         prims.append(Prim("rect", x1, cy - r_dot, width=x2 - x1,
                           height=2 * r_dot, color=_DOT, fill=True,
                           line_width=0, meta=md))
-    for k, f in enumerate(frets):
+    for k, f, label in d.dots or [(k, f, "") for k, f in enumerate(frets)]:
         if f and start <= f < start + rows:
-            prims.append(Prim("circle", x + k * gap,
-                              top + (f - start + 0.5) * fgap, width=r_dot,
+            cy = top + (f - start + 0.5) * fgap
+            prims.append(Prim("circle", x + k * gap, cy, width=r_dot,
                               color=_DOT, fill=True, line_width=0, meta=md))
+            if label:
+                text(x + k * gap, cy + gap * 0.3, label, gap * 0.82,
+                     color="#ffffff")
+        elif d.dots and not f:            # open or muted string
+            text(x + k * gap, top - gap * 0.4,
+                 label or "o", gap * 0.75)
     # position label: the bass-most fretted string's fret, beside its row
     if not nut:
-        bass = next(f for f in frets if f)
+        # a bass box names its first row, a chord shape its bass string's fret
+        bass = start if d.dots else next(f for f in frets if f)
         label = _ROMAN[bass] if bass < len(_ROMAN) else str(bass)
         text(x - gap * 0.625, top + (bass - start) * fgap + gap * 1.075,
              label, gap * 0.9, align="right")
