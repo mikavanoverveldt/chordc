@@ -3,7 +3,8 @@
 Compile plain-text chord charts into clean PDF chord sheets.
 
 * [Use it in the browser](https://mikavanoverveldt.github.io/chordc/). Charts
-  you keep there stay in that browser.
+  you keep there stay in that browser. After the first visit it also works
+  offline.
 * [Download the Windows app](https://github.com/mikavanoverveldt/chordc/releases):
   unzip and run `chordc.exe`. It is unsigned, so Windows may warn you, and it
   needs the Microsoft Edge WebView2 Runtime (included with Windows 11).
@@ -361,6 +362,13 @@ file, which sets the security and caching headers; GitHub Pages ignores it.
 The largest file is under 10 MB,
 within Cloudflare Pages' 25 MiB per-file limit.
 `npm run test:e2e:browser` builds the site and checks it in a real browser.
+
+The site keeps a copy of itself in the browser, so after the first visit it opens
+without a connection (flight mode), and it can be installed as an app from the
+browser's menu (on iPhone and iPad: Share, then Add to Home Screen). When a newer
+version has been downloaded, **Update available** offers to reload; it never
+interrupts a song being viewed. Charts kept in the browser work offline; Google
+Drive needs a connection.
 
 Google Drive is optional. Use the same Google Cloud project as for the desktop
 app (see [Google Drive](#google-drive)), so that both see the same charts:

@@ -23,6 +23,10 @@
   Cache-Control: no-cache
 /site-note.js
   Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
 /py/manifest.json
   Cache-Control: no-cache
 /py/pyodide/*
