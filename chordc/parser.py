@@ -16,6 +16,8 @@ from .marks import DRAW, MARK_RE, Mark
 #: marks that wait for the next bar when no chord follows them on their line
 #: (a hairpin opener too, so that ``!p !<`` there stay together)
 NEXT_BAR = (*DYNAMICS, "<", ">")
+#: ... and before a ``)`` or the next ending
+OPENERS = (*NEXT_BAR, "span")
 
 # --------------------------------------------------------------------------
 # AST
@@ -1431,15 +1433,19 @@ class _RowBuilder:
         it.marks = self.pending_marks + it.marks
         self.pending_marks = []
 
-    def _flush_row(self) -> None:
+    def _trail_marks(self, wait: tuple) -> None:
+        """Marks no chord follows trail the last one, except those in ``wait``."""
         last = next((b for b in reversed(self.bars) if b.items), None)
-        if last is not None:            # no chord follows these on the line
+        if last is not None:
             for mark in self.pending_marks:
-                if mark.name not in NEXT_BAR:
+                if mark.name not in wait:
                     mark.after = True
                     last.items[-1].marks.append(mark)
             self.pending_marks = [m for m in self.pending_marks
-                                  if m.name in NEXT_BAR]
+                                  if m.name in wait]
+
+    def _flush_row(self) -> None:
+        self._trail_marks(NEXT_BAR)     # no chord follows these on the line
         if self.bars:
             depth = 0
             for bb in self.all_bars:
@@ -1594,6 +1600,7 @@ class _RowBuilder:
             # a new volta section begins: the previous one is closed with a
             # repeat-right barline at its last bar (site behaviour, also
             # without an explicit repeat group)
+            self._trail_marks(OPENERS)  # ... and keeps its marks
             volta["last_bar"].repeat_close = True
             if p._volta_active:
                 p._volta_has_close = True
@@ -1632,6 +1639,7 @@ class _RowBuilder:
 
     def _on_group_close(self, t: Tok) -> None:
         self.p._close_group(self.lineno, t.pos)
+        self._trail_marks(OPENERS)      # a mark inside the repeat stays in it
         self._close_repeat(self._last_bar(), t.extra, t.pos + t.n + 1)
         self._end_volta()
 

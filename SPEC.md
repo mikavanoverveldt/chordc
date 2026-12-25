@@ -108,7 +108,8 @@ The editor's highlighting and source transposition follow the same rule.
   ruler line of that style and width.
 * `!name`, `!name"argument"`, `!"text"` (the name `text`), `!<` and `!>` are
   marks. A mark belongs to the next chord on its line, else it trails the last
-  one. It is not a cell or a chord (never transposed or counted, `_` glue
+  one (also before `)` or the next ending, except dynamics, `!<`, `!>` and
+  `!span`, which wait for the next chord). It is not a cell or a chord (never transposed or counted, `_` glue
   holds, `Dm7_!name G7`) and `%n` copies it with its bar. A line of only marks waits for the
   next chord. An unknown name warns and prints nothing.
 * `!pp` `!p` `!mp` `!mf` `!f` `!ff` `!sfz` = dynamics: bold italic under the
@@ -119,6 +120,10 @@ The editor's highlighting and source transposition follow the same rule.
   `!choke` (`+`) are marks that belong to the chord *before* them on the line
   (with none, the next one), and print centred above it, stacked if several. In
   a split bar `Dm7_!stop G7` marks the `Dm7` and `Dm7_G7 !stop` the `G7`.
+* `!fill`, `!build`, `!break`, `!hits` and `!"drums out"` print a small bold
+  boxed cue above the bar, at its chord (a trailing one at the bar's end). Named
+  cues are capitals and take a detail (`!break"2 bars"`); `[C]` in cue text is
+  transposed. Cues that would touch stack upwards.
 * `NC` and `N.C.` are the same no-chord marker: the cell renders the marker
   but no chord and no diagram. `*` is different — it is invisible.
 * `!<` / `!>` = crescendo / diminuendo: a hairpin under the bars, from the next

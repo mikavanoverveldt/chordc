@@ -64,6 +64,7 @@ class MarkRow:
 
 
 from .articulations import NAMES as ARTICULATIONS, draw as _articulations
+from .cues import NAMES as _CUES, draw as _cues
 from .dynamics import NAMES as _DYNAMICS, draw as _dynamics
 from .hairpins import draw as _hairpins
 
@@ -72,4 +73,5 @@ DRAW: dict[str, Callable[[MarkRow], None]] = {
     **dict.fromkeys(ARTICULATIONS, _articulations),
     **dict.fromkeys(_DYNAMICS, _dynamics),
     "<": _hairpins, ">": _hairpins, "end": _hairpins,
+    **dict.fromkeys(_CUES, _cues),
 }
