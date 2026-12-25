@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass, field, replace
 from typing import Optional
 
-from . import alternate_changes
+from . import alternate_changes, strum
 from .chord import PAREN_PATTERN, Chord, parse_chord
 from .articulations import NAMES as ARTICULATIONS
 from .bar_span import settle as settle_spans
@@ -883,6 +883,8 @@ def _word_evidence(word: str, german: bool) -> str:
 def line_kind(line: str, german: bool = False) -> tuple[str, str]:
     """What an unprefixed, stripped line outside a repeat group is.
 
+    ``("strum", "")`` for a ``STRUM D U ...`` pattern,
+
     ``("section", name)`` for ``[Chorus]`` / ``Verse 2:``, ``("lyrics", "")``
     for obvious prose, else ``("chords", "")``.  Conservative: hiding a real
     chord line is worse than missing a lyric line.
@@ -891,6 +893,8 @@ def line_kind(line: str, german: bool = False) -> tuple[str, str]:
     if heading:
         name = heading.group(1) or heading.group(2)
         return "section", " ".join(name.split())
+    if strum.scan(line):
+        return "strum", ""
     code = _COMMENT_RE.sub("", line)
     if not _CHART_SYNTAX_RE.search(code):
         found = [_word_evidence(w, german)
@@ -1159,6 +1163,9 @@ class Parser:
                 self.doc.blocks.append(
                     self._section(name, False, "", lineno, indent))
                 continue
+            if kind == "strum":
+                self._parse_strum(stripped, lineno, indent)
+                continue
             if kind == "lyrics":
                 self.warn("read as lyrics; start the line with - to say so",
                           lineno, indent + 1,
@@ -1258,6 +1265,17 @@ class Parser:
             return
         if n in (2, 4):
             self.doc.blocks.append(DiagramLine(entries=entries, line=lineno))
+
+    def _parse_strum(self, s: str, lineno: int, indent: int):
+        block = strum.Strum(line=lineno)
+        for start, word, ok in strum.scan(s):
+            if ok:
+                block.strokes.append(strum.stroke(word))
+            else:
+                self.warn(f"dropped unknown token '{word}'; strokes are "
+                          "D U x - and > for an accent", lineno,
+                          indent + start + 1)
+        self.doc.blocks.append(block)
 
     # -- text lines --------------------------------------------------------
     def _columns(self, body: str, lineno: int, body_col: int) -> list[str]:

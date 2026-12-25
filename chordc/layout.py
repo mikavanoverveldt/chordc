@@ -21,7 +21,7 @@ from typing import Optional
 from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
     SUS, POWER, NONE, PART_CLASS, glyph_parts, transpose_note, parse_chord
 from .config import Settings
-from . import alternate_changes, multirest, symbols
+from . import alternate_changes, multirest, strum, symbols
 from .marks import DRAW, MarkRow, Spot
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
@@ -402,6 +402,7 @@ class Layout:
 
     def _flow(self) -> None:
         self._new_page()
+        self.meter = self.time_signature        # follows per-bar changes
         blocks = self.doc.blocks
         groups = self._repeat_groups(blocks)
         for idx, b in enumerate(blocks):
@@ -417,6 +418,8 @@ class Layout:
                     self._break_before(
                         self._height_of(blocks, idx, groups[idx]))
                 chunks = self._row_chunks(b)
+                self.meter = next((bar.timesig for bar in reversed(b.bars)
+                                   if bar.timesig), self.meter)
                 for chunk in chunks:
                     # only the ink has to fit, not the room below it
                     self._break_before(
@@ -441,6 +444,10 @@ class Layout:
                 self._break_before(tab_height(self.m, b.lines))
                 self._draw_tab(b)
                 self._y += tab_height(self.m, b.lines)
+                self._above = "other"
+            elif isinstance(b, strum.Strum):
+                strum.draw(self, b, strum.meter_after(blocks[idx + 1:],
+                                                     self.meter))
                 self._above = "other"
             elif isinstance(b, Ruler):
                 self._break_before(self.m["ruler"])
@@ -516,6 +523,8 @@ class Layout:
             return self._text_est_height(b)
         if isinstance(b, TabRow):
             return tab_height(self.m, b.lines)
+        if isinstance(b, strum.Strum):
+            return strum.height(self.k, b, self.meter)
         if isinstance(b, Ruler):
             return self.m["ruler"]
         return 0.0

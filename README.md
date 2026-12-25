@@ -134,6 +134,13 @@ above the chord row; the row grows to make room, and narrow split-bar slots
 shrink the diagram or omit it. Fingering numbers from an explicit `//`
 definition are drawn under the grid. See `examples/11-diagrams.txt`.
 
+## Strum patterns
+
+A line starting with `STRUM` draws stroke arrows with the count beneath, one
+eighth note per token: `D` down, `U` up, `x` mute, `-` no strum, `>` accent.
+
+    STRUM >D - D U - U x U
+
 ## Examples and corpus
 
 `examples/*.txt` are the feature demos; `examples/corpus/` holds sixteen
