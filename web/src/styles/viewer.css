@@ -109,6 +109,18 @@
 .half-turn { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .half-turn-top { position: absolute; top: 0; overflow: hidden; background: var(--preview-backdrop); border-bottom: 2px solid var(--accent); }
 .half-turn-top > canvas { position: absolute; background: var(--preview-paper); box-shadow: var(--elev-1); }
+/* Jump to a section: one row that scrolls sideways, and where it landed. */
+.viewer-sections { display: flex; flex: none; gap: var(--sp-2); overflow-x: auto; overscroll-behavior: contain; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border); background: var(--surface); scrollbar-width: thin; user-select: none; white-space: nowrap; }
+.viewer-sections .button { flex: none; max-width: 16em; height: var(--control-sm); font-size: var(--fs-sm); }
+.viewer-sections span { overflow: hidden; text-overflow: ellipsis; }
+/* Auto margins centre the row without hiding its start when it overflows. */
+.viewer-sections .button:first-child { margin-left: auto; }
+.viewer-sections .button:last-child { margin-right: auto; }
+.viewer-pages .sheet-page { position: relative; }
+.sheet-flash { position: absolute; right: 0; left: 0; background: color-mix(in srgb, var(--accent) 24%, transparent); pointer-events: none; animation: sheet-flash 1.4s ease-in forwards; }
+@keyframes sheet-flash { from, 45% { opacity: 1; } to { opacity: 0; } }
+/* Without motion it stays as long, then goes at once (its end removes it). */
+@media (prefers-reduced-motion: reduce) { .sheet-flash { animation-duration: 1.4s !important; animation-timing-function: step-end; } }
 .viewer-side { position: absolute; top: 50%; display: flex; align-items: center; gap: var(--sp-3); max-width: 176px; min-height: 60px; padding: var(--sp-2); translate: 0 -50%; border: 0; border-radius: var(--radius-lg); background: transparent; color: var(--text-muted); }
 .viewer-side:hover { background: var(--selected); color: var(--text); }
 .viewer-side.is-previous { left: var(--sp-4); text-align: left; }
@@ -169,6 +181,8 @@ button.viewer-upnext:focus-visible { outline-offset: -2px; }
   .viewer-bar .viewer-zoom, .viewer-bar .viewer-pagebox { display: none; }
   /* Previous and next stay put, whatever the title's length or the key controls' width. */
   .viewer-steps { order: -1; }
+  .viewer-sections .button { height: 36px; padding: 0 var(--sp-4); font-size: inherit; }
+  .viewer-sections { padding-left: max(var(--sp-3), env(safe-area-inset-left)); padding-right: max(var(--sp-3), env(safe-area-inset-right)); }
   /* One finger scrolls; pinch and double-tap zoom the sheet, not the page. */
   .viewer-scroll { touch-action: pan-x pan-y; padding-inline: 4px; padding-bottom: max(var(--sp-3), env(safe-area-inset-bottom)); }
 

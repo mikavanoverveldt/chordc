@@ -28,6 +28,7 @@ from ..config import Settings, load_config
 from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
+from ..sections import sections
 from ..transpose import transpose_source
 
 TEXT_SUFFIXES = {".txt", ".text", ".chord", ".chart", ".crd", ".chords",
@@ -890,6 +891,7 @@ class EditorService:
             "pdf_base64": base64.b64encode(pdf).decode("ascii"),
             "diagnostics": api.diagnostics(result),
             "rows": rows,
+            "sections": sections(result.pages),
             "pages": len(result.pages),
             "pageSize": {"width": result.pages[0].width,
                          "height": result.pages[0].height}

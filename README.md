@@ -273,6 +273,8 @@ Press the key name to hear its chord, or hold it (keyboard: `Shift+Enter`) for a
 drone until pressed again, at the pitch that sounds (with capo shapes too);
 `start: E4` in the front matter (Sheet options: Starting note) sounds that note
 instead.
+A chart with two or more section titles (headings or boxed floats) gets a strip
+of them over the sheet: pick one to jump there.
 
 A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves
