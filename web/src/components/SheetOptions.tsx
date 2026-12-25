@@ -118,6 +118,8 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       select("paper", "Paper size", [["a4", "A4"], ["letter", "Letter"], ["legal", "Legal"]], "a4", "Paper"),
       segmented("orientation", "Orientation", [["portrait", "Portrait"], ["landscape", "Landscape"]], "portrait", "Paper"),
       segmented("align", "Alignment", [["left", "Left"], ["center", "Center"], ["right", "Right"]], "left", "Paper"),
+      row("turn_cues", "Page turn cues", "Paper",
+        <Switch label="Page turn cues" checked={Boolean(value("turn_cues", false))} onChange={checked => editor.setOption("turn_cues", checked)} />),
       colour("canvas_color", "Canvas color", "#ffffff", "Colour"),
       colour("font_color", "Ink color", "#000000", "Colour"),
       meta("url", "Credits"), meta("date", "Credits"),

@@ -58,6 +58,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--page-numbers", default=None,
                    choices=["1", "1/3", "off"],
                    help="footer page-number format (default: 1/3)")
+    p.add_argument("--turn-cues", action="store_true",
+                   help="name what follows at the foot of each page and "
+                        "mark run-over sections '(cont.)'")
     p.add_argument("--paper", default=None,
                    choices=["a4", "letter", "legal"], help="paper size")
     p.add_argument("--orientation", default=None,
@@ -162,6 +165,8 @@ def _settings_from_args(args) -> Settings:
             overrides["show_diagrams"] = False
     if args.no_footer:
         overrides["footer"] = False
+    if args.turn_cues:
+        overrides["turn_cues"] = True
     if args.page_numbers:
         overrides["page_numbers"] = args.page_numbers
     return settings.merged(overrides) if overrides else settings

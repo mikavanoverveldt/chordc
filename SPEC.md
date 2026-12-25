@@ -304,6 +304,11 @@ letters (Tier 4.2).
   source file's modification time, then omitted. It is **never** "today", so
   recompiling an unchanged file is byte-identical. Examples pin `date:` so a
   full regeneration produces no diff.
+* `turn_cues` (off by default): every page of a chart but the last prints
+  `turn: Bridge` bottom right, naming the section the next page opens with
+  (`turn` when it has none). A section that runs over a page break repeats its
+  title there as `Chorus (cont.)`; after a `+` it is left out if it would cost
+  a page. The date makes way for the cue.
 * Chord font: `chordsheet-font` by default, size depends on `font_size`
   setting (M / S / XS). `chord_font` may instead be `PatrickHand`, `Inter`
   or `BonaNova`; `text_font` (one of those three, default `PatrickHand`) sets

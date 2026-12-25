@@ -68,6 +68,7 @@ the title.
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
 | `--no-footer` | off | do not draw the footer line |
 | `--page-numbers {1,1/3,off}` | `1/3` | footer page number: `N`, `page N of M`, or none |
+| `--turn-cues` | off | `turn: Bridge` at the foot of a page; `Chorus (cont.)` when a section runs over |
 | `--html [FILE]` | off | also write an HTML preview |
 | `--config FILE` | discovered config | YAML settings file |
 | `--quiet` | off | suppress warnings on stderr |
