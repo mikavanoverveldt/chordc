@@ -11,6 +11,8 @@ const EXTENSIONS: Record<ExportFormat, string> = {
   pdf: ".pdf",
   html: ".html",
   txt: ".txt",
+  midi: ".mid",
+  "midi-click": ".mid",
   warnings: ".json",
 };
 

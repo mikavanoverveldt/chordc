@@ -69,6 +69,8 @@ the title.
 | `--no-footer` | off | do not draw the footer line |
 | `--page-numbers {1,1/3,off}` | `1/3` | footer page number: `N`, `page N of M`, or none |
 | `--html [FILE]` | off | also write an HTML preview |
+| `--midi FILE` | off | also write a [MIDI backing track](#midi-backing-track) (one input) |
+| `--click` | off | add a click track and a one-bar count-in to `--midi` |
 | `--config FILE` | discovered config | YAML settings file |
 | `--quiet` | off | suppress warnings on stderr |
 | `--warnings-json` | off | print warnings as a JSON array |
@@ -110,6 +112,17 @@ pages. Stdin (`-`) cannot be combined with other inputs.
 
 `--toc` puts a contents page in front of the book: title, artist, key and page
 per chart, each line a clickable link.
+
+## MIDI backing track
+
+    chordc song.txt --midi song.mid --click
+
+Piano chords and bass in the order a band plays the chart (repeats, endings,
+D.C./D.S.), with section markers, at the front-matter `tempo` (a bare number,
+else 120) and in the chart's time signatures. Chords share a bar in whole beats
+(three in 4/4 are 2 + 1 + 1), `,` strikes the chord again, pushes come early,
+`N.C.` and rests are silent. Transposition and `--key` apply; a capo does not
+change the pitch. Fermatas are not held.
 
 ## Chord diagrams
 
@@ -294,7 +307,8 @@ Hide metadata** hides that block from the source entirely.
 `Ctrl+,` opens **Settings** (theme, fonts, autosave and compile delay); the
 appearance page also creates, edits, imports and exports custom colour themes,
 and **About** shows the version and a link for reporting problems.
-The **Export** menu writes PDF, HTML, text or warnings JSON.
+The **Export** menu writes PDF, HTML, text, a MIDI backing track (with or
+without a click) or warnings JSON.
 
 On phones and tablets (a finger as the main pointer) a tap opens a song and a
 long press selects it. In the viewer, swipe sideways for the next song and pinch

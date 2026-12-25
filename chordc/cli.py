@@ -14,7 +14,7 @@ from .compile import (RenderOptions, compile_source, compile_sources,
                       diagnostics)
 from .config import Settings, config_dir, load_config
 from .fonts import CHORD_FONTS, TEXT_FONTS
-from .parser import split_front_matter
+from .parser import Warning, split_front_matter
 from .render_html import render_html
 from .render_pdf import render_pdf, render_pdf_bytes
 
@@ -33,6 +33,10 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--html", nargs="?", const="", default=None, metavar="FILE",
                    help="also write an HTML preview (default: next to the PDF)")
     p.add_argument("--no-html", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--midi", default=None, metavar="FILE",
+                   help="also write a MIDI backing track (chords and bass)")
+    p.add_argument("--click", action="store_true",
+                   help="add a click track and count-in to --midi")
     p.add_argument("-t", "--transpose", type=int, default=0, metavar="N",
                    help="transpose all chords by N semitones")
     p.add_argument("-k", "--key", default=None, metavar="KEY",
@@ -464,6 +468,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         print("error: stdin ('-') cannot be combined with other inputs",
               file=sys.stderr)
         return 2
+    if args.midi is not None and len(inputs) > 1:
+        print("error: --midi takes one chart", file=sys.stderr)
+        return 2
+    if args.click and args.midi is None:
+        print("error: --click needs --midi", file=sys.stderr)
+        return 2
     lyrics_file = getattr(args, "lyrics", None)
     if lyrics_file == "-" and inputs == ["-"]:
         print("error: stdin cannot provide both the chart and the lyrics",
@@ -530,8 +540,20 @@ def main(argv: Optional[list[str]] = None) -> int:
             print(f"error: {exc}", file=sys.stderr)
             return 1
 
+    if args.midi is not None:
+        from .midi import export_midi
+        data, notes = export_midi(sources[0], settings, options, args.click)
+        try:
+            with open(args.midi, "wb") as fh:
+                fh.write(data)
+        except OSError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        result.warnings.extend(Warning(message=note) for note in notes)
+
     _emit_warnings(args, result, pdf_on_stdout=(out == "-"))
-    message = f"wrote {out}" + (f" and {html_out}" if html_out else "")
+    written = [name for name in (out, html_out, args.midi) if name]
+    message = "wrote " + " and ".join(written)
     # keep stdout machine-readable when it carries JSON or the PDF itself
     message_stream = (sys.stderr if out == "-" or args.warnings_json
                       else sys.stdout)
