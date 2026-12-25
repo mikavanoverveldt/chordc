@@ -284,44 +284,45 @@ A failed compile keeps the last good pages marked **stale**; warnings jump to
 their line. Drag the splitter or use the keyboard to resize panes; narrow
 windows switch to remembered Source/Preview tabs. The editor supports
 section/front-matter folding and `Ctrl+Shift+[` / `]` to fold or unfold
-everything. `F2` on a chord (or **Rename chord** in the right-click menu and the
-phone key row) replaces exactly that chord on every chord line, or only inside
-the selection, as one undo step. `Ctrl+Alt+Up` / `Down` (or a right click)
-moves the chords of the selected lines by a semitone; with nothing selected,
-the whole chart and its `key:`.
-`Ctrl+/` comments the current or selected lines out with `#`; with nothing
-selected on a section title it mutes or unmutes the whole section (on phones:
-the `# line` key above the keyboard).
+everything. `Ctrl+Shift+P` or `F1` lists every command and insert with its
+shortcut; type to filter, `Enter` runs.
+
+Editing chords, as one undo step each (all are also in the command list):
+
+- `F2` on a chord (**Rename chord** in the right-click menu and the phone key
+  row) replaces exactly that chord on every chord line, or only inside the
+  selection.
+- `Ctrl+Alt+Up` / `Down` (also right-click and the key row) moves the chords of
+  the selected lines by a semitone; with nothing selected, the whole chart and
+  its `key:`.
+- `Ctrl+/` (`# line` on phones) comments the current or selected lines out with
+  `#`; with nothing selected on a section title it mutes or unmutes the whole
+  section.
+- `Alt+1` … `Alt+7` types that diatonic chord of the chart's key (`Alt+Shift`
+  for sevenths; natural minor in a minor key). On a Mac, Option combinations
+  that type `[ ] | #` and the like keep typing them.
+- Select degrees such as `1 5 6m 4` or `I V vi IV` and right-click (on touch:
+  **Insert**) for **Numbers to chords**, or select chords to turn them into
+  numbers or Roman numerals (text to copy or convert back: the sheet draws chord
+  names only). As with `--nns`, degrees count from the tonic's major scale (in A
+  minor, C is `b3`), and a chart without a key uses C.
+
 Chord completion lists the chart's own chords first, then the chords of the
 `key:` (or the last `[A]` key line) with their degree, such as `Am  vi`, then
-the rest.
-
-In the editor, `Alt+1` … `Alt+7` types that diatonic chord of the chart's key
-(`Alt+Shift` for sevenths; natural minor in a minor key). Select degrees such as
-`1 5 6m 4` or `I V vi IV` and right-click (on touch: **Insert**) for **Numbers to
-chords**, or select chords to turn them into numbers or Roman numerals (text to
-copy or convert back: the sheet draws chord names only). As with `--nns`,
-degrees count from the tonic's major scale (in A minor, C is `b3`), and a chart
-without a key uses C. On a Mac, Option combinations that type `[ ] | #` and the
-like keep typing them.
-
-`Alt`+click a chord in the source, or press `Alt+Enter` with the cursor on it
-(also **Hear chord** in the right-click menu, `♪` above a phone keyboard), to
+the rest. Hovering a chord in the source shows its notes, its degree in the key
+and a diagram for the chosen instrument (`Alt+I` at the cursor; on touch,
+select the chord). `Alt`+click a chord, or press `Alt+Enter` with the cursor on
+it (**Hear chord** in the right-click menu, `♪` above a phone keyboard), to
 strum it: slash bass included, at the pitch that sounds with the sheet's
 transposition and capo (with capo shapes the written chord already sounds).
-
-`Ctrl+Shift+O` (also in the right-click and touch Insert menus)
-lists the sections with their bar counts: type to filter, `Enter` jumps,
-`Alt+Up`/`Down` moves a whole section and `Ctrl+D` duplicates it.
+`Ctrl+Shift+O` (also in the right-click and touch Insert menus) lists the
+sections with their bar counts: type to filter, `Enter` jumps, `Alt+Up`/`Down`
+moves a whole section and `Ctrl+D` duplicates it.
 
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
 Source line numbers start after the metadata block; **Settings → Layout →
 Hide metadata** hides that block from the source entirely.
-
-Hovering a chord in the source shows its notes, its degree in the key and a
-diagram for the chosen instrument (`Alt+I` at the cursor; on touch, select the
-chord).
 `Ctrl+,` opens **Settings** (theme, fonts, autosave and compile delay); the
 appearance page also creates, edits, imports and exports custom colour themes,
 and **About** shows the version and a link for reporting problems.
@@ -333,8 +334,7 @@ or double-tap to zoom. While you type, a row of chart characters sits above the
 on-screen keyboard, and Back closes the open menu, dialog or list. With a mouse
 nothing differs, however narrow the window.
 
-`Ctrl+S` saves, `Ctrl+Enter` compiles now. In the editor, `Ctrl+Shift+P` or `F1`
-lists every command and insert with its shortcut; type to filter, `Enter` runs. The server binds loopback by default
+`Ctrl+S` saves, `Ctrl+Enter` compiles now. The server binds loopback by default
 and requires a per-process session token for writes. Options: `--host`,
 `--port`, `--config FILE`, `--no-browser`.
 
