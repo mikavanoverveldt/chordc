@@ -1,4 +1,3 @@
-import { version } from "../../package.json";
 import { LibraryBackup } from "./LibraryBackup";
 import { ThemeEditor, ThemeGallery } from "./ThemeEditor";
 import { useEditor } from "../app/store";
@@ -11,6 +10,8 @@ import {
   type SidebarDefault,
 } from "../preferences/schema";
 import { NumberField, SettingsWindow, Switch, type SettingsRow, type SettingsSection } from "./SettingsWindow";
+
+declare const __APP_VERSION__: string; // set in vite.config.ts
 
 export function AppSettingsWindow() {
   const editor = useEditor();
@@ -269,7 +270,7 @@ export function AppSettingsWindow() {
     {
       id: "version",
       label: "chordc",
-      control: <output>Version {version}</output>,
+      control: <output>Version {__APP_VERSION__}</output>,
     },
     {
       id: "contact",

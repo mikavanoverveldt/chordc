@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chordc"
-version = "0.2.0"
+dynamic = ["version"]
 description = "Compile plain-text chord charts into clean PDF chord sheets"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -20,6 +20,9 @@ chordc = "chordc.cli:main"
 
 [tool.setuptools]
 packages = ["chordc", "chordc.web"]
+
+[tool.setuptools.dynamic]
+version = { attr = "chordc.__version__" }
 
 [tool.setuptools.package-data]
 "chordc" = ["fonts_data/*"]
