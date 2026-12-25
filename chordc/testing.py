@@ -6,6 +6,7 @@ must keep green:
 * no two text items overlap on a page;
 * every item lies inside the page margins;
 * no chord crosses a bar line;
+* no volta line cuts a mark or an alternate change;
 * every volta bracket and repeat mark covers exactly its bars (its
   x-extent sits on the recorded bar-line positions).
 """
@@ -130,6 +131,14 @@ def check_layout(result: LayoutResult, tol: float = 1.0,
                 assert not _overlap(bi, bj, tol), (
                     f"page {pi}: text overlap {pi_.text!r} {bi} "
                     f"vs {pj.text!r} {bj}")
+        # (no tolerance: the line is thinner than one)
+        for line, a in items:
+            if line.meta.get("role") in ("volta", "volta_tick"):
+                for p, b in items:
+                    assert p.meta.get("role") not in ("mark", "alternate") \
+                        or not _overlap(a, b, 0.0), (
+                            f"page {pi}: volta line {a} cuts "
+                            f"{p.meta['role']} {p.text!r} {b}")
         for p in page.prims:
             if p.meta.get("role") == "chord":
                 b = prim_bbox(p, settings)

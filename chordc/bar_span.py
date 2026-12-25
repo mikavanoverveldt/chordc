@@ -62,19 +62,20 @@ def settle(blocks, warn) -> None:
 def draw(row) -> None:
     """The brackets of one visual row: a hook where one starts or ends on it,
     an open end where it runs on to (or in from) another row."""
-    pieces = []                 # [x0, x1, label, hooked left, hooked right]
+    pieces = []     # [x0, x1, label, hooked left, hooked right, !span mark]
     for m in reversed(row.before):
         if m.name in _NAMES:
             if m.name == "span":    # repeat the name on the new row
                 pieces.append([row.left, row.right,
-                               f"({m.arg})" if m.arg else "", False, False])
+                               f"({m.arg})" if m.arg else "", False, False, m])
             break
     for spot in row.spots:
         if spot.mark.name == "span":
             x = spot.x0
             if pieces and pieces[-1][1] > x:    # both change inside one bar
                 pieces[-1][1] = x = spot.x
-            pieces.append([x, row.right, spot.mark.arg, True, False])
+            pieces.append([x, row.right, spot.mark.arg, True, False,
+                           spot.mark])
         elif spot.mark.name == "endspan" and pieces:
             pieces[-1][1], pieces[-1][4] = spot.x1, True
 
@@ -82,9 +83,10 @@ def draw(row) -> None:
     y, width = row.top - 7.0 * k, 0.8 * k
 
     def line(x0, y0, x1, y1):
-        row.add("line", x0, y0, x2=x1, y2=y1, line_width=width)
+        row.add("line", x0, y0, x2=x1, y2=y1, line_width=width, meta=meta)
 
-    for x0, x1, label, left, right in pieces:
+    for x0, x1, label, left, right, mark in pieces:
+        meta = {"at": (mark.line, mark.col)}    # a click selects the !span
         x0, x1 = x0 + 2.0 * k, x1 - 2.0 * k
         x = x0
         if left:
@@ -100,7 +102,7 @@ def draw(row) -> None:
             if wide > room:     # never past its own bars
                 size, wide = size * room / wide, room
             row.add("text", x, y + 0.3 * size, text=label,
-                    font="section_italic", size=size)
+                    font="section_italic", size=size, meta=meta)
             x += wide + 3.0 * k
         if x < x1:
             line(x, y, x1, y)

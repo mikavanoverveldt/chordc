@@ -21,18 +21,18 @@ SONG = (": Intro\nC F G C\n: Verse\n(C F G C) x2\n: Chorus\nF G C C\n"
 
 def test_auto_counts_bars_and_merges():
     result = _compile(SONG)
-    assert _texts(result) == ["Intro 4", "Verse 4 x2", "Chorus 4 x2",
-                              "Bridge 12", "Outro 2", "Chorus x2"]
+    assert _texts(result) == ["Intro 4", "Verse 4 (8 played)", "Chorus 4 x2",
+                              "Bridge 8 (12 played)", "Outro 2", "Chorus x2"]
     assert not result.warnings
     assert check_layout(result)
 
 
 @pytest.mark.parametrize("body, shown", [
-    ("A (B C) D", "V 6"),                   # partial repeat: bars played
-    ("(A B) x3 C", "V 7"),
-    ("(A B 1. C) 2. D", "V 6"),
-    ("(A B 1.-3. C 4. D)", "V 12"),
-    ("(A B\nC D) 4x", "V 4 x4"),
+    ("A (B C) D", "V 4 (6 played)"),                   # partial repeat: written and played
+    ("(A B) x3 C", "V 3 (7 played)"),
+    ("(A B 1. C) 2. D", "V 4 (6 played)"),
+    ("(A B 1.-3. C 4. D)", "V 4 (12 played)"),
+    ("(A B\nC D) 4x", "V 4 (16 played)"),
 ])
 def test_repeats_and_endings(body, shown):
     assert _texts(_compile(f": V\n{body}\n")) == [shown]

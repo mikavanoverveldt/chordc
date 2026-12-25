@@ -214,7 +214,7 @@ the text and `--warnings-json` emits an array whose items also carry `file`.
 `SPEC.md`). A hex value (`P1 #f53497`) or a CSS colour name (`P1 yellowgreen`)
 may follow the marker. `color_palette: false` in the config disables colours.
 `--color-chords` (Sheet options: Color per chord) colours every distinct
-chord by itself, diagrams included; `pN` marks still win.
+chord by itself, diagrams and alternates included; `pN` marks still win.
 
 ## Rhythmic hits
 
@@ -267,7 +267,8 @@ explicit semitone shift are added, matching PDF compilation.
 `text` writes the chart as aligned monospace text: section names, bar pipes,
 repeats and endings, with the chords the PDF would show (`--transpose`, `--nns`
 and `--capo-shapes` work too). `~` lines keep their chords above the words;
-alternate changes, cues and dynamics stand above the bars.
+alternate changes, cues and dynamics stand above the bars, as do
+articulations, spans, hairpins and rhythm hits, in `[brackets]`.
 
 ## Watching
 
@@ -468,7 +469,7 @@ it (**Hear chord** in the right-click menu, `♪` above a phone keyboard), to
 strum it: slash bass included, at the pitch that sounds with the sheet's
 transposition and capo (with capo shapes the written chord already sounds).
 `Ctrl+Shift+O` (also in the right-click and touch Insert menus) lists the
-sections with their bar counts: type to filter, `Enter` jumps, `Alt+Up`/`Down`
+sections with their bar counts (as `map: auto` gives them): type to filter, `Enter` jumps, `Alt+Up`/`Down`
 moves a whole section and `Ctrl+D` duplicates it.
 
 **Sheet options** in the top bar edits the chart's metadata (front matter)

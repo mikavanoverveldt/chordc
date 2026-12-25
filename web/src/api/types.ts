@@ -97,6 +97,8 @@ export interface CompileResult {
   pdf_base64?: string;
   diagnostics: Diagnostic[];
   rows: SourceRow[];
+  /** Bars that repeats and endings play on top of those written, per line. */
+  replays?: { line: number; bars: number }[];
   spots?: SourceSpot[];
   sections?: SheetSection[];
   chords?: SheetChords;

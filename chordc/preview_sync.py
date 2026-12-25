@@ -12,6 +12,7 @@ from typing import Optional
 
 from .config import Settings
 from .layout import LayoutResult, Prim
+from .marks import MARK_RE
 from .parser import FLOAT_RE, STYLE_RE, split_front_matter, text_columns
 from .testing import prim_bbox
 
@@ -112,6 +113,15 @@ def _span(text: str, lines: list, prim: Prim) -> Optional[tuple]:
     if not 0 < line <= len(lines):
         return None
     raw = lines[line - 1]
+    whole = (line, len(raw) - len(raw.lstrip()), len(raw.rstrip()))
+    if role.startswith("strum_"):
+        return whole
+    if role == "mark" and "at" in prim.meta:    # cue boxes and span brackets
+        if raw.lstrip().startswith("@"):        # reprinted: written by this line
+            return whole
+        line, col = prim.meta["at"]
+        found = MARK_RE.match(lines[line - 1], col - 1)
+        return (line, *found.span()) if found else None
     if role in _LABELS:
         # two marks written apart are printed joined: then take the first
         wants = ([r"\d+:\d+"] if role == "timesig" else

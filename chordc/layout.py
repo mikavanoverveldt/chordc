@@ -422,6 +422,8 @@ class Layout:
                 fit(True)
         if self.fill_page:
             fill_page(self, start[2], start[1])
+        if self.s.color_chords:
+            alternate_changes.colour(self.pages, self.s)
         total = len(self.pages)
         for k, prim in enumerate(self._footer_prims):
             prim.text = page_number_text(k + 1, total, self.s.page_numbers)
@@ -1809,7 +1811,9 @@ class Layout:
             stacks: dict = {}
             for prim in lanes["above"]:
                 stacks.setdefault(prim.meta.get("stack"), []).append(prim)
-            self._marks += [(4, g) for g in stacks.values()]
+            # a mark on its own chord stays on it: under the alternates (0.5)
+            self._marks += [(4 if at is None else 0.4, g)
+                            for at, g in stacks.items()]
             self._marks.append((0, lanes["on"]))
             boxes = [self._ink(p) for p in lanes["below"]]
             drop = max([0.0] + [b[3] + 2.0 * self.k - a[1]
@@ -2054,12 +2058,17 @@ class Layout:
         the ``room`` already added above it.
         """
         placed: list = []
+        columns: list = []      # marks and alternates, down to the chords
         for rank, prims in sorted(self._marks, key=lambda m: m[0]):
             boxes = [self._ink(p) for p in prims]
             lift = 0.0
             while rank:
                 # touching by less than 0.5 pt is not a collision
-                need = [a[3] - lift - b[1] for a in boxes for b in placed
+                # an ending brackets the marks of its bars: its lines go
+                # over them all, never into a gap under one
+                need = [a[3] - lift - b[1] for p, a in zip(prims, boxes)
+                        for b in (placed + columns if p.meta.get("role")
+                                  in ("volta", "volta_tick") else placed)
                         if a[0] < b[2] - 0.5 and b[0] < a[2] - 0.5
                         and a[1] - lift < b[3] - 0.5
                         and b[1] < a[3] - lift - 0.5]
@@ -2069,6 +2078,9 @@ class Layout:
             if lift:
                 self._move(prims, -lift)
             placed += [(a, b - lift, c, d - lift) for a, b, c, d in boxes]
+            columns += [(a, b - lift - 1.0, c, float("inf"))
+                        for p, (a, b, c, _d) in zip(prims, boxes)
+                        if p.meta.get("role") in ("mark", "alternate")]
         below = self._above in ("title", "text")
         top = self._barline_geom(y)[0] - self._gap() - room
         # a strum pattern counts right down to its foot; a ruler is a line

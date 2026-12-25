@@ -6,6 +6,8 @@ import { StateEffect, StateField, type Extension } from "@codemirror/state";
 import {
   EditorView,
   ViewPlugin,
+  closeHoverTooltips,
+  hasHoverTooltips,
   hoverTooltip,
   keymap,
   showTooltip,
@@ -15,6 +17,7 @@ import {
 import { api } from "../api/client";
 import type { ChordCard, OptionValues } from "../api/types";
 import { isTouch } from "../lib/touch";
+import { OPEN_OVERLAY } from "../viewer/viewOptions";
 
 function cardDom(card: Extract<ChordCard, { ok: true }>): HTMLElement {
   const make = (tag: string, className: string, text = "") => {
@@ -93,7 +96,7 @@ const openCard = StateField.define<Tooltip | null>({
 function open(view: EditorView, pos: number, options: () => OptionValues) {
   const selection = view.state.selection;
   void chordAt(view, pos, options).then((tooltip) => {
-    if (tooltip && view.state.selection === selection) {
+    if (tooltip && view.state.selection === selection && !document.querySelector(OPEN_OVERLAY)) {
       view.dispatch({ effects: setCard.of(tooltip) });
     }
   });
@@ -130,7 +133,19 @@ export function chordHover(options: () => OptionValues): Extension {
       destroy: () => clearTimeout(timer),
     };
   });
+  // A card floats over everything: it closes when a sheet, menu or dialog opens.
+  const yieldToOverlays = ViewPlugin.define((view) => {
+    const watch = new MutationObserver(() => {
+      const shown = view.state.field(openCard) || hasHoverTooltips(view.state);
+      if (shown && document.querySelector(OPEN_OVERLAY)) {
+        view.dispatch({ effects: [setCard.of(null), closeHoverTooltips] });
+      }
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    return { destroy: () => watch.disconnect() };
+  });
   return [
+    yieldToOverlays,
     // Never two cards: the one from the keyboard wins over the pointer's.
     hoverTooltip(
       (view, pos, side) =>

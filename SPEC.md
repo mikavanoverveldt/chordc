@@ -140,8 +140,9 @@ The editor's highlighting and source transposition follow the same rule.
   of the chart they stay on it.
 * `!accent` (`>`), `!marcato` (`^`), `!stacc` (dot), `!stop` (caesura `//`) and
   `!choke` (`+`) are marks that belong to the chord *before* them on the line
-  (with none, the next one), and print centred above it, stacked if several. In
-  a split bar `Dm7_!stop G7` marks the `Dm7` and `Dm7_G7 !stop` the `G7`.
+  (with none, the next one), and print centred above it, stacked if several,
+  under any `{...}` alternates. First and second ending brackets go over every
+  mark of their bars. In a split bar `Dm7_!stop G7` marks the `Dm7` and `Dm7_G7 !stop` the `G7`.
 * `!fill`, `!build`, `!break`, `!hits` and `!"drums out"` print a small bold
   boxed cue above the bar, at its chord (a trailing one at the bar's end). Named
   cues are capitals and take a detail (`!break"2 bars"`); `[C]` in cue text is
@@ -414,9 +415,9 @@ letters (Tier 4.2).
   other text as written); an absent field means no kicker. Thin rule underneath.
 * Song map: front matter `map:` draws the running order under the header on
   the first page. `map: auto` lists the section titles (and `<=`/`>=` floats)
-  with the bars each plays, `Intro 4 - Verse 8 - Chorus 8 x2`: a section that
-  is one repeat shows its length and count, other repeats and endings are
-  added up, equal neighbours merge. Any other value (`map: I V C x2 B`, or
+  with the bars written in each, and the bars played when repeats or endings
+  make that differ, `Intro 4 - Verse 8 (16 played) - Chorus 8 x2` (`x2`: the
+  section comes twice); equal neighbours merge. Any other value (`map: I V C x2 B`, or
   comma separated for names with spaces) draws one boxed chip per entry; an
   entry matching no title (full name, start of it, or initials: `V`, `V2`,
   `PC`) is still drawn and warns.
@@ -546,7 +547,7 @@ title text (not the box). Custom: `P1 #f53497`,
 
 With `color_chords` (`--color-chords`, off by default) every distinct chord
 without a `pN` mark gets its own colour, in order of first appearance, also on
-its diagram dots and `//` titles. A#/Bb count as one chord, a slash bass makes
+its diagram dots, `//` titles and `{...}` alternates. A#/Bb count as one chord, a slash bass makes
 another; 12 colours, then they repeat.
 
 ### 5.5 Chord diagrams

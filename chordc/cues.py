@@ -29,8 +29,8 @@ def draw(row: MarkRow) -> None:
         if w > row.right - row.left:                # longer than the row
             size *= (row.right - row.left - 2 * pad) / (w - 2 * pad)
             w = row.right - row.left
-        # over its chord; a trailing cue ends with its bar
-        x = spot.x1 - w if mark.after else spot.x
+        # over its chord; a trailing cue ends with its bar, short of a hook
+        x = spot.x1 - w - 2.0 * k if mark.after else spot.x     # off the line
         x = max(row.left, min(x, row.right - w))
         for level, lane in enumerate(lanes):
             if all(x >= b + gap or x + w + gap <= a for a, b in lane):
@@ -42,7 +42,8 @@ def draw(row: MarkRow) -> None:
         height = 13.0 * k * 1.3
         y = row.top - 2.0 * k - height - level * (height + gap)
         row.add("rect", x, y, width=w, height=height, line_width=0.9 * k,
-                fill=False)
+                fill=False, meta={"at": (mark.line, mark.col)})
         # capitals centred: cap height is about 0.72 of the size
         row.add("text", x + pad, y + (height + 0.72 * size) / 2, text=text,
-                font="section_bold", size=size)
+                font="section_bold", size=size,
+                meta={"at": (mark.line, mark.col)})

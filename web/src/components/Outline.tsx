@@ -1,7 +1,7 @@
 /** Ctrl+Shift+O: the chart's sections, to jump to, reorder or repeat. */
 import { useCallback, useEffect, useState } from "react";
 import { useEditor } from "../app/store";
-import { OPEN_OUTLINE, barCount, duplicateSection, findSections, moveSection } from "../lib/outline";
+import { OPEN_OUTLINE, barLabel, duplicateSection, findSections, moveSection } from "../lib/outline";
 import { ChevronDownIcon } from "./icons";
 import { Modal } from "./Modal";
 
@@ -126,7 +126,7 @@ function OutlineDialog({ onClose }: { onClose: () => void }) {
         )}
         <ul className="outline-list">
           {shown.map(({ section, index }) => {
-            const bars = rows && barCount(section, rows);
+            const bars = rows && barLabel(section, rows, editor.compile?.replays);
             return (
               <li key={index} className={`outline-row${index === current?.index ? " is-selected" : ""}`}>
                 <button
@@ -136,7 +136,7 @@ function OutlineDialog({ onClose }: { onClose: () => void }) {
                   onClick={() => jump(section.line)}
                 >
                   <span>{section.title}</span>
-                  <span className="outline-bars">{!bars ? "" : `${bars} ${bars === 1 ? "bar" : "bars"}`}</span>
+                  <span className="outline-bars">{bars}</span>
                 </button>
                 <button
                   type="button"

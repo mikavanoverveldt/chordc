@@ -6,6 +6,8 @@ them small, in parentheses, with the same chord glyphs as the chart itself.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 #: size of the alternate chords, in chart chord sizes
 SIZE = 0.52
 
@@ -45,15 +47,20 @@ def draw(lay, bar, x0: float, width: float, x: float, y: float) -> None:
     from .parser import Item
     from .testing import prim_bbox
 
+    ink = lay.s.font_color
     base = lay.size["chord"]
     parts = [("(", 1.0, 0.0, 0.0, None)]
     texts = []
+    pieces = [(0, 1, "(", ink)]        # (parts from, to, text, colour)
     for k, chord in enumerate(bar.alternate):
         if k:
             parts.append(("", 1.0, 0.0, 0.0, 0.3))
         item = Item(chord=chord)
+        first = len(parts)
         parts += lay._item_parts(item, base * SIZE)
         texts.append(lay._item_text(item))
+        pieces.append((first, len(parts), texts[-1], lay._chord_color(item)))
+    pieces.append((len(parts), len(parts) + 1, ")", ink))
     parts.append((")", 1.0, 0.0, 0.0, None))
     size = full = base * SIZE
     wide = place_parts(parts, "chord", size, lay.s)[1]
@@ -63,7 +70,7 @@ def draw(lay, bar, x0: float, width: float, x: float, y: float) -> None:
     start = len(lay._cur.prims)
     prim = Prim("text", max(x0 + 2.0, min(x, x0 + width - 2.0 - wide)), y,
                 text="(" + " ".join(texts) + ")", font="chord", size=size,
-                color=lay.s.font_color, parts=parts,
+                color=ink, parts=parts,
                 meta={"row": len(lay.rows) - 1, "role": "alternate",
                       "line": lay._cur_line,
                       "src": lay._span(*bar.alternate_src)})
@@ -73,6 +80,28 @@ def draw(lay, bar, x0: float, width: float, x: float, y: float) -> None:
     k = size / full
     prim.y = (y - 0.82 * base - (bottom - prim.y) / k
                + (top - prim.y) * (1.0 / k - 1.0))
+    if lay.s.color_chords:
+        prim.meta["pieces"] = pieces    # for :func:`colour`
     lay._cur.prims.append(prim)
     # nearest the chords: every other mark around the row moves above it
     lay._mark(0.5, start)
+
+
+def colour(pages: list, settings) -> None:
+    """One primitive holds one colour: split each group, once it is placed
+    (so that colour never moves anything)."""
+    from .fonts import place_parts
+
+    for page in pages:
+        out = []
+        for p in page.prims:
+            pieces = p.meta.pop("pieces", None)
+            if not pieces:
+                out.append(p)
+                continue
+            out += [replace(
+                p, x=p.x + place_parts(p.parts[:a], p.font, p.size,
+                                       settings)[1],
+                parts=p.parts[a:b], text=text, color=ink, meta=dict(p.meta))
+                for a, b, text, ink in pieces]
+        page.prims[:] = out

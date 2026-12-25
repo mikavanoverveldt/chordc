@@ -7,8 +7,10 @@ is the player's own order, one boxed chip per entry.
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 from .parser import ChordRow, SectionTitle, Warning
+from .playorder import _expand
 
 #: ``x2`` / ``2x``, alone or closing a name (``Chorus x2``, ``Cx2``, ``(2x)``);
 #: not the end of a word, as in ``Sax2``
@@ -45,77 +47,46 @@ def sections(lay) -> list:
     return [tuple(s) for s in out]
 
 
-def _passes(label: str) -> int:
-    """How often an ending is played: ``1.`` once, ``1.-3.`` three times."""
-    total = 0
-    for first, last in re.findall(r"(\d+)\.?(?:\s*-\s*(\d+))?", label):
-        total += max(1, int(last) - int(first) + 1) if last else 1
-    return max(1, total)
+def _extras(bars: list) -> list[int]:
+    """Per bar, how many bars its repeats and endings play on top of it."""
+    plays = Counter(_expand(bars, set(), True, []))
+    return [bar.length * (plays[i] - 1) for i, bar in enumerate(bars)]
 
 
-def _times(bar) -> int:
-    digits = re.sub(r"\D", "", bar.repeat_times or "")
-    return int(digits) if digits else 2
+def replays(lay) -> list:
+    """``{line, bars}`` the outline adds to each line's written bars."""
+    extra: Counter = Counter()
+    for _name, _times_, bars in sections(lay):
+        for bar, more in zip(bars, _extras(bars)):
+            extra[bar.line] += more
+    return [{"line": line, "bars": more}
+            for line, more in extra.items() if more]
 
 
-def bar_count(bars: list) -> tuple[int, int]:
-    """``(bars, times)``: a section that is one plain repeat is ``(8, 2)``,
-    anything else is the number of bars played, once."""
-    if (bars and not any(b.volta for b in bars)
+def _one_repeat(bars: list) -> bool:
+    """The whole section is one plain repeat: ``: Chorus x2`` over
+    ``( ... ) x2`` says the same thing twice."""
+    return (bool(bars) and not any(b.volta for b in bars)
             and bars[0].repeat_open and bars[-1].repeat_close
             and sum(b.repeat_open for b in bars) == 1
-            and sum(b.repeat_close for b in bars) == 1):
-        return sum(b.length for b in bars), _times(bars[-1])
-    # shortcut: a repeat that opens in one section and closes in the next is
-    # counted from the start of the closing section
-    stack = [0]                     # bars played, one level per open repeat
-    endings: dict = {}              # volta_group -> [passes, length]
-
-    def end_voltas():
-        if not endings:
-            return
-        body = stack.pop()
-        passes = [p for p, _n in endings.values()]
-        # a lone ``1.`` ending: the body comes round once more without it
-        total = sum(passes) + (1 if len(passes) == 1 else 0)
-        played = body * total + sum(p * n for p, n in endings.values())
-        if stack:
-            stack[-1] += played
-        else:
-            stack.append(played)
-        endings.clear()
-
-    for bar in bars:
-        if bar.volta:
-            endings.setdefault(bar.volta_group,
-                               [_passes(bar.volta), 0])[1] += bar.length
-            continue
-        end_voltas()
-        if bar.repeat_open:
-            stack.append(0)
-        stack[-1] += bar.length
-        if bar.repeat_close:
-            inner = stack.pop() * _times(bar)
-            if stack:
-                stack[-1] += inner
-            else:
-                stack.append(inner)
-    end_voltas()
-    return sum(stack), 1
+            and sum(b.repeat_close for b in bars) == 1)
 
 
 def auto_entries(lay) -> list[str]:
-    merged: list = []               # [name, bars, times]
+    merged: list = []               # [name, written, played, times]
     for name, times, bars in sections(lay):
-        count, repeats = bar_count(bars)
-        times = repeats if repeats > 1 else times
-        if merged and merged[-1][:2] == [name, count]:
-            merged[-1][2] += times
+        written = sum(b.length for b in bars)
+        played = written + sum(_extras(bars))
+        if _one_repeat(bars):
+            times = 1
+        if merged and merged[-1][:3] == [name, written, played]:
+            merged[-1][3] += times
         else:
-            merged.append([name, count, times])
-    return [name + (f" {count}" if count else "")
+            merged.append([name, written, played, times])
+    return [name + (f" {written}" if written else "")
+            + (f" ({played} played)" if played != written else "")
             + (f" x{times}" if times > 1 else "")
-            for name, count, times in merged]
+            for name, written, played, times in merged]
 
 
 def _matches(entry: str, names: list[str]) -> bool:
