@@ -459,23 +459,30 @@ def diagram(name: str, dictionary: str = "guitar") -> dict:
         raise ValueError("chord name must be a string")
     if not isinstance(dictionary, str):
         raise ValueError("dictionary must be a string")
+    from .chord import parse_chord
     from .diagrams import _plot, lookup, parse_frets
+    from . import bass_diagrams
     raw = name.strip()
     # ``Am7?`` is an optional chord: look up the shape for ``Am7``.
     if raw.endswith("?") and len(raw) > 1:
         raw = raw[:-1]
-    frets_text = lookup(dictionary, raw)
+    bass = bass_diagrams.arpeggio(dictionary, parse_chord(raw)) \
+        if dictionary in bass_diagrams.TUNINGS else None
+    frets_text = bass.frets if bass else lookup(dictionary, raw)
     if not frets_text:
         return {"ok": False, "name": name, "dictionary": dictionary}
     frets = parse_frets(frets_text)
     if not frets:
         return {"ok": False, "name": name, "dictionary": dictionary}
-    base_fret, rows = _plot(frets)
+    base_fret, rows = _plot(bass.positions() if bass else frets)
     # built-in dictionaries carry fret numbers only; custom fingerings are
     # not part of this helper (the layout path reads them from the document).
     fingering = None
     positions = [{"string": i + 1, "fret": fret, "finger": None}
                  for i, fret in enumerate(frets)]
+    if bass:                    # possibly two notes on a string, each marked
+        positions = [{"string": i + 1, "fret": fret, "finger": None,
+                      "label": label} for i, fret, label in bass.dots]
     return {
         "ok": True,
         "name": name,
@@ -681,7 +688,8 @@ _OPTION_SPECS: list[dict] = [
 
     # -- Diagrams ------------------------------------------------------
     _entry("diagram_dict", "Diagram dictionary", "Diagrams", "enum",
-           enum=["guitar", "ukulele", "mandolin", "dadgad", "none"], default="guitar",
+           enum=["guitar", "ukulele", "mandolin", "dadgad", "bass", "bass5",
+                 "none"], default="guitar",
            help="built-in chord diagram dictionary", cli=["--diagram-dict"]),
     _entry("show_diagrams", "Show diagrams", "Diagrams", "boolean",
            default=True, help="draw chord diagrams",

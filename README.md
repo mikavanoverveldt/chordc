@@ -68,7 +68,7 @@ entries that match no section (see SPEC.md).
 | `--maj7-style STYLE` | `maj` | `maj`, `j`, `M`, `triangle` |
 | `--minor-style STYLE` | `m` | `m`, `dash`, `mi`, `min`, `lower`/`lowercase` (bare lowercase root) |
 | `--dim-style`, `--hdim-style` | `dim`, `m7b5` | `circle` for `°` / `ø` |
-| `--diagram-dict DICT` | `guitar` | `guitar`, `ukulele`, `mandolin`, `none` |
+| `--diagram-dict DICT` | `guitar` | `guitar`, `ukulele`, `mandolin`, `bass`, `bass5`, `none` |
 | `--no-diagrams` | off | never draw chord diagrams |
 | `--chord-legend` | off | diagrams of every chord in the song under the header |
 | `--nns` | off | Nashville numbers relative to the song key |
@@ -154,12 +154,15 @@ is invisible: use `..` or a trailing `.` to show the shape:
     .. Bb Cm7
 
 The built-in dictionary is selected with `--diagram-dict
-guitar|ukulele|mandolin` and can be disabled with `--no-diagrams` or
+guitar|ukulele|mandolin|bass|bass5` and can be disabled with `--no-diagrams` or
 `--diagram-dict none`. Each dictionary covers 12 roots × 10 common qualities;
 a deterministic low-position search fills gaps. Diagrams are vector drawings
 above the chord row; the row grows to make room, and narrow split-bar slots
 shrink the diagram or omit it. Fingering numbers from an explicit `//`
-definition are drawn under the grid. See `examples/11-diagrams.txt`.
+definition are drawn under the grid. See `examples/11-diagrams.txt`. `bass`
+and `bass5` show each chord's root, third, fifth and seventh on a 4 or 5 string
+neck, marked `R 3 5 7`, with a slash note lowest; they use 4 or 5 character
+definitions and ignore guitar ones.
 
 `--chord-legend` (editor: Sheet options, "Chords in this song") draws one
 diagram per chord of the song under the header, after transposition and with

@@ -441,8 +441,8 @@ title text (not the box). Custom: `P1 #f53497`,
   right, up to five per row (a longer line wraps). Each entry is either a
   definition `NAME frets[fingering]` or a bare chord name, which is drawn from
   the dictionary: `// C G D`, `// C C' x35553x12341`.
-* Frets are one character per string: `0`–`9`, `a`–`f`/`A`–`F` for frets
-  10–15, `x`/`X` = muted. The optional fingering has one character per string:
+* Frets are one character per string (4 or 5 for a bass neck): `0`–`9`,
+  `a`–`f`/`A`–`F` for frets 10–15, `x`/`X` = muted. The optional fingering has one character per string:
   `0` (none), `1`–`4`, `t`/`T` = thumb, `x`/`X` = muted (printed as `X`).
 * Slash count sets visibility and scope: `//` draws and defines for the whole
   chart, `///` defines for the whole chart without drawing, `////` draws and
@@ -478,6 +478,10 @@ title text (not the box). Custom: `P1 #f53497`,
   common qualities (major, `m`, `7`, `m7`, `maj7`, `6`, `m6`, `sus2`, `sus4`,
   `m7b5`). Curated shapes win where they are valid; a deterministic low-position
   search fills gaps and replaces voicings that contain non-chord tones.
+* `bass` (EADG) and `bass5` (BEADG) draw the chord tones as a one-octave
+  arpeggio, dots marked `R`, `3`, `5`, `7` (`6`, or `2`/`4` for sus; extensions
+  left out). A slash note is lowest, marked `/` if not a chord tone. 4 or 5
+  character definitions are marked the same way; other lengths are ignored.
 * A diagram displays fingering numbers when the definition (or guitar
   dictionary entry) provides a fingering string (Tier 4.5).
 
