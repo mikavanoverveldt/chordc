@@ -1001,6 +1001,8 @@ class Parser:
         self._open_positions: list[tuple] = []   # (line, col, n_bars) of '('
         self._group_depth = 0
         self._box_open_pos: Optional[tuple] = None
+        self._box_pending = False        # next chord takes the '('
+        self._box_last: Optional[Item] = None    # ']' goes after it
         self._volta_active = False
         self._volta_has_close = False
         self._volta_pos: Optional[tuple] = None
@@ -1030,6 +1032,13 @@ class Parser:
         self._volta_state["value"] = None
         self._volta_state["last_bar"] = None
         self._volta_active = False
+
+    def _end_box(self):
+        """A section break ends an unclosed '['."""
+        if self._box_open_pos is not None:
+            self.warn("unclosed '[' bracket", *self._box_open_pos)
+        self._box_open_pos = self._box_last = None
+        self._box_pending = False
 
     def _warn_repeat_times(self, times: Optional[str], line: int,
                            col: int) -> Optional[str]:
@@ -1154,6 +1163,7 @@ class Parser:
                 continue
             if first == "@":        # reprint an earlier section
                 from .recall import recall
+                self._end_box()
                 blocks = recall(self, stripped, lineno, self._indent_of(raw))
                 keyed = next((b for b in blocks if isinstance(b, LyricLine)
                               or isinstance(b, ChordRow) and b.bars), None)
@@ -1177,6 +1187,7 @@ class Parser:
             if first == "+" and not re.match(r"^\+\s*\d", stripped):
                 label = stripped[1:].strip()
                 self._reset_volta()
+                self._end_box()
                 if label:
                     body = stripped[1:]
                     if label.startswith("="):
@@ -1208,6 +1219,7 @@ class Parser:
                 style = style_m.group(1) if style_m else ""
                 if stripped[len(style)] in ":=":
                     self._reset_volta()
+                    self._end_box()
                 self._parse_text_line(stripped[len(style):], lineno,
                                       self._indent_of(raw) + len(style),
                                       style)
@@ -1218,6 +1230,8 @@ class Parser:
                 # (``<b=``); ``<Chord`` is a push, not a float.
                 side = "left" if first == "<" else "right"
                 boxed = float_m.group(3) in ("=", ":")
+                if float_m.group(3) == "=":
+                    self._end_box()
                 pending_floats.append((side, stripped[float_m.end():].strip(),
                                        boxed, float_m.group(2) or "",
                                        float_m.group(3) == "=", lineno))
@@ -1232,6 +1246,7 @@ class Parser:
             kind, name = line_kind(stripped, self.german)
             if kind == "section":
                 self._reset_volta()
+                self._end_box()
                 self.doc.blocks.append(
                     self._section(name, False, "", lineno, indent))
                 continue
@@ -1309,9 +1324,7 @@ class Parser:
         if self._open_positions:
             line, col, _n, tok = self._open_positions[0]
             self.warn(f"unclosed repeat group '{tok}'", line, col)
-        if self._box_open_pos is not None:
-            line, col = self._box_open_pos
-            self.warn("unclosed '[' bracket", line, col)
+        self._end_box()
         if self._volta_active and not self._volta_has_close \
                 and self._volta_pos is not None:
             line, col = self._volta_pos
@@ -1477,8 +1490,6 @@ class _RowBuilder:
         self.last_item: Optional[Item] = None
         self.join_open = False
         self.pending_push = 0
-        self.box_pending = False
-        self.box_active = False
         self.indent = 0
         self.open_double = False
         self.group_pending = False
@@ -1673,7 +1684,7 @@ class _RowBuilder:
         """Apply a push/group/box event from ``_scan_word``; False if other.
 
         In a token without any chord these only open or close: they do not
-        end the volta or close a bracket on the previous chord.
+        end the volta.
         """
         kind = ev[0]
         if kind == "push":
@@ -1682,16 +1693,15 @@ class _RowBuilder:
             self.p._open_group(self.lineno, t.pos + ev[1])
             self.group_pending = True
         elif kind == "open_box":
-            self.box_pending = True
-            self.box_active = True
+            self.p._box_pending = True
+            self.p._box_last = None
             if self.p._box_open_pos is None:
                 self.p._box_open_pos = (self.lineno, t.pos + ev[1] + 1)
         elif kind == "close_box":
-            if in_chord_word and self.box_active \
-                    and self.last_item is not None:
-                self.last_item.bracket_close = True
-            self.box_pending = False
-            self.box_active = False
+            if self.p._box_last is not None:
+                self.p._box_last.bracket_close = True
+            self.p._box_pending = False
+            self.p._box_last = None
             self.p._box_open_pos = None
         elif kind == "close":
             self.p._close_group(self.lineno, t.pos + ev[2])
@@ -1946,6 +1956,9 @@ class _RowBuilder:
             return
         if word.startswith("_"):
             self.join_open = True
+        if word == "]" and tie:     # ``[ C G ]^``
+            self._structural_event(("close_box", 0), t, in_chord_word=False)
+            word = ""
         if not word and not strokes and tie:
             # stand-alone ``^``: tie over the bar line into the next bar
             bar = self._last_bar() or (self.rows[-1].bars[-1]
@@ -2037,9 +2050,11 @@ class _RowBuilder:
         it.tie = tie
         it.show_diagram = show_diagram
         it.raw = ch.text()
-        if self.box_pending:
+        if self.p._box_pending:
             it.bracket_open = True
-            self.box_pending = False
+            self.p._box_pending = False
+        if self.p._box_open_pos is not None:
+            self.p._box_last = it
         self._take_color(it)
         return it
 

@@ -31,7 +31,7 @@ def _suffix(chord: Chord, sevenths: bool) -> tuple[str, str]:
         if "b5" in old:                       # Cm7(b5), Cmb5
             return (HDIM, "m7b5") if seventh else (DIM, "dim")
         return quality, ("mmaj7" if major_seventh else "m7") if seventh else "m"
-    # nothing to drop: "Caug" stays as written, and so does "Cmaj" / "C△"
+    # nothing to drop: "Caug" stays as written, and so does "Cmaj"
     if old in ("aug", "+") or (sevenths and old == "maj"):
         return quality, old
     number = ("maj7" if major_seventh else "7") if seventh else ""

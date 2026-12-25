@@ -118,6 +118,11 @@ def _mask_quotes(text: str) -> str:
     return "".join(out)
 
 
+def _is_marker(inner: str) -> bool:
+    """``[D]``, as opposed to chords in a ``[ C G ]`` bracket."""
+    return not re.search(r"\s", inner) and _parse_chord(inner) is not None
+
+
 def _transpose_brackets(line: str, semitones: int,
                         prefer_flats: Optional[bool], german: bool) -> str:
     line, comment = _split_comment(line)
@@ -126,9 +131,9 @@ def _transpose_brackets(line: str, semitones: int,
     pos = 0
     for match in re.finditer(r"\[([^\]]+)\]", masked):
         inner = line[match.start(1):match.end(1)]
-        chord = _parse_chord(inner)
-        if chord is None:
+        if not _is_marker(inner):
             continue
+        chord = _parse_chord(inner)
         shifted = chord.transposed(semitones, prefer_flats, german)
         replacement = _replace_notes(inner, chord, semitones, prefer_flats,
                                      german) if shifted else inner
@@ -146,8 +151,9 @@ def _transpose_chord_line(line: str, semitones: int,
     code, comment = _split_comment(line)
     masked = _mask_quotes(code)
     # ``[D]`` markers are handled by the bracket pass, not as chord tokens
-    masked = re.sub(r"\[[^\]]*\]",
-                    lambda m: " " * len(m.group(0)), masked)
+    masked = re.sub(r"\[([^\]]*)\]",
+                    lambda m: " " * len(m[0]) if _is_marker(m[1]) else m[0],
+                    masked)
     masked = MARK_RE.sub(lambda m: " " * len(m.group(0)), masked)   # ``!<C``
     pieces = []
     pos = 0

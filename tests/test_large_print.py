@@ -65,6 +65,15 @@ def test_large_print_diagrams_stay_above_their_chords(source):
     assert grids and max(box[3] for box in grids) < chord_top
 
 
+@pytest.mark.parametrize("size", ("L", "XL"))
+def test_large_print_end_texts_clear_the_text_line_above(size):
+    settings = Settings(font_size=size)
+    _lay, result = compile_source(
+        "- A sign after a bar belongs to that bar.\nD A To Coda G A D.C.\n",
+        settings)
+    check_layout(result, settings=settings)
+
+
 def test_cli_accepts_the_large_sizes():
     for size in ("L", "XL"):
         args = _build_parser().parse_args(["song.txt", "--font-size", size])

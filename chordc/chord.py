@@ -772,7 +772,10 @@ def _parse_quality(root_raw: str, rest: str):
                 quality = DIM
             parts.append("dim7" if raw.endswith("7") else "dim")
         elif kind == "maj":
-            parts.append("maj")
+            # a triangle with no number of its own means maj7 (SPEC 2.1)
+            alone = raw in ("\u0394", "\u2206", "\u25b3") \
+                and not re.match(r"\(?(?:6|7|9|11|13)|/9", rest[i:])
+            parts.append("maj7" if alone else "maj")
         elif kind == "min":
             if quality == MAJOR and not parts:
                 quality = MINOR

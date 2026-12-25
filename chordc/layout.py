@@ -231,6 +231,7 @@ class Layout:
         self._above_right = 0.0
         #: ``(x0, x1)`` of every piece of the title or text above
         self._above_spans: list = []
+        self._above_ink: list = []
         #: right edge of the title box above (0 after a text line)
         self._above_box = 0.0
         self._above_volta = False
@@ -1251,6 +1252,10 @@ class Layout:
             (p.x, p.x + (p.width if p.kind == "rect" else
                          self._text_width(p.text, p.font, p.size)))
             for p in self._cur.prims[start:]]
+        from .testing import prim_bbox
+        self._above_ink = [prim_bbox(p, self.s)
+                           for p in self._cur.prims[start:]
+                           if p.kind == "text" and p.text]
         return max((x1 for _x0, x1 in self._above_spans), default=0.0)
 
     def _bold_width(self, text: str, font: str, size: float) -> float:
@@ -2094,7 +2099,19 @@ class Layout:
                 x0 < right + 4.0 * self.k and left - 4.0 * self.k < x1
                 for left, right in self._above_spans)])
         # pushed further than the lanes foresaw: leave a little air too
-        return over + 2.0 * self.k if over else 0.0
+        shift = over + 2.0 * self.k if over else 0.0
+        if below:
+            # descenders reach further down than the gap allows for: a text
+            # still met after that shift pushes the row on
+            from .testing import _overlap, prim_bbox
+            hit = max([0.0] + [
+                a[3] - b[1] - shift for _rank, prims in self._marks
+                for p in prims if p.kind == "text" and p.text
+                for b in [prim_bbox(p, self.s)]
+                for a in self._above_ink
+                if _overlap(a, (b[0], b[1] + shift, b[2], b[3] + shift), 1.0)])
+            shift += hit + 2.0 * self.k if hit else 0.0
+        return shift
 
     def _draw_floats(self, row: ChordRow, slots: list, y: float,
                      left_edge: float,

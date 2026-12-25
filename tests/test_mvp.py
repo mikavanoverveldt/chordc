@@ -570,3 +570,56 @@ def test_marks_on_the_first_bar_clear_the_title_box(mark):
     tops = [prim_bbox(p)[1] for p in prims
             if p.meta.get("role") in ("push", "diamond", "fermata")]
     assert tops and min(tops) > box.y + box.height
+
+
+@pytest.mark.parametrize("text", [
+    "[C G]", "[ C G ]", "[C G ]", "[ C G]", "[ C | G ]", "C_[ G ] D",
+    "[ C r4 ]", "[C\nG] D", "[\nC G\n]",
+])
+def test_brackets_close_at_any_spacing(text):
+    rows = [b for b in parse(text).blocks if hasattr(b, "bars")]
+    items = [it for row in rows for bar in row.bars for it in bar.items]
+    chords = [it for it in items if it.chord is not None]
+    inner = chords[1:2] if text.startswith("C_") else chords[:2]
+    assert [it for it in items if it.bracket_open] == inner[:1]
+    assert [it for it in items if it.bracket_close] == inner[-1:]
+
+
+@pytest.mark.parametrize("token, suffix", [
+    ("C\u25b3", "maj7"), ("C\u0394", "maj7"), ("C\u2206", "maj7"),
+    ("Am\u25b3", "mmaj7"), ("C\u25b3/G", "maj7"), ("C\u25b37", "maj7"),
+    ("C\u25b39", "maj9"), ("C\u25b3add9", "maj7add9"),
+    ("Cmaj", "maj"), ("CM", "maj"),
+])
+def test_lone_triangle_means_maj7(token, suffix):
+    from chordc.chord import ChordStyle
+    chord = parse_chord(token)
+    assert chord.suffix == suffix
+    if suffix != "maj":     # a bare "maj" is left as written
+        triangle = chord.text(ChordStyle(maj7_style="triangle"))
+        assert parse_chord(triangle).suffix == suffix
+
+
+@pytest.mark.parametrize("boundary", [
+    ": Two", "= Two", "[Chorus]", "<= Two", "+", "@One",
+])
+def test_unclosed_bracket_ends_with_its_section(boundary):
+    doc = parse(f": One\n[ C G\n{boundary}\nD ] E\n")
+    items = [it for b in doc.blocks if isinstance(b, ChordRow)
+             for bar in b.bars for it in bar.items]
+    assert not any(it.bracket_close for it in items)
+    assert [w.message for w in doc.warnings].count("unclosed '[' bracket") == 1
+
+
+def test_tie_after_a_spaced_bracket():
+    bars = parse("[ C G ]^ D").blocks[0].bars
+    assert bars[1].tie_over and bars[1].items[0].bracket_close
+
+
+@pytest.mark.parametrize("source, moved", [
+    ("[C G]", "[D A]"), ("[ C G ]", "[ D A ]"), ("[C ] D", "[D ] E"),
+    ("[ C ]", "[ D ]"), ("[C] D", "[D] E"),
+])
+def test_transposing_source_reaches_inside_brackets(source, moved):
+    from chordc.transpose import transpose_source
+    assert transpose_source(source, 2) == moved
