@@ -727,6 +727,10 @@ _OPTION_SPECS: list[dict] = [
            default=False,
            help="start a section on the next page instead of splitting it",
            cli=["--keep-sections"]),
+    _entry("fill_page", "Fill the page", "Output", "boolean", default=False,
+           help="share a one-page chart's spare height between sections "
+                "and rows",
+           cli=["--fill-page"], target="render"),
     _entry("output", "Output file", "Output", "path", default=None,
            help="output PDF file", cli=["-o", "--output"],
            target="command"),

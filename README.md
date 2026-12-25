@@ -75,6 +75,7 @@ entries that match no section (see SPEC.md).
 | `--one-page` | off | retry S/XS until the chart fits one page |
 | `--info-line` | off | print key, time, `feel` and capo under the header |
 | `--keep-sections` | off | a section that would split over two pages but fits on one starts on the next page (setting `keep_sections`) |
+| `--fill-page` | off | share a one-page chart's spare height between sections and rows |
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
 | `--no-footer` | off | do not draw the footer line |
 | `--show-copyright` | off | print the `copyright:` line even without `ccli:` |

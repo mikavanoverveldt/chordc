@@ -150,6 +150,8 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
           : <button type="button" className="button" onClick={saveLayout}>Save in chart</button> },
       row("keep_sections", "Keep sections together", "Fit",
         <Switch label="Keep sections together" checked={Boolean(value("keep_sections", false))} onChange={checked => editor.setOption("keep_sections", checked)} />),
+      row("fill_page", "Fill the page", "Fit",
+        <Switch label="Fill the page" checked={Boolean(value("fill_page", false))} onChange={checked => editor.setOption("fill_page", checked)} />),
     ] },
     { id: "page", label: "Page", rows: [
       select("paper", "Paper size", [["a4", "A4"], ["letter", "Letter"], ["legal", "Legal"]], "a4", "Paper"),

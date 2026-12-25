@@ -47,6 +47,8 @@ class RenderOptions:
     date: Optional[str] = None
     show_diagrams: Optional[bool] = None
     one_page: bool = False
+    #: share a single page's spare height between sections and rows
+    fill_page: bool = False
     spelling: Optional[str] = None
     capo_shapes: bool = False
     #: markdown lyrics page (SPEC 5.6); ``None`` falls back to front matter
@@ -76,6 +78,8 @@ class RenderOptions:
             raise ValueError("show_diagrams must be true or false")
         if not isinstance(self.one_page, bool):
             raise ValueError("one_page must be true or false")
+        if not isinstance(self.fill_page, bool):
+            raise ValueError("fill_page must be true or false")
         if self.spelling not in (None, "auto", "sharps", "flats"):
             raise ValueError(
                 "spelling must be auto, sharps or flats")
@@ -169,7 +173,8 @@ def compile_document(doc: Document, settings: Settings,
                  title=doc.title, artist=doc.artist, url=doc.url,
                  kicker=doc.kicker,
                  date=date, show_diagrams=show_diagrams,
-                 spelling=spelling, capo_shapes=opts.capo_shapes)
+                 spelling=spelling, capo_shapes=opts.capo_shapes,
+                 fill_page=opts.fill_page)
     result = lay.run()
     if opts.one_page and len(result.pages) > 1:
         presets = ["M", "S", "XS"]
@@ -183,7 +188,8 @@ def compile_document(doc: Document, settings: Settings,
                 title=doc.title, artist=doc.artist, url=doc.url,
                 kicker=doc.kicker,
                 date=date, show_diagrams=show_diagrams, spelling=spelling,
-                capo_shapes=opts.capo_shapes, source_key=base)
+                capo_shapes=opts.capo_shapes, source_key=base,
+                fill_page=opts.fill_page)
             trial_result = trial.run()
             lay, result = trial, trial_result
             if len(result.pages) <= 1:
