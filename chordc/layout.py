@@ -21,7 +21,7 @@ from typing import Optional
 from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
     SUS, POWER, NONE, PART_CLASS, glyph_parts, transpose_note, parse_chord
 from .config import Settings
-from . import symbols
+from . import alternate_changes, symbols
 from .marks import DRAW, MarkRow, Spot
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
@@ -1716,6 +1716,10 @@ class Layout:
                 self._draw_marker(bar.end_marker, "end", x0, y, w)
             if bar.timesig:
                 self._draw_timesig(bar, x0, y, outside=c == 0)
+            if bar.alternate:
+                # level across the row: shrunk chords hang from this same top
+                alternate_changes.draw(self, bar, x0, w, item_xs[0],
+                                       y + base * 0.009)
             if bar.tie_over:
                 # centred on the bar line, sitting on its top end
                 self._draw_tie(x0 + w - 8.15 * self.k,
@@ -1849,7 +1853,7 @@ class Layout:
             # check_layout's box, with air: what it meets is measured by ink
             x0, y0, x1, y1 = prim_bbox(p, self.s)
             return (x0, y0 - 3.0 * self.k, x1, y1)
-        if p.kind != "text":
+        if p.kind != "text" or p.parts:
             return prim_bbox(p, self.s)
         w = self._text_width(p.text, p.font, p.size)
         x = p.x - w * {"left": 0.0, "center": 0.5, "right": 1.0}[p.align]

@@ -61,6 +61,11 @@ The editor's highlighting and source transposition follow the same rule.
   all produce the same split bar. A standalone `_` with no chord on either
   side is ignored (never a warning). `Dm7 _ G7` is the preferred written form
   in the examples because it stays readable.
+* `{...}` = alternate changes for the bar before it (`Cmaj7 {Em7_A7}`),
+  printed small in parentheses above that bar, shrunk to fit it. Chords only,
+  separated by `_` or spaces; they transpose and follow the notation options
+  and NNS. Before the first bar of a line it goes above that bar; on a line of
+  its own, above the last bar so far. Voltas and other marks sit above it.
 * `X` as a whole cell is an **indent** marker: one empty grid cell before the
   next bar, so `X B C D` lines up under columns 2-4. `XXCD` = `X X C D`.
   Trailing `X` cells are right-hand spacers (the row has more, narrower cells).

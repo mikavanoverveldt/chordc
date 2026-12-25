@@ -29,7 +29,7 @@ _NOT_CHORDS = {
 
 #: a word; an attached chord parenthesis (``C7(b9)``) stays inside it
 _TOKEN_RE = re.compile(
-    r"(?:[^\s()\[\]\"|%_]|(?<=[^\s(|_])" + PAREN_PATTERN + r")+")
+    r"(?:[^\s()\[\]\"|%_{}]|(?<=[^\s(|_{])" + PAREN_PATTERN + r")+")
 _NOTE_RE = re.compile(r"^([A-Ga-hH][#b\u266f\u266d\u266e]{0,2})(.*)$", re.S)
 
 

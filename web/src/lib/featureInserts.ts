@@ -59,6 +59,7 @@ export const INSERT_GROUPS: InsertGroup[] = [
     label: "Bars and rhythm",
     items: [
       { id: "split", feature: "C-02", label: "Split bar", text: "_", description: "Two chord changes in one bar" },
+      { id: "alternate", feature: "C-27", label: "Alternate changes", text: "{Em7_A7} ", description: "Small reharmonisation above the bar before it" },
       { id: "indent", feature: "C-03", label: "Indent cell", text: "X ", description: "Indent the row" },
       { id: "blank", feature: "C-04", label: "Blank chord", text: "* ", description: "Invisible chord cell" },
       { id: "no-chord", feature: "C-05", label: "No chord", text: "NC ", description: "Visible no-chord marker" },

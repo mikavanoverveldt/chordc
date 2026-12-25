@@ -28,7 +28,8 @@ navigation signs (`$` segno, `O`/`o` coda, `D.C.`/`D.S.`/`al coda`/`al fine`/
 `fine`/`To Coda`), rests (`r1`/`r2`/`r4`/`r8`), lyric/annotation lines
 starting with `-` (three positional columns split on a double space) or `;`
 (literal, spaces kept), annotations in double quotes, boxed band cues
-(`!fill !build !break !hits`, `!"drums out"`), and optional `---` front
+(`!fill !build !break !hits`, `!"drums out"`), alternate changes in braces
+(`Cmaj7 {Em7_A7}`, printed small above that bar), and optional `---` front
 matter for title/artist/kicker/key.
 
 ## Options
