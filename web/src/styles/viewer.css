@@ -95,6 +95,9 @@
 .viewer-side-text { display: grid; min-width: 0; gap: 2px; }
 .viewer-side-text > :first-child { font-size: var(--fs-sm); }
 .viewer-side-text > :last-child { overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+/* The song a page turn has just opened, named for a moment. */
+.viewer-turned { position: absolute; z-index: 10; top: var(--sp-4); right: var(--sp-4); left: var(--sp-4); display: flex; justify-content: center; pointer-events: none; }
+.viewer-turned span { overflow: hidden; padding: var(--sp-2) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--elev-2); font-size: var(--fs-lg); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The set's place and next song, under the sheet. */
 .viewer-upnext { display: flex; flex: none; align-items: center; justify-content: center; gap: 0.35em; min-width: 0; min-height: var(--control); padding: 0 var(--sp-3) env(safe-area-inset-bottom); border: 0; border-top: 1px solid var(--border); border-radius: 0; background: var(--surface); color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; user-select: none; }

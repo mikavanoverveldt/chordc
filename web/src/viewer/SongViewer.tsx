@@ -27,6 +27,7 @@ import { useBackClose } from "../lib/backClose";
 import { downloadExport, toastExported, type ExportFormat } from "../lib/export";
 import { isTouch, useTouch } from "../lib/touch";
 import { attachPinch, type PinchHandlers, type Point } from "../preview/pinch";
+import { usePedalNextSong } from "./pedalNextSong";
 import { printSheet, removePrintSheet } from "./printSheet";
 import { SheetPage, usePdf } from "./SheetPage";
 import { prettyKey, SongList, songTitle } from "./SongList";
@@ -222,6 +223,15 @@ export function SongViewer(props: SongViewerProps) {
       edge !== undefined && Math.abs(edge - from) <= height ? edge : from + direction * height * 0.85;
   };
 
+  const pedal = usePedalNextSong({
+    path,
+    previous,
+    next,
+    ready: !!song.error || (!!song.pdf && (!!drawError || from === song.pdf)),
+    scroller,
+    onSelect,
+  });
+
   const toggleList = useCallback(() => {
     if (compact) {
       setOverlay((value) => !value);
@@ -376,9 +386,10 @@ export function SongViewer(props: SongViewerProps) {
     // Space on a button reached by keyboard presses that button.
     if (key === " " && target.closest?.("button")) return;
     if (["PageDown", "ArrowRight", "ArrowDown"].includes(key) || (key === " " && !event.shiftKey)) {
-      turn(1);
-    } else if (["PageUp", "ArrowLeft", "ArrowUp", " "].includes(key)) turn(-1);
-    else if (key === "+" || key === "=") stepZoom(0.15);
+      if (!pedal.press(1, event.repeat)) turn(1);
+    } else if (["PageUp", "ArrowLeft", "ArrowUp", " "].includes(key)) {
+      if (!pedal.press(-1, event.repeat)) turn(-1);
+    } else if (key === "+" || key === "=") stepZoom(0.15);
     else if (key === "-") stepZoom(-0.15);
     else if (key === "0") setZoom(null);
     else if (event.repeat || !runViewShortcut(shownItems, key, view)) return;
@@ -614,6 +625,9 @@ export function SongViewer(props: SongViewerProps) {
                 )}
               </div>
             )}
+          </div>
+          <div className="viewer-turned" aria-live="polite">
+            {pedal.hint && <span>{pedal.hint}</span>}
           </div>
           {sides && neighbour(previous, "Previous", "viewer-side is-previous")}
           {sides && neighbour(next, "Next", "viewer-side is-next")}
