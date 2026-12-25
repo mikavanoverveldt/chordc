@@ -33,8 +33,6 @@ export class ApiError extends Error {
 
 /** Sent on any 401: Google wants a new sign-in. */
 export const DRIVE_SIGNIN_EVENT = "chordc:drive-signin";
-/** Browser build only; `detail` is the text to show while the library loads. */
-export const LIBRARY_PROGRESS_EVENT = "chordc:library-progress";
 /** A restore added files or compilations: whoever lists them reloads. */
 export const LIBRARY_CHANGED_EVENT = "chordc:library-changed";
 

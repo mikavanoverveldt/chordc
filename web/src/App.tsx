@@ -9,7 +9,6 @@ import { isTouch } from "./lib/touch";
 import { browserHost } from "./lib/host";
 import { errorMessage } from "./app/toasts";
 import { HomeScreen } from "./components/HomeScreen";
-import { useLibraryProgress } from "./components/home/parts";
 import { ToastHost } from "./components/ToastHost";
 import { TopBar } from "./components/TopBar";
 import { SplitView } from "./components/SplitView";
@@ -53,34 +52,13 @@ function compilationSet(library: LibraryResponse, book: Compilation): SongSet {
 /** A song about to be edited from a compilation that only refers to it. */
 type EditQuestion = { path: string; title: string; id: string; name: string };
 
-/** Blank for a moment so a fast start never flashes; explains itself if slow. */
 function LoadingScreen() {
-  const [stage, setStage] = useState(0);
-  const progress = useLibraryProgress();
-  useEffect(() => {
-    const timers = [setTimeout(() => setStage(1), 300), setTimeout(() => setStage(2), 8000)];
-    return () => timers.forEach(clearTimeout);
-  }, []);
-
   return (
     <div className="loading-screen" data-testid="app-loading" role="status">
-      {stage > 0 && (
-        <div className="loading-content">
-          <p className="wordmark">chordc</p>
-          <p className="muted">{progress || "Opening your library…"}</p>
-          {stage > 1 && !progress && (
-            <div className="loading-slow">
-              <p className="muted">
-                This is taking longer than usual.{" "}
-                {browserHost ? "Reload to try again." : "Check that chordc is still running, then reload."}
-              </p>
-              <button type="button" className="button" onClick={() => window.location.reload()}>
-                Reload
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      <div className="loading-content">
+        <p className="wordmark">chordc</p>
+        <p className="muted">Loading…</p>
+      </div>
     </div>
   );
 }

@@ -40,7 +40,8 @@ const fatal = (error: unknown) => {
   console.error(error);
   scope.postMessage({ type: "error", message: describe(error).trim().split("\n").pop()! });
 };
-const progress = (text: string) => scope.postMessage({ type: "progress", text });
+/** Tells the page that starting has not stalled. */
+const progress = () => scope.postMessage({ type: "progress" });
 
 function enqueue(task: () => Promise<void>) {
   tail = tail.then(task).catch(fatal);
@@ -67,7 +68,7 @@ async function start(base: string, config: string) {
   const settings = JSON.parse(config) as { role: Role };
   role = settings.role;
 
-  progress("Downloading Python…");
+  progress();
   const manifest = (await (await fetchOk(new URL("manifest.json", base))).json()) as {
     pyodide: string;
     packages: string[];
@@ -79,7 +80,7 @@ async function start(base: string, config: string) {
   )) as typeof import("pyodide");
   py = await loadPyodide({ indexURL });
 
-  progress("Installing packages…");
+  progress();
   const failures: string[] = [];
   await py.loadPackage(
     manifest.packages.map((name) => new URL(name, base).href),
@@ -87,13 +88,13 @@ async function start(base: string, config: string) {
   );
   if (failures.length) throw new Error(failures.join(" "));
 
-  progress("Unpacking chordc…");
+  progress();
   const archive = await (await fetchOk(new URL(manifest.chordc, base))).arrayBuffer();
   const site = py.runPython("import site; site.getsitepackages()[0]") as string;
   py.unpackArchive(archive, "zip", { extractDir: site });
 
   if (role === "library") {
-    progress("Opening your charts…");
+    progress();
     py.FS.mkdirTree(DATA);
     py.FS.mount(py.FS.filesystems.IDBFS, {}, DATA);
     // Python must not see the folder before the stored charts are in it.
@@ -104,7 +105,7 @@ async function start(base: string, config: string) {
     });
   }
 
-  progress("Starting the editor…");
+  progress();
   py.runPython("import importlib; importlib.invalidate_caches()");
   browser = py.pyimport("chordc.web.browser") as unknown as Browser;
   browser.start(config);
@@ -119,9 +120,7 @@ async function answer({ id, method, url, body }: Extract<ToWorker, { type: "requ
     const wanted = browser.downloads();
     if (wanted) {
       const { token, urls } = JSON.parse(wanted) as { token: string; urls: string[] };
-      await download(urls, token, browser.keep, (done, total) =>
-        scope.postMessage({ type: "loading", done, total }),
-      );
+      await download(urls, token, browser.keep);
     }
   }
 

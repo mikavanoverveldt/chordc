@@ -12,10 +12,8 @@ function serve(answer: (url: string) => Response | Promise<Response>) {
 
 const run = async () => {
   const kept: string[] = [];
-  const progress: number[] = [];
-  await download(urls, "secret", (bytes) => kept.push(new TextDecoder().decode(bytes)),
-    (done) => progress.push(done), NO_WAIT);
-  return { kept, progress };
+  await download(urls, "secret", (bytes) => kept.push(new TextDecoder().decode(bytes)), NO_WAIT);
+  return { kept };
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -30,10 +28,9 @@ describe("download", () => {
       now -= 1;
       return new Response(url);
     });
-    const { kept, progress } = await run();
+    const { kept } = await run();
     expect(peak).toBe(6);
     expect(kept.sort()).toEqual([...urls].sort());
-    expect(progress).toEqual([...Array(21).keys()]);
     expect(fake.mock.calls[0][1].headers).toEqual({ Authorization: "Bearer secret" });
   });
 
