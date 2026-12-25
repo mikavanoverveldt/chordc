@@ -20,6 +20,7 @@ from typing import Optional
 from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
     SUS, POWER, NONE, PART_CLASS, glyph_parts, transpose_note, parse_chord
 from .config import Settings
+from .fill_page import fill_page
 from . import symbols
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
@@ -125,8 +126,12 @@ class Layout:
                  url: str = "", date: str = "", show_diagrams: bool = True,
                  tempo: str = "", time_signature: str = "",
                  capo: Optional[int] = None, spelling: str = "auto",
-                 capo_shapes: bool = False):
+                 capo_shapes: bool = False, fill_page: bool = False):
         self.doc = doc
+        self.fill_page = fill_page
+        #: extra room above blocks and split rows (see :mod:`.fill_page`)
+        self.gaps: dict = {}
+        self.row_gap = 0.0
         self.s = settings
         self.size = settings.size()
         self.m = spacing_metrics(settings.font_size)
@@ -337,7 +342,10 @@ class Layout:
     def run(self) -> LayoutResult:
         self._mark_volta_continuations(self.doc.blocks)
         self._mark_section_delimiters(self.doc.blocks)
+        start = list(self.warnings), self.key_pc
         self._fit_pages()
+        if self.fill_page:
+            fill_page(self, *start)
         total = len(self.pages)
         for k, prim in enumerate(self._footer_prims):
             prim.text = page_number_text(k + 1, total, self.s.page_numbers)
@@ -403,6 +411,7 @@ class Layout:
         blocks = self.doc.blocks
         groups = self._repeat_groups(blocks)
         for idx, b in enumerate(blocks):
+            self._y += self.gaps.get(idx, 0.0)
             if isinstance(b, PageBreak):
                 # a break at the top of an empty page (first line, or two
                 # consecutive breaks) is redundant: never emit blank pages
@@ -415,7 +424,9 @@ class Layout:
                     self._break_before(
                         self._height_of(blocks, idx, groups[idx]))
                 chunks = self._row_chunks(b)
-                for chunk in chunks:
+                for n, chunk in enumerate(chunks):
+                    if n:
+                        self._y += self.row_gap
                     # only the ink has to fit, not the room below it
                     self._break_before(
                         self._row_est_height(chunk) - self._row_tail())

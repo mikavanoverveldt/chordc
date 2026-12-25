@@ -113,6 +113,8 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       number("transpose", "Transpose (semitones)", 0, -48, 48, "Fit"),
       number("bars_per_row", "Bars per row", 4, 1, 16, "Fit"),
       segmented("font_size", "Chord font size", [["XS", "XS"], ["S", "S"], ["M", "M"]], "M", "Fit"),
+      row("fill_page", "Fill the page", "Fit",
+        <Switch label="Fill the page" checked={Boolean(value("fill_page", false))} onChange={checked => editor.setOption("fill_page", checked)} />),
     ] },
     { id: "page", label: "Page", rows: [
       select("paper", "Paper size", [["a4", "A4"], ["letter", "Letter"], ["legal", "Legal"]], "a4", "Paper"),

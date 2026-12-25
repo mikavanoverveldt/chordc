@@ -308,6 +308,10 @@ letters (Tier 4.2).
   setting (M / S / XS). `chord_font` may instead be `PatrickHand`, `Inter`
   or `BonaNova`; `text_font` (one of those three, default `PatrickHand`) sets
   all other text, including the lyrics page.
+* Fill the page (`--fill-page`, off by default): a chart that takes one page
+  shares its spare height between the gaps above its sections and chord rows,
+  a section gap taking the larger share. Gaps grow by at most 0.8 (section)
+  and 0.35 (row) of the row pitch; text lines above a chord row move with it.
 
 ### 5.2 Grid
 * `bars_per_row` (default 4, "nob"). Every bar in a row has the same width:
