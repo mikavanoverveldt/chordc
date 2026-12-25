@@ -103,12 +103,17 @@
   .home-table-head:hover input, .home-row:is(:hover, :focus-within, .is-selected) .home-check-cell input,
   .home-table:has(.is-selected) .home-check-cell input { opacity: 1; }
 }
-.home-title-cell { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.home-title-cell { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.home-title-line { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 .home-title, .home-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-title { min-width: 0; font-weight: 600; }
 .home-set-number { flex: none; min-width: 2ch; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
 /* Always visible beside a long title, never the larger part. */
 .home-row-book { flex: none; max-width: 40%; overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+/* A match in the words adds a line under the title: that row grows. */
+.home-row:has(.home-row-match), .home .home-row:has(.home-row-match) { height: auto; min-height: 48px; padding-block: var(--sp-1); }
+.home-row-match { min-width: 0; overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.home-row-match mark { background: var(--pressed); color: var(--text); }
 .home-artist, .home-col-capo, .home-col-pages, .home-edited { color: var(--text-muted); }
 .home-edited { overflow: hidden; font-size: var(--fs-sm); white-space: nowrap; }
 .home-edited-time { grid-area: 1 / 1; overflow: hidden; }

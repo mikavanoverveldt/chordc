@@ -1,6 +1,7 @@
 import { api } from "../api/client";
 import type { Compilation, LibraryChart } from "../api/types";
 import { applyFrontMatter, parseFrontMatter } from "./frontmatter";
+import { lyricMatch } from "./lyricSearch";
 import { fileStem, foldText } from "./utils";
 
 export type LibraryFile = {
@@ -161,7 +162,17 @@ export function sectionLabel(
 export type SortField = "set" | "title" | "key" | "pages" | "edited";
 export type SortState = { field: SortField; direction: "asc" | "desc" };
 
-/** The library rows for a section, key filter, search query and sort. */
+/** Whether the query is in what a row shows or in its file name. */
+export function namesMatch(chart: LibraryChart, query: string): boolean {
+  return foldText(`${chart.title} ${chart.artist} ${chart.key} ${chart.path}`).includes(
+    foldText(query.trim()),
+  );
+}
+
+/**
+ * The library rows for a section, key filter, search query and sort.
+ * Charts found only by their words come after those found by name.
+ */
 export function visibleCharts(
   charts: LibraryChart[],
   recent: LibraryChart[],
@@ -171,7 +182,7 @@ export function visibleCharts(
   sort: SortState,
   compilations: Compilation[] = [],
 ): LibraryChart[] {
-  const needle = foldText(query.trim());
+  const byWords = new Set<LibraryChart>();
   const recentPaths = new Set(recent.map((item) => item.path));
   const members = new Map(
     (section.kind === "compilation"
@@ -186,10 +197,14 @@ export function visibleCharts(
     if (section.kind === "lyrics" && !chart.lyrics) return false;
     if (section.kind === "folder" && chart.folder !== section.path) return false;
     if (keyFilter !== "any" && chart.key !== keyFilter) return false;
-    if (!needle) return true;
-    return foldText(`${chart.title} ${chart.artist} ${chart.key} ${chart.path}`).includes(needle);
+    if (namesMatch(chart, query)) return true;
+    if (!lyricMatch(chart, query)) return false;
+    byWords.add(chart);
+    return true;
   });
   return visible.sort((left, right) => {
+    const rank = Number(byWords.has(left)) - Number(byWords.has(right));
+    if (rank !== 0) return rank;
     let primary = 0;
     if (sort.field === "set") primary = members.get(left.path)! - members.get(right.path)!;
     else if (sort.field === "title") primary = left.title.localeCompare(right.title);

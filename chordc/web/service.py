@@ -26,6 +26,7 @@ from .. import api
 from ..compile import RenderOptions, compile_source
 from ..config import Settings, load_config
 from ..duration import song_length
+from ..lyric_search import search_lines
 from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
@@ -856,6 +857,7 @@ class EditorService:
             "seconds": seconds, "estimated": estimated,
             "warnings": warnings, "errors": errors,
             "lyrics": bool(getattr(doc, "lyrics", "")),
+            "words": search_lines(doc),
             "edited": entry.get("mtime", 0.0), "size": entry.get("size", 0),
             "folder": folder, "status": status,
             **({"error": error} if error else {}),

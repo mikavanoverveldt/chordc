@@ -42,6 +42,7 @@ import { FavouriteButton, setFavourites } from "./FavouriteButton";
 import { FolderButton } from "./FolderButton";
 import { LibraryDeleteDialog } from "./LibraryDeleteDialog";
 import { LibraryRenameDialog } from "./LibraryRenameDialog";
+import { LyricMatch } from "./home/LyricMatch";
 import {
   AlertIcon,
   BookIcon,
@@ -1193,7 +1194,7 @@ export function HomeScreen({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={touch ? "Search" : "Search by title, artist or key"}
+              placeholder={touch ? "Search" : "Search by title, artist, key or lyrics"}
               onKeyDown={(event) => {
                 // Put the on-screen keyboard away so the results show.
                 if (touch && event.key === "Enter") event.currentTarget.blur();
@@ -1320,7 +1321,7 @@ export function HomeScreen({
                 >
                   <span>
                     Nothing{section.kind === "all" ? "" : " in this view"} has
-                    {query.trim() && ` “${query.trim()}” in its title, artist, key or file name`}
+                    {query.trim() && ` “${query.trim()}” in its title, artist, key, file name or lyrics`}
                     {query.trim() && keyFilter !== "any" && " and"}
                     {keyFilter !== "any" && ` the key ${keyFilter}`}.
                   </span>
@@ -1439,33 +1440,36 @@ export function HomeScreen({
                       />
                     </span>
                     <span role="cell" className="home-title-cell home-col-title">
-                      {openBook && (
-                        <span className="home-set-number">{openBook.charts.indexOf(chart.path) + 1}</span>
-                      )}
-                      <span className="home-title" title={chart.title}>{chart.title}</span>
-                      {copyOf.has(chart.path) && (
-                        <span className="home-row-book" title={`Copy for ${copyOf.get(chart.path)}`}>
-                          <span className="sr-only">Copy for </span>
-                          {copyOf.get(chart.path)}
-                        </span>
-                      )}
-                      {chart.errors > 0 && (
-                        <span
-                          className="home-row-error"
-                          title={chart.error || "This chart could not be read or compiled"}
-                        >
-                          <AlertIcon />
-                          <span className="sr-only">
-                            Error: {chart.error || "this chart could not be read or compiled"}
+                      <span className="home-title-line">
+                        {openBook && (
+                          <span className="home-set-number">{openBook.charts.indexOf(chart.path) + 1}</span>
+                        )}
+                        <span className="home-title" title={chart.title}>{chart.title}</span>
+                        {copyOf.has(chart.path) && (
+                          <span className="home-row-book" title={`Copy for ${copyOf.get(chart.path)}`}>
+                            <span className="sr-only">Copy for </span>
+                            {copyOf.get(chart.path)}
                           </span>
-                        </span>
-                      )}
-                      <FavouriteButton
-                        className="home-star"
-                        title={chart.title}
-                        on={!!chart.favourite}
-                        onToggle={(on) => void star([chart.path], on)}
-                      />
+                        )}
+                        {chart.errors > 0 && (
+                          <span
+                            className="home-row-error"
+                            title={chart.error || "This chart could not be read or compiled"}
+                          >
+                            <AlertIcon />
+                            <span className="sr-only">
+                              Error: {chart.error || "this chart could not be read or compiled"}
+                            </span>
+                          </span>
+                        )}
+                        <FavouriteButton
+                          className="home-star"
+                          title={chart.title}
+                          on={!!chart.favourite}
+                          onToggle={(on) => void star([chart.path], on)}
+                        />
+                      </span>
+                      <LyricMatch chart={chart} query={query} />
                     </span>
                     <span role="cell" className="home-artist home-col-artist" title={chart.artist}>
                       {chart.artist}

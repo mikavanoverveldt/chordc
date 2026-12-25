@@ -76,6 +76,8 @@ export interface LibraryChart {
   warnings: number;
   errors: number;
   lyrics: boolean;
+  /** Lyric lines, section titles and annotations, for searching. */
+  words?: string[];
   /** Unix seconds from the file mtime. */
   edited: number;
   size: number;
