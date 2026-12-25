@@ -11,6 +11,7 @@ import {
 import { useEditor } from "../app/store";
 import { errorMessage } from "../app/toasts";
 import { ExportMenu } from "../components/ExportMenu";
+import { FavouriteButton, setFavourites } from "../components/FavouriteButton";
 import {
   AlertIcon,
   ChevronLeftIcon,
@@ -26,6 +27,7 @@ import { SidebarButton } from "../components/SidebarButton";
 import { useBackClose } from "../lib/backClose";
 import { copyAsText } from "../lib/textExport";
 import { downloadExport, toastExported, type ExportFormat } from "../lib/export";
+import { usePlayTimer } from "../lib/recentlyPlayed";
 import { isTouch, useTouch } from "../lib/touch";
 import { attachPinch, type PinchHandlers, type Point } from "../preview/pinch";
 import { usePedalNextSong } from "./pedalNextSong";
@@ -95,13 +97,14 @@ function keepFocusOffButtons(event: MouseEvent) {
 
 export function SongViewer(props: SongViewerProps) {
   const { path, set, shift, onShift, onSelect, onBack, onEdit } = props;
-  const { toast } = useEditor();
+  const { toast, tree } = useEditor();
   const index = set.charts.findIndex((chart) => chart.path === path);
   const chart = set.charts[index];
   const previous = set.charts[index - 1];
   const next = set.charts[index + 1];
   const around = [next, previous].flatMap((other) => (other ? [other.path] : []));
   const song = useSong(path, shift, viewItems, { around, shifts: props.shifts });
+  usePlayTimer(tree?.folder, path, song.status === "ready");
   const narrow = useMedia(NARROW);
   const short = useMedia(SHORT);
   const touch = useTouch();
@@ -141,6 +144,19 @@ export function SongViewer(props: SongViewerProps) {
   else if (from === song.pdf) sections.current = song.compile?.sections;
   const error = song.error ?? drawError;
   const natural = held.current ?? { width: 612, height: 792 };
+
+  // Stars changed here; the set is only brought up to date on a change of song.
+  const [starred, setStarred] = useState<Record<string, boolean>>({});
+  useEffect(() => setStarred({}), [set]);
+  const star = async (on: boolean) => {
+    setStarred((all) => ({ ...all, [path]: on }));
+    try {
+      await setFavourites([path], on);
+    } catch (failure) {
+      setStarred((all) => ({ ...all, [path]: !on }));
+      toast("Could not change favourites: " + errorMessage(failure), "error");
+    }
+  };
 
   const pageCount = doc?.numPages ?? 0;
   const [twoPages] = useViewOption(twoPageItem.id, false);
@@ -600,6 +616,14 @@ export function SongViewer(props: SongViewerProps) {
 
           <div className="viewer-actions">
             <ViewButton items={shownItems} view={view} />
+            {chart && (
+              <FavouriteButton
+                className="icon-button"
+                title={songTitle(chart)}
+                on={starred[path] ?? !!chart.favourite}
+                onToggle={(on) => void star(on)}
+              />
+            )}
             <button
               type="button"
               className="button viewer-print"

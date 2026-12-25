@@ -38,6 +38,10 @@ and after a float marker (`<b= `, `>bu- `). They set the font of that line;
 `b=`/`b:` also draws a thicker box. Such lines are never chord lines.
 Line endings `\r\n` and `\r\r\n` both count as one line break.
 
+A leading `---` front matter block holds `key: value` lines. `tags: wedding,
+swing` is a comma-separated list of library labels (case-insensitive; `[a, b]`,
+quotes and `#a` accepted); it is never printed.
+
 ### 1.0 Pasted songs
 An unprefixed line outside an open repeat group is checked before it is read
 as a chord line:
@@ -423,6 +427,10 @@ letters (Tier 4.2).
   under the rule on every chart page, from front-matter `key`, `time`, `feel`
   and `capo`; absent fields are left out. The key is the sounding key and follows
   transposition. The footer then omits `Capo N`.
+* Front-matter `duration: 3:45` (`m:ss` or `h:mm:ss`; anything else warns) is
+  the song's length, shown in the library, not on the sheet. Without it the
+  length is the bars as played (repeats, endings, D.C./D.S.) at a numeric
+  `tempo`, marked `~`; a song with neither, or no bars, is untimed.
 * Footer: URL/source, page number, `last edited` date. `page_numbers` selects
   `1/3` (`page N of M`, default), `1` (`N`) or `off`. `footer: false`
   hides the whole footer. Lyrics and book pages count in the total. The edited
@@ -597,6 +605,10 @@ another; 12 colours, then they repeat.
   clickable line per chart with title (else file name), artist, key as printed
   and first page, numbered like the footers. Long lists continue on further
   contents pages.
+* A set exported from the editor: an optional contents page (number, title,
+  key as written on the sheet, page; each row links to its song), then every
+  song from a new page. Contents pages count in the page numbers. The PDF
+  outline lists the songs, their sections beneath.
 
 ---
 

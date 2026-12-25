@@ -1,6 +1,7 @@
 import type {
   ChordCard,
   CompilationBody,
+  SetBreak,
   CompileResult,
   DriveStatus,
   EffectiveOptionsResponse,
@@ -8,6 +9,7 @@ import type {
   LibraryResponse,
   PollResponse,
   PreferencesResponse,
+  RestoreBackupResponse,
   RestoreResponse,
   TokensResponse,
   TreeResponse,
@@ -33,6 +35,8 @@ export class ApiError extends Error {
 export const DRIVE_SIGNIN_EVENT = "chordc:drive-signin";
 /** Browser build only; `detail` is the text to show while the library loads. */
 export const LIBRARY_PROGRESS_EVENT = "chordc:library-progress";
+/** A restore added files or compilations: whoever lists them reloads. */
+export const LIBRARY_CHANGED_EVENT = "chordc:library-changed";
 
 const noteStatus = (status: number) => {
   if (status === 401) window.dispatchEvent(new Event(DRIVE_SIGNIN_EVENT));
@@ -158,6 +162,11 @@ export class ApiClient {
   // -- reads ---------------------------------------------------------
   tree = () => this.request<TreeResponse>("/api/tree");
   library = () => this.request<LibraryResponse>("/api/library");
+  /** Charts playing a chord progression, with the sections it is in. */
+  search = (chords: string) =>
+    this.request<{ ok: boolean; matches: Record<string, string[]> }>(
+      "/api/search?chords=" + encodeURIComponent(chords),
+    );
   readFile = (path: string) =>
     this.request<FileResponse>("/api/file?path=" + encodeURIComponent(path));
   /** Like readFile, but omits the text when the file still has `revision`. */
@@ -248,6 +257,12 @@ export class ApiClient {
         body: { path },
       }),
     );
+  /** The whole library as a zip. */
+  backup = () => this.blob("/api/backup", { method: "GET" });
+  restoreBackup = (zip: string) =>
+    this.inOrder(() =>
+      this.request<RestoreBackupResponse>("/api/backup", { method: "POST", body: { zip } }),
+    );
   restore = (trashId: string) =>
     this.request<RestoreResponse>("/api/file/restore", {
       method: "POST",
@@ -265,6 +280,10 @@ export class ApiClient {
     name?: string;
     add?: (string | { path: string; copy?: boolean })[];
     remove?: string[];
+    /** Member paths in set order. */
+    order?: string[];
+    /** Replaces the dividers. */
+    breaks?: SetBreak[];
   }) =>
     this.inOrder(() =>
       this.request<{ ok: boolean; id: string; name: string; added: string[]; removed: string[] }>(
@@ -279,6 +298,8 @@ export class ApiClient {
         body: { id },
       }),
     );
+  setlistPdf = (id: string) =>
+    this.blob("/api/compilations/setlist?id=" + encodeURIComponent(id), { method: "GET" });
   /** Writes a copy of `path` and puts it in the compilation in its place. */
   copyIntoCompilation = (id: string, path: string, source: string) =>
     this.inOrder(() =>
@@ -298,6 +319,13 @@ export class ApiClient {
       method: "POST",
       body: { source, options, format, filename, ...extra },
     });
+  /** Several charts as one PDF; `options` styles the contents page and page numbers. */
+  exportSet = (
+    charts: { name: string; source: string; options: Record<string, unknown> }[],
+    options: Record<string, unknown>,
+    contents: boolean,
+    title: string,
+  ) => this.blob("/api/export", { body: { charts, options, contents, title } });
 }
 
 export const api = new ApiClient(import.meta.env.VITE_API_BASE || "");

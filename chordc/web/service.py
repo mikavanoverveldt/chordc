@@ -22,19 +22,24 @@ import unicodedata
 from pathlib import Path, PureWindowsPath
 from typing import Any, Optional
 
-from .. import api
+from .. import api, progression
 from ..chart_layout import LAYOUT_KEYS
 from ..chordshapes import chord_shapes
 from ..compile import RenderOptions, compile_source
 from ..config import Settings, load_config
+from ..duration import song_length
+from ..lyric_search import search_lines
 from ..midi import export_midi
+from ..missing_keys import guess_key
 from ..parser import parse
 from ..preview_sync import sheet_map
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
-from ..text_export import chart_text
 from ..sections import sections
+from ..set_book import compile_set
+from ..text_export import chart_text
 from ..transpose import transpose_source
+from .breaks import listed_breaks, place_breaks, shift_breaks, tidy_breaks
 
 TEXT_SUFFIXES = {".txt", ".text", ".chord", ".chart", ".crd", ".chords",
                  ".sheet"}
@@ -54,8 +59,8 @@ _VOCABULARY = {
     "qualities": ["", "m", "7", "maj7", "m7", "6", "m6", "sus2", "sus4",
                   "add9", "dim", "dim7", "m7b5", "aug", "5", "9", "11", "13"],
     "frontMatterKeys": ["title", "artist", "kicker", "key", "capo", "tempo", "time",
-                        "feel", "url", "date", "copyright", "ccli", "lyrics", "map",
-                        *LAYOUT_KEYS],
+                        "feel", "duration", "url", "date", "copyright", "ccli",
+                        "lyrics", "map", "start", "tags", *LAYOUT_KEYS],
     "navigation": sorted({"fine", "d.c.", "dc", "d.s.", "ds", "$", "o",
                           "segno", "coda", "to coda", "al coda", "al fine",
                           "d.c. al fine", "d.c. al coda", "d.s. al coda"}),
@@ -67,6 +72,16 @@ _VOCABULARY = {
         ["#000000", "#bf0d0d", "#4f8d08", "#2b4d8d", "#ff5e00", "#5acb65",
          "#4169e1", "#fec405", "#c4ea70", "#82bfe0"])},
 }
+
+
+def split_tags(value: str) -> list[str]:
+    """``tags: wedding, swing`` as a list; ``[a, b]``, quotes and ``#a`` are fine."""
+    tags: dict[str, str] = {}
+    for item in re.sub(r"(^|\s)#(\s.*)?$", "", value).split(","):
+        tag = " ".join(item.split()).strip("[]\"' ").lstrip("# ")
+        if tag:
+            tags.setdefault(tag.lower(), tag)
+    return list(tags.values())
 
 
 class ServiceError(ValueError):
@@ -120,7 +135,9 @@ def _drop_references(data: dict, root: str) -> bool:
     """Forget ``root`` and everything below it; True if anything changed."""
     changed = False
     for book in data["compilations"]:
-        kept = [c for c in book["charts"] if not _under(c["path"], root)]
+        stays = [not _under(c["path"], root) for c in book["charts"]]
+        kept = [c for c, stay in zip(book["charts"], stays) if stay]
+        shift_breaks(book, stays)
         changed = changed or len(kept) != len(book["charts"])
         book["charts"] = kept
     return changed
@@ -131,6 +148,22 @@ def _find_compilation(data: dict, compilation_id: Any) -> dict:
         if book["id"] == compilation_id:
             return book
     raise FileNotFoundError("that compilation does not exist")
+
+
+def _reordered(charts: list, order: list) -> list:
+    """``charts`` with those named in ``order`` in that order. One it leaves
+    out (not listed by the library right now) keeps its place."""
+    rank = {path: index for index, path in enumerate(order)}
+    named = iter(sorted((c for c in charts if c["path"] in rank),
+                        key=lambda c: rank[c["path"]]))
+    return [next(named) if c["path"] in rank else c for c in charts]
+
+
+def _set_breaks(book: dict, breaks: Any) -> None:
+    try:
+        place_breaks(book, breaks)
+    except ValueError as exc:
+        raise ServiceError(str(exc)) from None
 
 
 def _compilation_name(data: dict, name: Any, own: Optional[dict] = None) -> str:
@@ -207,6 +240,9 @@ class EditorService:
     TRASH_DIR = ".chordc-trash"
     TRASH_MAX_AGE = 7 * 24 * 60 * 60
     COMPILATIONS = "chordc-compilations.json"
+    #: Id of the starred charts, kept as one more compilation so that renames,
+    #: moves and deletes follow them.  Listed as each chart's ``favourite``.
+    FAVOURITES = "favourites"
 
     def __init__(self, folder: Path | str, settings: Optional[Settings] = None,
                  config_path: Optional[str] = None):
@@ -216,6 +252,8 @@ class EditorService:
         self.base_settings = settings or load_config(config_path)
         self.config_path = config_path
         self._library_cache: dict[tuple, dict] = {}
+        #: the last library listing, which ``chords:`` searches
+        self._listed: list[dict] = []
         self._lock = threading.Lock()
         self._purge_trash()
 
@@ -577,9 +615,15 @@ class EditorService:
                 f"{self.COMPILATIONS} is not in a format this editor knows")
         for book in books:
             charts = {}
+            stays = []
             for chart in book["charts"]:
-                if isinstance(chart, dict) and _safe_reference(chart.get("path")):
-                    charts.setdefault(chart["path"], chart)
+                stays.append(isinstance(chart, dict)
+                             and _safe_reference(chart.get("path"))
+                             and chart["path"] not in charts)
+                if stays[-1]:
+                    charts[chart["path"]] = chart
+            tidy_breaks(book)
+            shift_breaks(book, stays)
             book["charts"] = list(charts.values())
         return data
 
@@ -625,7 +669,8 @@ class EditorService:
         return self.rel(path)
 
     @_locked
-    def create_compilation(self, name: Any, charts: Any = None) -> dict:
+    def create_compilation(self, name: Any, charts: Any = None,
+                           breaks: Any = None) -> dict:
         """Charts need not exist, so that a deleted compilation can be undone."""
         data = self._load_compilations()
         name = _compilation_name(data, name)
@@ -642,19 +687,45 @@ class EditorService:
                 {"copy": True} if chart.get("copy") is True else {})})
         book = {"id": secrets.token_hex(8), "name": name,
                 "charts": list(entries.values())}
+        if breaks is not None:
+            _set_breaks(book, breaks)
         data["compilations"].append(book)
         self._save_compilations(data)
         return {"ok": True, "id": book["id"], "name": name}
 
+    def setlist_pdf(self, compilation_id: Any) -> bytes:
+        """The compilation's songs and breaks, in set order, as a stage list."""
+        from ..setlist import setlist_pdf
+        book = _find_compilation(self._load_compilations(), compilation_id)
+        songs, stays = [], []
+        for chart in book["charts"]:
+            stays.append(True)
+            try:
+                songs.append(self.read_revision(chart["path"])[:2])
+            except FileNotFoundError:
+                stays[-1] = False  # deleted outside the editor, hidden there too
+        shift_breaks(book, stays)
+        breaks = [(item["at"], item["name"]) for item in book.get("breaks", [])]
+        return setlist_pdf(songs, book["name"], self.base_settings, breaks)
+
     @_locked
     def update_compilation(self, compilation_id: Any, name: Any = None,
-                           add: Any = None, remove: Any = None) -> dict:
+                           add: Any = None, remove: Any = None,
+                           order: Any = None, breaks: Any = None) -> dict:
         data = self._load_compilations()
+        if compilation_id == self.FAVOURITES and not any(
+                book["id"] == compilation_id for book in data["compilations"]):
+            data["compilations"].append(
+                {"id": compilation_id, "name": "\u2605", "charts": []})
         book = _find_compilation(data, compilation_id)
-        add, remove = ([] if value is None else value for value in (add, remove))
+        add, remove, order = ([] if value is None else value
+                              for value in (add, remove, order))
         if not (isinstance(add, list) and isinstance(remove, list)
                 and all(isinstance(path, str) for path in remove)):
             raise ServiceError("add and remove must be lists of paths")
+        if not (isinstance(order, list)
+                and all(isinstance(path, str) for path in order)):
+            raise ServiceError("order must be a list of paths")
         # An item is a path, or {"path", "copy"} to bring a copy back as one.
         add = [item if isinstance(item, dict) else {"path": item} for item in add]
         if not all(isinstance(item.get("path"), str) for item in add):
@@ -671,9 +742,14 @@ class EditorService:
                    if charts.pop(path, None) is not None]
         added = [path for path in wanted if path not in charts]
         charts.update((path, wanted[path]) for path in added)
-        if added or removed or new_name != book["name"]:
+        entries = _reordered(list(charts.values()), order)
+        if (entries != book["charts"] or new_name != book["name"]
+                or breaks is not None):
+            shift_breaks(book, [c["path"] not in removed for c in book["charts"]])
             book["name"] = new_name
-            book["charts"] = list(charts.values())
+            book["charts"] = entries
+            if breaks is not None:
+                _set_breaks(book, breaks)
             self._save_compilations(data)
         return {"ok": True, "id": book["id"], "name": new_name,
                 "added": added, "removed": removed}
@@ -685,7 +761,8 @@ class EditorService:
         data["compilations"].remove(book)
         self._save_compilations(data)
         return {"ok": True, "compilation": {"name": book["name"],
-                                            "charts": book["charts"]}}
+                                            "charts": book["charts"],
+                                            **listed_breaks(book)}}
 
     @_locked
     def copy_for_compilation(self, compilation_id: Any, rel: Any,
@@ -766,7 +843,7 @@ class EditorService:
         except Exception as exc:
             return {
                 "path": path, "name": entry["name"], "title": entry["name"],
-                "artist": "", "key": "", "capo": None, "tempo": "", "pages": 0,
+                "artist": "", "tags": [], "key": "", "capo": None, "tempo": "", "pages": 0,
                 "warnings": 1, "errors": 1, "lyrics": False,
                 "edited": entry.get("mtime", 0.0), "size": entry.get("size", 0),
                 "folder": folder, "status": "error", "error": str(exc),
@@ -779,6 +856,8 @@ class EditorService:
             capo = int(capo)
         if not isinstance(capo, int):
             capo = None
+        seconds, estimated = song_length(doc)
+        guess = None if key else guess_key(doc, self.base_settings.german_read())
         pages = warnings = errors = 0
         error = ""
         try:
@@ -797,18 +876,22 @@ class EditorService:
             "path": path, "name": entry["name"], "title": title,
             "artist": artist, "key": key, "capo": capo,
             "tempo": str(getattr(doc, "tempo", "") or "").strip(), "pages": pages,
+            "seconds": seconds, "estimated": estimated,
+            "tags": split_tags(doc.tags),
             "warnings": warnings, "errors": errors,
             "lyrics": bool(getattr(doc, "lyrics", "")),
+            "words": search_lines(doc),
             "edited": entry.get("mtime", 0.0), "size": entry.get("size", 0),
             "folder": folder, "status": status,
             **({"error": error} if error else {}),
+            **({"guess": guess} if guess else {}),
         }, True
 
     def library(self) -> dict:
         charts: list[dict] = []
         folders: list[dict] = []
         cache: dict[tuple, dict] = {}
-        entries = self.entries()
+        entries = self._listed = self.entries()
         self._prefetch(entries)
         for entry in entries:
             if entry["kind"] == "folder":
@@ -840,18 +923,24 @@ class EditorService:
             books = []
             problem = {"compilationsError": str(exc)}
         listed = {chart["path"] for chart in charts}
+        favourites: set[str] = set()
         for book in sorted(books, key=lambda item: item["name"].casefold()):
             present = [c for c in book["charts"] if c["path"] in listed]
+            if book["id"] == self.FAVOURITES:
+                favourites = {c["path"] for c in present}
+                continue
             compilations.append({
                 "id": book["id"], "name": book["name"],
                 "charts": [c["path"] for c in present],
                 "copies": [c["path"] for c in present if c.get("copy") is True],
+                **listed_breaks(book, listed),
             })
         return {
             "ok": True,
             "folder": self.label,
             "storage": self.storage,
-            "charts": charts,
+            "charts": [{**c, "favourite": True} if c["path"] in favourites
+                       else c for c in charts],
             "folders": folders,
             "recent": recent,
             "compilations": compilations,
@@ -864,6 +953,26 @@ class EditorService:
                 "lyrics": sum(1 for item in charts if item["lyrics"]),
             },
         }
+
+    def _search_entries(self) -> list[dict]:
+        return self._listed or self.entries()
+
+    def search_chords(self, query: str) -> dict:
+        """Charts playing a progression, with the sections it is in."""
+        german = self.base_settings.german_read()
+        wanted = progression.read_query(query, german)
+        matches = {}
+        for entry in self._search_entries():
+            if entry["kind"] == "folder":
+                continue
+            try:
+                found = progression.find(
+                    self._library_source(entry), wanted, german)
+            except Exception:
+                continue  # the library row already reports a broken chart
+            if found is not None:
+                matches[entry["path"]] = found
+        return {"ok": True, "matches": matches}
 
     def sample(self) -> str:
         from .sample import SAMPLE_SHEET
@@ -951,6 +1060,29 @@ class EditorService:
                 self.download_name(filename, ".json")
         raise ServiceError(
             "format must be pdf, html, txt, chat, midi, midi-click or warnings")
+
+    def export_set(self, charts: Any, options: Any, contents: Any,
+                   title: Any) -> tuple[bytes, str, str]:
+        """``charts`` are ``{name, source, options}`` in playing order."""
+        if not (isinstance(charts, list) and charts
+                and all(isinstance(chart, dict) for chart in charts)):
+            raise ServiceError("there are no songs to export")
+        title = str(title or "").strip() or "Set"
+        try:
+            settings, _ = api._split_options(self._options(options),
+                                             self.base_settings)
+            songs = []
+            for chart in charts:
+                songs.append((
+                    str(chart.get("name") or "chart"),
+                    self._check_source(chart.get("source")),
+                    *api._split_options(self._options(chart.get("options")),
+                                        self.base_settings)))
+            result = compile_set(songs, settings, title, contents is not False)
+        except ValueError as exc:
+            raise ServiceError(str(exc)) from None
+        data = render_pdf_bytes(result, settings, title=title)
+        return data, "application/pdf", self.download_name(title, ".pdf")
 
     @staticmethod
     def download_name(filename: Any, suffix: str) -> str:

@@ -13,9 +13,11 @@ from .chart_layout import LAYOUT_KEYS, read_layout
 from .chord import PAREN_PATTERN, Chord, parse_chord
 from .articulations import NAMES as ARTICULATIONS
 from .bar_span import settle as settle_spans
+from .duration import parse_duration
 from .dynamics import NAMES as DYNAMICS
 from .inline_lyrics import LyricLine, parse_line as parse_lyric_line
 from .marks import DRAW, MARK_RE, Mark
+from .pitch_pipe import start_midi
 from .rhythm import check as check_rhythm
 
 #: marks that wait for the next bar when no chord follows them on their line
@@ -23,7 +25,6 @@ from .rhythm import check as check_rhythm
 NEXT_BAR = (*DYNAMICS, "<", ">")
 #: ... and before a ``)`` or the next ending
 OPENERS = (*NEXT_BAR, "span")
-from .pitch_pipe import start_midi
 
 # --------------------------------------------------------------------------
 # AST
@@ -330,6 +331,7 @@ class Document:
     diagrams: dict[str, list] = field(default_factory=dict)
     title: str = ""
     artist: str = ""
+    tags: str = ""  # library labels, never printed
     kicker: str = ""
     key: Optional[str] = None
     time_signature: Optional[str] = None
@@ -337,6 +339,7 @@ class Document:
     feel: str = ""
     capo: Optional[int] = None
     start: str = ""                     # ``start:`` note, see pitch_pipe
+    duration: str = ""
     url: str = ""
     date: str = ""
     copyright: str = ""
@@ -357,8 +360,8 @@ class Document:
 # --------------------------------------------------------------------------
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
-               "time", "tempo", "feel", "url", "date", "lyrics", "subtitle",
-               "copyright", "ccli", "start", "map",
+               "time", "tempo", "feel", "duration", "url", "date", "lyrics",
+               "subtitle", "copyright", "ccli", "start", "map", "tags",
                *LAYOUT_KEYS}
 
 
@@ -1085,12 +1088,18 @@ class Parser:
         self.doc.warnings.extend(front_warnings)
         self.doc.title = meta.get("title", "")
         self.doc.artist = meta.get("artist", "")
+        self.doc.tags = meta.get("tags", "")
         self.doc.kicker = meta.get("kicker", "")
         self.doc.key = meta.get("key") or None
         self.doc.time_signature = (meta.get("time_signature")
                                    or meta.get("time") or None)
         self.doc.tempo = meta.get("tempo") or None
         self.doc.feel = meta.get("feel", "")
+        self.doc.duration = meta.get("duration", "")
+        if self.doc.duration and not parse_duration(self.doc.duration):
+            self.warn(f"invalid duration {self.doc.duration!r}; expected "
+                      "minutes:seconds, like 3:45",
+                      *locations.get("duration", (1, 1)))
         self.doc.url = meta.get("url", "")
         self.doc.date = meta.get("date", "")
         self.doc.copyright = meta.get("copyright", "")

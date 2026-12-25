@@ -30,7 +30,7 @@ export function SongList({
   const needle = foldText(query.trim());
   const charts = needle
     ? set.charts.filter((chart) =>
-        [songTitle(chart), chart.artist, chart.key, prettyKey(chart.key)].some((text) =>
+        [songTitle(chart), chart.artist, chart.key, prettyKey(chart.key), ...(chart.tags ?? [])].some((text) =>
           foldText(text).includes(needle),
         ),
       )
@@ -48,6 +48,14 @@ export function SongList({
     list.current?.querySelectorAll("button")[charts.indexOf(chart)]?.focus();
     onSelect(chart.path);
   };
+
+  /** The dividers before the song `before` (null: the end); not while searching. */
+  const breaks = (before: string | null) =>
+    (needle ? [] : (set.breaks ?? [])).flatMap((item, index) =>
+      item.before === before ? (
+        <li key={`break-${index}`} className="viewer-break">{item.name}</li>
+      ) : [],
+    );
 
   const onRowKey = (event: KeyboardEvent, index: number) => {
     const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: charts.length - 1 }[
@@ -92,7 +100,8 @@ export function SongList({
         <span className="viewer-set-count">{set.charts.length}</span>
       </h2>
       <ul ref={list} className="viewer-rows">
-        {charts.map((chart, index) => (
+        {charts.flatMap((chart, index) => [
+          ...breaks(chart.path),
           <li key={chart.path}>
             <button
               type="button"
@@ -102,14 +111,19 @@ export function SongList({
               onClick={() => onSelect(chart.path)}
               onKeyDown={(event) => onRowKey(event, index)}
             >
+              {set.compilation && (
+                <span className="viewer-row-number">
+                  {(set.order?.indexOf(chart.path) ?? set.charts.indexOf(chart)) + 1}
+                </span>
+              )}
               <span className="viewer-row-text">
                 <span className="viewer-row-title">{songTitle(chart)}</span>
                 <span className="viewer-row-artist">{chart.artist}</span>
               </span>
               <span className="viewer-row-key">{prettyKey(chart.key)}</span>
             </button>
-          </li>
-        ))}
+          </li>,
+        ]).concat(breaks(null))}
       </ul>
       {!charts.length && (
         <p className="viewer-none" role="status">

@@ -400,6 +400,7 @@ export function CodeMirrorEditor() {
       let options = completionOptions(
         callbacksRef.current.vocabulary,
         insideFrontMatter(before),
+        before.slice(before.lastIndexOf("\n") + 1),
       );
       if (!insideFrontMatter(before)) {
         const source = context.state.doc.toString();

@@ -213,6 +213,7 @@ export const FRONT_MATTER_FIELDS = [
   { key: "tempo", label: "Tempo", type: "text", placeholder: "120" },
   { key: "time", label: "Time", type: "text", placeholder: "4/4" },
   { key: "feel", label: "Feel", type: "text", placeholder: "Shuffle" },
+  { key: "duration", label: "Duration", type: "text", placeholder: "3:45" },
   { key: "map", label: "Song map", type: "text", placeholder: "auto, or I V C V C" },
   { key: "url", label: "URL", type: "text" },
   { key: "date", label: "Date", type: "text", placeholder: "YYYY-MM-DD" },

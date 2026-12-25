@@ -1,4 +1,5 @@
 import { version } from "../../package.json";
+import { LibraryBackup } from "./LibraryBackup";
 import { ThemeEditor, ThemeGallery } from "./ThemeEditor";
 import { useEditor } from "../app/store";
 import {
@@ -255,6 +256,15 @@ export function AppSettingsWindow() {
     row.onReset = () => update({ [key]: DEFAULT_PREFERENCES[key] });
   }
 
+  const library: SettingsRow[] = [
+    {
+      id: "backup",
+      label: "Backup",
+      hint: "One zip with all charts, folders and compilations. Restoring adds what is missing and never overwrites.",
+      below: <LibraryBackup />,
+    },
+  ];
+
   const about: SettingsRow[] = [
     {
       id: "version",
@@ -287,6 +297,7 @@ export function AppSettingsWindow() {
     { id: "appearance", label: "Appearance", rows: appearance, content: <ThemeEditor /> },
     { id: "layout", label: "Layout", rows: layout },
     { id: "compile-save", label: "Compile and save", rows: compileAndSave },
+    { id: "library", label: "Library", rows: library },
     { id: "about", label: "About", rows: about },
   ];
 

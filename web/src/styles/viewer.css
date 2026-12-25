@@ -16,6 +16,8 @@
 .viewer-row:hover { background: var(--hover); }
 .viewer-row[aria-current="true"] { background: var(--selected); }
 .viewer-row:focus-visible { outline-offset: -2px; }
+.viewer-row-number { flex: none; min-width: 2ch; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.viewer-break { margin: var(--sp-3) 0 var(--sp-1); padding: 0 var(--sp-2) var(--sp-1); overflow: hidden; border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: var(--fs-sm); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; list-style: none; }
 .viewer-row-text { display: grid; flex: 1; min-width: 0; }
 .viewer-row-title, .viewer-row-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viewer-row-title { font-weight: 600; }
@@ -183,7 +185,7 @@ button.viewer-upnext:focus-visible { outline-offset: -2px; }
   .print-sheet { display: block; }
   .print-sheet > div { overflow: hidden; break-after: page; }
   .print-sheet > div:last-child { break-after: auto; }
-  .print-sheet canvas { display: block; width: 100%; height: 100%; }
+  .print-sheet :is(canvas, img) { display: block; width: 100%; height: 100%; }
 }
 
 /* -- phones and tablets --------------------------------------------- */

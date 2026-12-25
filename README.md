@@ -14,6 +14,7 @@ To install the command-line tool from a checkout:
     pip install -e .
     chordc input.txt -o out.pdf                 # writes out.pdf
     chordc a.txt b.txt -o book.pdf               # one PDF, each chart on a new page
+    chordc setlist a.txt b.txt -o list.pdf       # one-page stage set list (--title)
     chordc input.txt -o out.pdf --transpose 2    # +2 semitones
     chordc input.txt -o out.pdf --html           # optional HTML preview
     chordc input.txt -o out.pdf --font-size S    # XL / L / M / S / XS preset
@@ -40,11 +41,12 @@ matter for title/artist/kicker/key.
 Explicit CLI flags win over the chart's front matter, which wins over the
 config file (`chordc.yaml`, `.chordc.yaml`, `--config FILE`), which wins over
 the built-in defaults. Front matter fills `title`, `artist`, `kicker`, `key`,
-`capo`, `tempo`, `time`, `feel`, `url`, `date`, `copyright`, `ccli` and inline `lyrics`;
-only `#` comment lines may precede it. It may also carry the chart's layout
-(`paper`, `orientation`, `font_size`, `bars_per_row`, `align`, `chord_font`,
-`text_font`, `section_style`), so it prints the same everywhere. A `tempo` value
-renders a quarter note and `=120` above
+`capo`, `tempo`, `time`, `feel`, `duration`, `url`, `date`, `copyright`, `ccli` and
+inline `lyrics`; only `#` comment lines may precede it. It may also carry the
+chart's layout (`paper`, `orientation`, `font_size`, `bars_per_row`, `align`,
+`chord_font`, `text_font`, `section_style`), so it prints the same everywhere.
+`tags: wedding, swing` labels a chart for the library and is never printed. A
+`tempo` value renders a quarter note and `=120` above
 the artist; `kicker` renders small above
 the title.
 `map: auto` prints the running order with bar counts under the header;
@@ -305,10 +307,30 @@ with title, artist, key, capo, pages and edit time. Search and filter it, drag
 charts between folders, then open, edit, rename, duplicate, move, export or
 delete them.
 
+Search also looks inside the songs: lyric lines, section titles and annotations,
+from the start of a word and three characters or more. Accents and punctuation
+do not matter. A song found that way shows the matching line under its title,
+below the songs found by name.
+
+Search `chords: F G Em Am` or `chords: 4 5 3m 6m` (`4-5-3m-6m`) to list the
+charts playing that progression in any key, with the section it is in. Only the
+distances between the chords count, so `1 4 5` also finds `4 b7 1`. `C` finds
+`C7` and `Cmaj7`, `Em` finds `Em7`; repeated chords count once, `%` and repeats
+are played out, a slash bass matters only if you type it, and a match stays
+inside one section.
+
+A sheet on screen in the viewer for 30 seconds counts as played. The list then
+has a **Played** column ("3 weeks ago · 4×"); sort by it, and again to put the
+songs you have neglected first. The history is kept on this device only.
+
 **New chart** (the button, `Ctrl+N` or the sidebar) writes the file straight
 away, named after the title, into the folder the library or sidebar is showing
 you; an existing name gets a number. The sample stays unsaved until you save it
 (except in Google Drive).
+
+**Add keys** appears while some charts have no `key:`. It proposes one for each
+from its chords (sure, likely or unsure, with the runner-up); change any of
+them, and only the ticked charts are written. Unsure ones start unticked.
 
 Opening a song (double-click, Enter or **Open**) shows its finished sheet beside
 the other songs of the list you came from. There you can change the key for
@@ -346,13 +368,46 @@ of them over the sheet: pick one to jump there.
 Click or tap a chord for its notes and its guitar, ukulele or mandolin shape
 (your choice of instrument is remembered); click elsewhere or press `Esc` to close.
 
+The star on a chart, in the library or above its sheet, marks a **favourite**;
+**Favourites** in the sidebar lists them. They are stored with the compilations,
+not in the chart.
+Charts with `tags:` show them in the list: click one, or pick it in **Tag**, to
+see only those charts. Select charts and choose **Tags** to add or remove them.
+
 A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves
-or deletes the chart. Editing a song from a compilation asks whether to edit the
+or deletes the chart. A compilation is listed in its **Set order**, which the
+sheet view's song list, next/previous and swipe follow: drag the rows, press
+Alt+Up or Alt+Down, or use **Move up** and **Move down** (select a song by
+holding it on a phone). Sorting by another column or searching pauses reordering.
+Editing a song from a compilation asks whether to edit the
 original, which changes it everywhere, or to make a copy for this compilation
-only; the copy is a new chart at the top of the library. Compilations are stored
+only; the copy is a new chart at the top of the library. Named breaks (`Set 2`,
+`Break`, `Encore`) go between songs (**Add break above**, or **Add break at end**
+on the compilation) and are moved, renamed or removed from their **⋯** button.
+They show in the song list and are not songs, so next/previous skips them. They
+are part of the set order: a song moved past one changes set, and songs added
+later go at the end. Sorting by another column or searching hides them.
+Compilations are stored
 in `chordc-compilations.json` in the library folder. Renames and moves made in
-the editor are followed; ones made outside it are not.
+the editor are followed; ones made outside it are not. **Print set list** in a
+compilation's menu (right-click, or ⋯ on touch) saves a one-page PDF in large
+type: number, title, key, capo and tempo, in set order, with its breaks.
+
+A compilation's menu (right-click, or `⋯` on touch) has **Export as one PDF**
+and **Print set**: every song in set order (or as the list is sorted), each on a new page,
+with page numbers running through the set. A contents page with each song's
+number, title, key and page, clickable in the PDF, can be switched off.
+
+The library shows each song's length, and a compilation the total and how many
+songs are untimed. It is the front matter `duration: 3:45` (`m:ss` or
+`h:mm:ss`), else an estimate marked `~` from a numeric `tempo`, `time` and the
+bars as played.
+
+**Settings → Library** backs up the whole library (charts, folders and
+compilations) as one zip, and restores such a zip into the library you have open:
+identical charts are skipped, a different chart or compilation with the same name
+is added as `name (2)`, and nothing is overwritten. A zip can be up to 32 MB.
 
 The same folder is browsed from the editor sidebar, with tabs, rename and
 delete. Tabs live in the top bar next to Compile and the single Export menu. Autosave has three modes in
@@ -518,7 +573,7 @@ app (see [Google Drive](#google-drive)), so that both see the same charts:
 
 Two limits of the browser-only site: Google signs you out after an hour, so you
 sign in again; and charts kept in this browser are lost when its site data is
-cleared, so export the ones that matter or keep them in Drive.
+cleared, so back up the library (**Settings → Library**) or keep it in Drive.
 
 ## Library API
 

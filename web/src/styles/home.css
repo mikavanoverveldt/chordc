@@ -70,21 +70,32 @@
 .home-card { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .home-table-head, .home-row {
   display: grid;
-  grid-template-columns: 16px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px 48px 96px;
+  grid-template-columns: 16px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px var(--time-col,) 48px var(--played,) 96px;
   align-items: center;
   gap: var(--sp-4);
   padding: 0 var(--sp-2);
 }
-.has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px 48px 48px 96px; }
+.has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px 48px var(--time-col,) 48px var(--played,) 96px; }
+.has-time { --time-col: 56px; }
+.has-played { --played: 128px; }
+.home-col-time { color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.home-set-time { margin: 0; padding: 0 var(--sp-4) var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); }
 .home-table-head { flex: none; height: var(--control); margin: 0 var(--sp-2); overflow: hidden; scrollbar-gutter: stable; color: var(--text-muted); font-size: var(--fs-sm); }
 .home-table-head:has(~ [data-testid="home-empty"]) { display: none; }
 .home-sort-button { display: inline-flex; align-items: center; gap: var(--sp-1); padding: 0; border: 0; background: transparent; }
 .home-sort-button:hover, .home-sort-button.is-active { color: var(--text); }
 .home-sort-arrow.is-asc { transform: rotate(180deg); }
+.home-set-heads { display: flex; gap: var(--sp-4); white-space: nowrap; }
 .home-col-capo, .home-col-pages { text-align: right; }
-.home-col-edited { text-align: right; }
+.home-col-edited, .home-col-played { text-align: right; }
+.home-row .home-col-played { overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
+.home-played-count::before { content: " · "; white-space: pre; }
 .home-table { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 0 var(--sp-2) 64px; }
 .home-row { height: 36px; border-radius: var(--radius); cursor: default; user-select: none; }
+.home-break { display: flex; align-items: center; gap: var(--sp-2); min-height: 36px; margin-top: var(--sp-2); padding: 0 var(--sp-2); border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: var(--fs-sm); font-weight: 600; user-select: none; }
+.home-break-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-break-more { min-width: 32px; min-height: 32px; border: 0; border-radius: var(--radius); background: transparent; color: inherit; }
+.home-break-more:hover { background: var(--hover); }
 .home-row:hover { background: var(--hover); }
 .home-row.is-selected { background: var(--selected); }
 .home-row:focus-visible { outline-offset: -2px; }
@@ -96,10 +107,29 @@
   .home-table:has(.is-selected) .home-check-cell input { opacity: 1; }
 }
 .home-title-cell { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+/* The title and what goes under it; the star stays beside them. */
+.home-title-main { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.home-title-line { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 .home-title, .home-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-title { min-width: 0; font-weight: 600; }
+.home-set-number { flex: none; min-width: 2ch; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
 /* Always visible beside a long title, never the larger part. */
 .home-row-book { flex: none; max-width: 40%; overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+/* Why a search found the song, in a line under the title: that row grows. */
+.home-row:has(.home-row-match, .home-row-found), .home .home-row:has(.home-row-match, .home-row-found) { height: auto; min-height: 48px; padding-block: var(--sp-1); }
+.home-row-match, .home-row-found { min-width: 0; overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.home-row-match mark { background: var(--pressed); color: var(--text); }
+.home-tags { display: flex; align-items: center; gap: var(--sp-1); max-width: 100%; min-width: 0; overflow: hidden; }
+/* Tags that do not fit beside the title go under it. */
+.home-title-line:has(.home-tags) { flex-wrap: wrap; row-gap: 2px; }
+.home-title-line:has(.home-tags) .home-title { max-width: calc(100% - 5ch); }
+.home-row:has(.home-tags) { height: auto; min-height: 36px; padding-block: var(--sp-1); }
+.home-tag { min-width: 7ch; max-width: 16ch; padding: 0 var(--sp-2); overflow: hidden; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-muted); font-size: var(--fs-sm); line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.home-tag:hover { background: var(--pressed); color: var(--text); }
+.home-tag[aria-pressed="true"] { border-color: var(--text); color: var(--text); }
+.home-tag:focus-visible { outline-offset: -2px; }
+.home-tag-more { flex: none; color: var(--text-muted); font-size: var(--fs-sm); }
+.home-tag-filter select { max-width: 160px; }
 .home-artist, .home-col-capo, .home-col-pages, .home-edited { color: var(--text-muted); }
 .home-edited { overflow: hidden; font-size: var(--fs-sm); white-space: nowrap; }
 .home-edited-time { grid-area: 1 / 1; overflow: hidden; }
@@ -123,7 +153,17 @@
 .home-row:is(:hover, :focus-visible, :has(:focus-visible)) .home-edit { opacity: 1; pointer-events: auto; }
 .home-row:is(:hover, :focus-visible, :has(:focus-visible)) .home-edited-time { visibility: hidden; }
 .home-row-error { display: inline-flex; color: var(--danger); }
+/* A filled star always shows; with a mouse, an empty one only on the row in play. */
+.favourite { color: var(--text-muted); }
+.favourite[aria-pressed="true"] { color: var(--accent); }
+.home-star { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--control-sm); height: var(--control-sm); margin-left: auto; padding: 0; border: 0; border-radius: var(--radius); background: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .home-star:hover { background: var(--pressed); }
+  .home-row:not(:hover, :focus-within, .is-selected) .home-star[aria-pressed="false"] { opacity: 0; }
+}
 .home-row.is-dragged, .home-row.is-leaving { opacity: 0.4; }
+:is(.home-row, .home-break).is-drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+:is(.home-row, .home-break).is-drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
 
 .home-state { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); min-height: 0; overflow: auto; padding: 48px var(--sp-5); color: var(--text-muted); text-align: center; text-wrap: balance; }
 .home-state strong { color: var(--text); }
@@ -187,8 +227,27 @@
 .home-drag-count { min-width: 20px; padding: 0 var(--sp-1); border-radius: var(--radius); background: var(--text); color: var(--surface); font-size: var(--fs-sm); font-weight: 600; text-align: center; }
 
 @media (max-width: 1100px) {
-  .home-table-head, .home-row, .has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 2.2fr) minmax(0, 1.4fr) 48px 96px; }
+  .home-table-head, .home-row, .has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 2.2fr) minmax(0, 1.4fr) 48px var(--time-col,) var(--played,) 96px; }
   .home-col-capo, .home-col-pages { display: none; }
+}
+@media (min-width: 721px) and (max-width: 900px) {
+  .home-table-head, .home-row { column-gap: var(--sp-2); }
+  .home-table-head, .home-row, .has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 2.8fr) minmax(0, 1.2fr) 40px var(--time-col,) var(--played,) 80px; }
+}
+/* Little room for two times: the rows share one column, which shows Played while sorted by it. */
+@media (max-width: 900px) {
+  .has-played { --played: 56px; }
+  .has-played .home-row :is(.home-col-edited, .home-col-played) { grid-column: -3 / -1; grid-row-start: 1; }
+  .has-played .home-row .home-col-played { visibility: hidden; }
+  .is-by-played .home-row .home-col-played { visibility: visible; }
+  .is-by-played .home-row .home-edited-time { visibility: hidden; }
+  .is-by-played .home-row:is(:hover, :focus-visible, :has(:focus-visible)) .home-col-played { visibility: hidden; }
+}
+/* Narrow: the search box takes its own line. */
+@media (max-width: 900px) {
+  .home-topbar:has(.home-tag-filter) { flex-wrap: wrap; height: auto; }
+  .home-topbar:has(.home-tag-filter) .home-search { flex-basis: 100%; }
+  .home-missing-keys .button-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* Narrow: the rail becomes a header whose folders wrap, and artists sit under titles. */
 @media (max-width: 720px) {
@@ -212,17 +271,25 @@
   .home-topbar { margin: var(--sp-2) 0 0; padding: 0 var(--sp-2); gap: var(--sp-1); }
   .home-topbar-spacer { display: none; }
   .home-search { flex: 1; }
+  .home-tag-filter select { max-width: 120px; }
+  .home-row:has(.home-tags) { min-height: 48px; }
   .home-topbar .button-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .home-topbar .button-caret { display: none; }
   .home-table-head { margin: 0; padding: 0 var(--sp-4); }
-  .home-table-head, .home-row, .has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 1fr) 40px 72px; gap: var(--sp-2); }
+  .home-table-head, .home-row, .has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 1fr) 40px var(--played,) 72px; gap: var(--sp-2); }
   .home-table-head .home-col-artist { display: none; }
   .home-row { height: 48px; grid-template-rows: auto auto; align-content: center; row-gap: 0; }
   .home-row > * { grid-row: 1 / 3; }
   .home-row .home-title-cell { grid-area: 1 / 2; }
+  /* Down into the middle of the row when an artist sits under the title. */
+  .home-title-cell:has(+ .home-artist:not(:empty)) .home-star { translate: 0 8px; }
   .home-row .home-artist { grid-area: 2 / 2; font-size: var(--fs-sm); line-height: 1.3; }
   .home-row .home-col-key { grid-column: 3; }
-  .home-row .home-col-edited { grid-column: 4; }
+  /* No room for another column: the length goes under the key. */
+  .home.has-time { --time-col: ; }
+  .home-table-head .home-col-time { display: none; }
+  .home-row .home-col-time { grid-area: 2 / 3; align-self: start; text-align: left; font-size: var(--fs-sm); line-height: 1.3; }
+  .has-time .home-row .home-col-key { grid-row: 1; align-self: end; }
   .home-selection-bar { width: calc(100% - 16px); bottom: var(--sp-2); padding: var(--sp-2); }
   /* Menus open over the whole bar, so none runs off the screen. */
   .home-move-wrap { position: static; }
@@ -236,13 +303,19 @@
   .home .home-row { height: auto; min-height: 48px; padding-block: var(--sp-1); }
   .home .home-row:hover:not(.is-selected) { background: transparent; }
   .home .home-title { display: -webkit-box; overflow-wrap: anywhere; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .home .home-table-head, .home .home-row { grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px 96px; }
+  .home .home-table-head, .home .home-row { grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px var(--time-col,) var(--played,) 96px; }
   .home .home-check-cell { align-self: stretch; min-height: var(--control); }
   .home .home-check-cell input { width: 20px; height: 20px; }
+  .home .home-tag { line-height: 22px; }
   .home .home-sort-button { min-width: 40px; min-height: var(--control); }
-  .home :is(.home-col-pages, .home-col-edited) .home-sort-button { justify-content: flex-end; }
+  .home .home-break-more { min-width: var(--control); min-height: var(--control); }
+  .home :is(.home-col-pages, .home-col-edited, .home-col-played) .home-sort-button { justify-content: flex-end; }
   .home .home-edit { display: none; }
+  .home .home-star { width: 40px; height: 40px; margin-block: -10px; }
   .home .home-row .home-edited-time { visibility: visible; }
+  /* No Edit button by finger, so nothing takes the time's place. */
+  @media (max-width: 900px) { .home.is-by-played .home-row .home-edited-time { visibility: hidden; } }
+  .home.is-by-played .home-row .home-col-played { visibility: visible; }
 
   .home .home-search input[type="search"], .home .home-select select { font-size: 16px; }
 
@@ -264,8 +337,8 @@
   .home .home-move-menu { left: var(--sp-2); max-width: calc(100% - 16px); max-height: min(260px, 50dvh); }
 }
 @media (pointer: coarse) and (min-width: 1101px) {
-  .home.has-capo :is(.home-table-head, .home-row) { grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px 48px 48px 96px; }
-  .home:not(.has-capo) :is(.home-table-head, .home-row) { grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px 48px 96px; }
+  .home.has-capo :is(.home-table-head, .home-row) { grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px 48px var(--time-col,) 48px var(--played,) 96px; }
+  .home:not(.has-capo) :is(.home-table-head, .home-row) { grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px var(--time-col,) 48px var(--played,) 96px; }
 }
 
 /* Upright phone: one bar of actions, one row of sections, more room for titles. */
@@ -279,14 +352,23 @@
 
   .home .home-topbar .export-menu:has(> button:disabled) { display: none; }
   /* While selecting, Export needs the room. */
-  .home .home-main:has(.home-selection-bar) .home-topbar > .icon-button { display: none; }
+  .home .home-main:has(.home-selection-bar) .home-topbar > :is(.icon-button, .home-missing-keys) { display: none; }
 
   .home .home-table-head { grid-template-columns: 40px minmax(0, 1fr) auto 40px; }
   .home .home-table-head > * { grid-row: 1; }
   .home .home-table-head .home-col-edited { grid-column: 3; }
   .home .home-table-head .home-col-key { grid-column: 4; }
   .home .home-row { grid-template-columns: 40px minmax(0, 1fr) 40px; }
-  .home .home-row .home-col-edited { display: none; }
+  .home .home-row .home-col-edited, .home .home-row .home-col-played { display: none; }
+  .home.has-played .home-table-head { grid-template-columns: 40px minmax(0, 1fr) auto auto 40px; }
+  .home.has-played .home-table-head .home-col-played { grid-column: 3; }
+  .home.has-played .home-table-head .home-col-edited { grid-column: 4; }
+  .home.has-played .home-table-head .home-col-key { grid-column: 5; }
+  .home.is-by-played .home-row { grid-template-columns: 40px minmax(0, 1fr) 96px 40px; }
+  .home.is-by-played .home-row .home-col-played { display: block; grid-column: 3; grid-row: 1 / 3; }
+  .home .home-row .home-played-count { display: block; }
+  .home .home-row .home-played-count::before { content: none; }
+  .home.is-by-played .home-row :is(.home-col-key, .home-col-time) { grid-column: 4; }
 }
 
 /* Phone on its side: the whole rail scrolls instead of a sliver of sections. */

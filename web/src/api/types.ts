@@ -119,19 +119,30 @@ export interface LibraryChart {
   name: string;
   title: string;
   artist: string;
+  /** Front-matter `tags:`, never printed. */
+  tags?: string[];
   key: string;
   capo: number | null;
   tempo?: string;
+  /** Song length; null or absent when untimed. `estimated`: from tempo and bars. */
+  seconds?: number | null;
+  estimated?: boolean;
   pages: number;
   warnings: number;
   errors: number;
   lyrics: boolean;
+  /** Lyric lines, section titles and annotations, for searching. */
+  words?: string[];
   /** Unix seconds from the file mtime. */
   edited: number;
   size: number;
   folder: string;
+  /** Starred in the library; absent otherwise. */
+  favourite?: boolean;
   status: "clean" | "warning" | "error";
   error?: string;
+  /** Only on a chart without a key that has chords. */
+  guess?: { key: string; confidence: "sure" | "likely" | "unsure"; other?: string };
 }
 
 export interface LibraryFolder {
@@ -161,13 +172,19 @@ export interface DriveStatus {
 export interface Compilation {
   id: string;
   name: string;
+  /** In set order. */
   charts: string[];
   /** Members that were made as a copy for this compilation. */
   copies: string[];
+  /** Named dividers in running order, which is the order of `charts`. */
+  breaks?: SetBreak[];
 }
 
+/** "Set 2", "Encore": shown before the song `before`, or after the last one. */
+export type SetBreak = { name: string; before: string | null };
+
 /** A compilation as deleting returns it and creating takes it. */
-export type CompilationBody = { name: string; charts?: { path: string; copy?: boolean }[] };
+export type CompilationBody = { name: string; charts?: { path: string; copy?: boolean }[]; breaks?: SetBreak[] };
 
 export interface LibraryResponse {
   ok: boolean;
@@ -219,6 +236,17 @@ export interface RestoreResponse {
   trash_id: string;
   restored: RestoredFile[];
   renamed: boolean;
+}
+
+export interface RestoreBackupResponse {
+  ok: boolean;
+  /** Charts added, and charts that were here already. */
+  added: number;
+  skipped: number;
+  /** Added under a numbered name. */
+  copies: string[];
+  compilations: number;
+  failures: string[];
 }
 
 export type Provenance = "default" | "config" | "front_matter" | "override";

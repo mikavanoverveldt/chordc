@@ -1,4 +1,5 @@
 import type { Diagnostic, TokenLine, Vocabulary } from "../api/types";
+import { tagCompletions } from "../lib/tags";
 
 export type MarkRange = {
   from: number;
@@ -125,7 +126,10 @@ export type CompletionOption = {
 export function completionOptions(
   vocabulary: Vocabulary | null,
   inFrontMatter: boolean,
+  line = "",
 ): CompletionOption[] {
+  const tags = inFrontMatter ? tagCompletions(line) : null;
+  if (tags) return tags.map((label) => ({ label, type: "text", detail: "tag" }));
   if (!vocabulary) return [];
   if (inFrontMatter) {
     return vocabulary.frontMatterKeys.map((key) => ({
