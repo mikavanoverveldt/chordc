@@ -236,7 +236,8 @@ rest, `.` dot, `~` tie. It warns when the bar is not full.
 non-diatonic degrees follow the written spelling (`F#` -> `#4`, `Bb` -> `b7`).
 Charts without a declared key use C. The config keys `nns_numerals`
 (`arabic`/`roman`) and `nns_minor` (`m`/`dash`/`lower`/`lowercase`) choose the
-style; Roman diminished chords are written lowercase with `°` / `ø`.
+style (in the editor, *Sheet options → Chord notation* has Nashville numbers and
+1 4 5 or I IV V, next to German notes and the diagram instrument); Roman diminished chords are written lowercase with `°` / `ø`.
 
 ## Lyrics page
 

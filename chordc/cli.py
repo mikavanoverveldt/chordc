@@ -200,8 +200,6 @@ def _settings_from_args(args) -> Settings:
         overrides["text_font"] = args.text_font
     if args.diagram_dict:
         overrides["diagram_dict"] = args.diagram_dict
-        if args.diagram_dict == "none":
-            overrides["show_diagrams"] = False
     if args.chord_legend:
         overrides["chord_legend"] = True
     if args.no_footer:

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Sheet options → Chord notation** has a diagram instrument, Nashville numbers (1 4 5 or I IV V) and German notes (H and B); these were command line only.
+- Fixed: German minor keys such as `Bm`, Nashville numbers with German notes, and diagrams still drawn with the instrument set to None.
 - Simpler appearance settings: **System**, **Light** or **Dark** and eight accent colours, in place of custom themes.
 - **Demo sheets**: five charts that show everything chordc can do, in place of the single sample. Nothing is added to your library until you save one, and a bar above an open demo steps to the previous or next one.
 - Fixed: `[ C G ]` with spaces keeps its closing bracket, `C△` means Cmaj7, chords in `[C G]` follow when you transpose the chart text, and `To Coda` or `D.C.` no longer touches the text line above it in large print.

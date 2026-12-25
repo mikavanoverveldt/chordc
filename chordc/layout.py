@@ -183,7 +183,8 @@ class Layout:
         if self.capo_shapes:
             # sounding chords -> shapes the player fingers with the capo on
             self.transpose -= self.capo
-        self.show_diagrams = show_diagrams and settings.show_diagrams
+        self.show_diagrams = (show_diagrams and settings.show_diagrams
+                              and settings.diagram_dict != "none")
         self.chord_style = ChordStyle(maj7_style=settings.maj7_style,
                                       minor_style=settings.minor_style,
                                       dim_style=settings.dim_style,

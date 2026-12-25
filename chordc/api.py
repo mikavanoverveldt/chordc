@@ -280,7 +280,8 @@ def chord_info(name: str, style: Any = None, key: Optional[str] = None) -> dict:
     }
     if key:
         try:
-            item["nns"] = chord.to_nns(note_to_pc(_key_tonic(key)))
+            item["nns"] = chord.to_nns(
+                note_to_pc(_key_tonic(key), german_read), german=german_write)
         except (ValueError, TypeError) as exc:
             return {"ok": False, "input": name, "error": str(exc)}
     dictionary = options.get("diagram_dict") or "guitar"

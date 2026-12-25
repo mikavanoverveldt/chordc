@@ -85,6 +85,8 @@ b- Transpose
 b- Chord notation and Fonts
 - Simpler chords, how to write maj7, minor, diminished and half-diminished.
 - Chords in this song draws every shape. Color per chord colours them.
+- Also: diagram instrument (ukulele, bass...), Nashville numbers (1 4 5, I IV V)
+- and German H and B notes, where a written B means B flat.
 
 +
 : Stage
@@ -105,10 +107,8 @@ b- Chord notation and Fonts
 
 : Command line
 - Only the command line has these (see the README):
-- number chords (--nns) and German H and B (--note-writing german)
-- ukulele, mandolin and bass diagrams (--diagram-dict), or none
 - a contents page (--toc), one page (--one-page), footer and page numbers
 - chordc lint, watch, transpose, text, setlist, serve and app
 - A config file, chordc.yaml, sets grid margins (offset_left, offset_right),
-- turns the colour palette off, picks Nashville styles and the lyrics text size.
-- With --note-reading german you type H for B, and B for B flat.
+- turns the colour palette off, picks how Nashville minors look and the lyrics
+- text size.

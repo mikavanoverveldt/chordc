@@ -9,6 +9,13 @@ type Choice = [value: string, label: string];
 
 const textFonts: Choice[] = [["PatrickHand", "Patrick Hand"], ["BonaNova", "Serif"], ["Inter", "Sans serif"]];
 const chordFonts: Choice[] = [["chordsheet-font", "Chord sheet"], ...textFonts];
+const instruments: Choice[] = [["guitar", "Guitar"], ["ukulele", "Ukulele"], ["mandolin", "Mandolin"], ["dadgad", "DADGAD guitar"],
+  ["bass", "Bass (4 strings)"], ["bass5", "Bass (5 strings)"], ["none", "None"]];
+/** One control for reading and writing German note names. */
+const NOTE_KEYS = ["note_reading", "note_writing"];
+const NNS_KEYS = ["nns", "nns_numerals"];
+/** Rows that stand for several options: a reset clears them all, hidden ones too. */
+const ROW_KEYS: Record<string, string[]> = { german_notes: NOTE_KEYS, nns: NNS_KEYS };
 
 /** What the on-screen keyboard should offer for a field. */
 function keyboardHints(name: string): InputHTMLAttributes<HTMLInputElement> {
@@ -123,6 +130,20 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       <input aria-label={label} type="color" value={text(name, fallback)} onChange={e => editor.setOption(name, e.target.value)} />
       <code>{text(name, fallback)}</code>
     </span>);
+  const germanNotes = (): SettingsRow => {
+    const read = text("note_reading", "international");
+    const write = text("note_writing", "international");
+    return {
+      id: "german_notes", label: "German notes (H and B)",
+      // A config file can set only one of the two: then neither choice is selected.
+      hint: read === write ? "A written B then means B flat"
+        : "Your config file sets only reading or writing. On sets both: a written B then means B flat",
+      control: <Segmented label="German notes (H and B)" choices={[["international", "Off"], ["german", "On"]]}
+        value={read === write ? read : ""} onChange={choice => editor.setOptions(Object.fromEntries(NOTE_KEYS.map(name => [name, choice])))} />,
+      changed: NOTE_KEYS.some(name => editor.options[name] !== undefined),
+      onReset: () => editor.resetChartOverrides(NOTE_KEYS),
+    };
+  };
   const meta = (key: FrontMatterField["key"], group: string): SettingsRow => {
     const field = FRONT_MATTER_FIELDS.find(item => item.key === key)!;
     return {
@@ -183,8 +204,14 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       segmented("hdim_style", "Half-diminished", [["m7b5", "Bm7♭5"], ["circle", "Bø7"]], "m7b5"),
       row("chord_legend", "Chords in this song", undefined,
         <Switch label="Chords in this song" checked={Boolean(value("chord_legend", false))} onChange={checked => editor.setOption("chord_legend", checked)} />),
+      select("diagram_dict", "Diagram instrument", instruments, "guitar"),
       row("color_chords", "Color per chord", undefined,
         <Switch label="Color per chord" checked={Boolean(value("color_chords", false))} onChange={checked => editor.setOption("color_chords", checked)} />),
+      { ...row("nns", "Nashville numbers", undefined,
+        <Switch label="Nashville numbers" checked={Boolean(value("nns", false))} onChange={checked => editor.setOption("nns", checked)} />),
+        onReset: () => editor.resetChartOverrides(NNS_KEYS) },
+      ...(value("nns", false) ? [segmented("nns_numerals", "Number style", [["arabic", "1 4 5"], ["roman", "I IV V"]], "arabic")] : []),
+      germanNotes(),
     ] },
     { id: "fonts", label: "Fonts", rows: [
       select("chord_font", "Chords", chordFonts, "chordsheet-font"),
@@ -199,5 +226,5 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
     subtitle={<span title={tab.name}>{metadata.fields.title || tab.name}</span>}
     sections={sections} onClose={onClose} testId="sheet-options" footerNote={preview}
     onResetSection={id => editor.resetChartOverrides(sections.find(section => section.id === id)!.rows
-      .filter(item => item.onReset && item.changed).map(item => item.id))} />;
+      .filter(item => item.onReset && item.changed).flatMap(item => ROW_KEYS[item.id] ?? [item.id]))} />;
 }

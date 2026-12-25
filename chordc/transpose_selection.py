@@ -91,7 +91,7 @@ def transpose_lines(source: str, semitones: int,
                                 likely if home is None else [home, *likely])
 
     out = transpose_source(source, semitones, german=german,
-                           spell=_key_name(sounding + semitones, False))
+                           spell=_key_name(sounding + semitones, False, german))
     if found:
         new = out.splitlines(keepends=True)
         ending = new[index][len(new[index].rstrip("\r\n")):]

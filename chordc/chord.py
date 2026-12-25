@@ -30,14 +30,18 @@ _NOTE_RE = re.compile(r"^([A-Ga-hH])([#b\u266f\u266d\u266e]*)(.*)$")
 
 
 def note_to_pc(name: str, german: bool = False) -> int:
-    """Pitch class 0-11 of a note name (``C``, ``Bb``, ``F#`` …)."""
-    if german:
-        name = _GERMAN_READ.get(name, name)
+    """Pitch class 0-11 of a note name (``C``, ``Bb``, ``F#`` …).
+
+    Anything after the note (``m``, `` minor``) is ignored.  ``german`` reads
+    a ``B`` without accidental as B flat (``H`` is B natural either way).
+    """
     m = _NOTE_RE.match(name)
     if not m:
         raise ValueError(f"not a note name: {name!r}")
     letter, acc, _rest = m.groups()
     pc = _LETTER_PC[letter.upper()]
+    if german and letter.upper() == "B" and not acc:
+        pc -= 1
     for sign in acc:                            # supports ## / bb as well
         pc += _ACCIDENTALS[sign]
     return pc % 12
@@ -87,6 +91,8 @@ def key_prefers_flats(key: Optional[str], german: bool = False
         return True
     if "#" in tonic or "\u266f" in tonic:
         return False
+    if german and tonic.startswith("B") and (not minor or len(tonic) == 1):
+        return True                          # German B is B flat
     try:
         pc = note_to_pc(tonic, german)
     except ValueError:
@@ -408,25 +414,25 @@ class Chord:
         if self.blank:
             if not self.bass:
                 return []
-            bass = _nns_note(self.bass, key_pc, german, style)
+            bass = _nns_note(self.bass, key_pc, style)
             return [("/", ROOT)] + _num_parts(
                 bass if bass is not None else self.bass, display)
-        if _degree_parts(self.root, key_pc, german, style.accidental) is None:
+        if _degree_parts(self.root, key_pc, style.accidental) is None:
             return (self.parts(german=german) if display
                     else [(self.text(german=german), ROOT)])
 
-        body = _nns_numeral(self.root, key_pc, german, style)
+        body = _nns_numeral(self.root, key_pc, style)
         suffix = self.suffix
         marker = ""
         if self.quality == MINOR:
             lower = (style.numerals == "roman"
                      and style.minor in ("lower", "lowercase"))
-            body = _nns_numeral(self.root, key_pc, german, style, lower=lower)
+            body = _nns_numeral(self.root, key_pc, style, lower=lower)
             suffix = _strip_minor(suffix)
             if not lower:
                 marker = "-" if style.minor == "dash" else "m"
         elif self.quality == DIM:
-            body = _nns_numeral(self.root, key_pc, german, style,
+            body = _nns_numeral(self.root, key_pc, style,
                                 lower=style.numerals == "roman")
             if suffix.startswith("dim7"):
                 suffix = "7" + suffix[4:]
@@ -434,7 +440,7 @@ class Chord:
                 suffix = suffix[3:]
             marker = "\u00b0"
         elif self.quality == HDIM:
-            body = _nns_numeral(self.root, key_pc, german, style,
+            body = _nns_numeral(self.root, key_pc, style,
                                 lower=style.numerals == "roman")
             suffix = suffix.replace("m7b5", "7", 1)
             marker = "\u00f8"
@@ -452,7 +458,7 @@ class Chord:
                 out.append((" ", ROOT))
                 out.extend(_split_suffix_parts(suffix, power=False))
         if self.bass:
-            bass = _nns_note(self.bass, key_pc, german, style)
+            bass = _nns_note(self.bass, key_pc, style)
             out.append(("/", ROOT))
             out.extend(_num_parts(bass if bass is not None else self.bass,
                                   display))
@@ -566,7 +572,7 @@ _NNS_SHARP = {0: (1, 0), 1: (1, 1), 2: (2, 0), 3: (2, 1), 4: (3, 0),
               10: (6, 1), 11: (7, 0)}
 
 
-def _degree_parts(note: Optional[str], key_pc: int, german: bool = False,
+def _degree_parts(note: Optional[str], key_pc: int,
                   accidental: str = "auto"):
     """``(diatonic degree, alteration)`` of ``note`` in the key, or ``None``.
 
@@ -578,7 +584,7 @@ def _degree_parts(note: Optional[str], key_pc: int, german: bool = False,
     if note is None:
         return None
     try:
-        pc = note_to_pc(note, german)
+        pc = note_to_pc(note)
     except ValueError:
         return None
     iv = (pc - key_pc) % 12
@@ -587,27 +593,24 @@ def _degree_parts(note: Optional[str], key_pc: int, german: bool = False,
     if accidental == "b":
         return _NNS_FLAT[iv]
     if iv in (1, 3, 6, 8, 10):
-        text = note
-        if german:
-            text = _GERMAN_READ.get(text, text)
-        if "#" in text or "\u266f" in text:
+        if "#" in note or "\u266f" in note:
             return _NNS_SHARP[iv]
     return _NNS_FLAT[iv]
 
 
-def _degree(note: str, key_pc: int, german: bool = False) -> Optional[str]:
+def _degree(note: str, key_pc: int) -> Optional[str]:
     """Interval of ``note`` from the key, as a 1-based degree string."""
-    parts = _degree_parts(note, key_pc, german)
+    parts = _degree_parts(note, key_pc)
     if parts is None:
         return None
     num, alter = parts
     return ("b" if alter < 0 else "#" if alter > 0 else "") + str(num)
 
 
-def _nns_numeral(note: Optional[str], key_pc: int, german: bool,
+def _nns_numeral(note: Optional[str], key_pc: int,
                  style: NNSStyle, lower: bool = False) -> str:
     """The bare numeral (without accidental) for ``note``."""
-    parts = _degree_parts(note, key_pc, german, style.accidental)
+    parts = _degree_parts(note, key_pc, style.accidental)
     if parts is None:
         return note or ""
     num, alter = parts
@@ -621,12 +624,12 @@ def _nns_numeral(note: Optional[str], key_pc: int, german: bool,
     return acc + body
 
 
-def _nns_note(note: Optional[str], key_pc: int, german: bool,
+def _nns_note(note: Optional[str], key_pc: int,
               style: NNSStyle) -> Optional[str]:
     """Nashville numeral for a slash bass, or ``None`` if unparseable."""
-    if not note or _degree_parts(note, key_pc, german, style.accidental) is None:
+    if not note or _degree_parts(note, key_pc, style.accidental) is None:
         return None
-    return _nns_numeral(note, key_pc, german, style)
+    return _nns_numeral(note, key_pc, style)
 
 
 # --------------------------------------------------------------------------

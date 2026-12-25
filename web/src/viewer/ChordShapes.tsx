@@ -9,6 +9,8 @@ const NAMES: Record<string, string> = {
   ukulele: "Ukulele",
   mandolin: "Mandolin",
   dadgad: "DADGAD",
+  bass: "Bass",
+  bass5: "5-string bass",
 };
 const MARGIN = 8;
 
