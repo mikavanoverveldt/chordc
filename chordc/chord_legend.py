@@ -86,14 +86,20 @@ def draw_chord_legend(lay) -> None:
             it, d, label, parts = chords[i]
             mid = lay.staff_left + col * cell + cell / 2.0
             meta = {"role": "diagram_title", "line": 0}
+            # with a colour per chord, the strip is the key to the colours
+            colored = lay.s.color_chords
+            ink = lay._chord_color(it) if colored else lay.s.font_color
             lay._cur.prims.append(Prim(
                 "text", mid - widths[i] / 2.0, base,
                 text=label, font="chord", size=size,
-                color=lay.s.font_color, parts=parts, meta=meta))
+                color=ink, parts=parts, meta=meta))
             lay._voicing_marks(lay.chord_of(it), mid + widths[i] / 2.0,
-                               base - size * 0.6, lay.s.font_color)
+                               base - size * 0.6, ink)
+            mark = len(lay._cur.prims)
             lay._diagram_prims(d, mid - extents[i][0] / 2.0,
                                lay._y + label_h, gap)
+            if colored:
+                lay._color_shape(mark, ink)
         lay._y += height
     lay._y += gap
     lay._above = "other"

@@ -183,6 +183,8 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       segmented("hdim_style", "Half-diminished", [["m7b5", "Bm7♭5"], ["circle", "Bø7"]], "m7b5"),
       row("chord_legend", "Chords in this song", undefined,
         <Switch label="Chords in this song" checked={Boolean(value("chord_legend", false))} onChange={checked => editor.setOption("chord_legend", checked)} />),
+      row("color_chords", "Color per chord", undefined,
+        <Switch label="Color per chord" checked={Boolean(value("color_chords", false))} onChange={checked => editor.setOption("color_chords", checked)} />),
     ] },
     { id: "fonts", label: "Fonts", rows: [
       select("chord_font", "Chords", chordFonts, "chordsheet-font"),

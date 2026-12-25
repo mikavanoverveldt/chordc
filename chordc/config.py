@@ -123,6 +123,7 @@ class Settings:
     note_writing: str = "international"
     spelling: str = "auto"                  # auto | sharps | flats
     color_palette: bool = True
+    color_chords: bool = False              # one colour per distinct chord
 
     # -- nashville number system --------------------------------------
     nns_numerals: str = "arabic"            # arabic | roman

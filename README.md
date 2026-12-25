@@ -77,6 +77,7 @@ entries that match no section (see SPEC.md).
 | `--info-line` | off | print key, time, `feel` and capo under the header |
 | `--keep-sections` | off | a section that would split over two pages but fits on one starts on the next page (setting `keep_sections`) |
 | `--fill-page` | off | share a one-page chart's spare height between sections and rows |
+| `--color-chords` | off | give each distinct chord its own colour |
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
 | `--simplify {triads,sevenths}` | off | beginner chords: triads without slash bass, or up to the seventh; chart and diagrams only |
 | `--no-footer` | off | do not draw the footer line |
@@ -197,6 +198,8 @@ the text and `--warnings-json` emits an array whose items also carry `file`.
 `P0` resets to the default foreground. `N` is a palette index (`1`–`9`, see
 `SPEC.md`). A hex value (`P1 #f53497`) or a CSS colour name (`P1 yellowgreen`)
 may follow the marker. `color_palette: false` in the config disables colours.
+`--color-chords` (Sheet options: Color per chord) colours every distinct
+chord by itself, diagrams included; `pN` marks still win.
 
 ## Nashville numbers
 

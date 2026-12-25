@@ -134,6 +134,8 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="start a section on the next page instead of splitting it")
     p.add_argument("--fill-page", action="store_true",
                    help="spread a one-page chart down the page")
+    p.add_argument("--color-chords", action="store_true",
+                   help="give each distinct chord its own colour")
     p.add_argument("--capo-shapes", action="store_true",
                    help="show chords as capo-relative shapes (front-matter capo)")
     p.add_argument("--simplify", default="", choices=["triads", "sevenths"],
@@ -190,6 +192,8 @@ def _settings_from_args(args) -> Settings:
         overrides["dim_style"] = args.dim_style
     if args.hdim_style:
         overrides["hdim_style"] = args.hdim_style
+    if args.color_chords:
+        overrides["color_chords"] = True
     if args.chord_font:
         overrides["chord_font"] = args.chord_font
     if args.text_font:
