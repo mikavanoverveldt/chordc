@@ -32,6 +32,7 @@ import {
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { SelectionMenu } from "./home/SelectionMenu";
 import { useSetOrder } from "./home/setOrder";
+import { useSetBreaks } from "./home/useSetBreaks";
 import { ExportMenu } from "./ExportMenu";
 import { FolderButton } from "./FolderButton";
 import { LibraryDeleteDialog } from "./LibraryDeleteDialog";
@@ -222,16 +223,29 @@ export function HomeScreen({
     () => visibleCharts(charts, library?.recent ?? [], section, keyFilter, query, shownSort, books),
     [books, charts, keyFilter, library?.recent, query, section, shownSort],
   );
-  // Songs are only moved while the list shows the whole set in its own order.
+  // Songs are only moved, and breaks only shown, while the list is the whole set in its own order.
+  const wholeSet =
+    !!openBook && shownSort.field === "set" && !query.trim() && keyFilter === "any";
   const setOrder = useSetOrder({
     book: openBook,
-    active: shownSort.field === "set" && !query.trim() && keyFilter === "any",
+    active: wholeSet,
     rows,
     tableRef,
     setLibrary,
     reload: () => load(false),
     toast,
   });
+  const setBreaks = useSetBreaks({
+    book: wholeSet ? openBook : undefined,
+    reload: () => load(false),
+    toast,
+    say: setDropMessage,
+  });
+  const addBreakAbove = (path: string) => {
+    setBarMenu(null);
+    setSelectedPaths([]);
+    void setBreaks.add(openBook!, path);
+  };
 
   const visiblePaths = useMemo(() => rows.map((chart) => chart.path), [rows]);
   const allVisibleSelected =
@@ -355,6 +369,7 @@ export function HomeScreen({
     label: sectionLabel(section, library?.folders ?? [], books),
     charts: rows,
     compilation: openBook?.id,
+    breaks: wholeSet ? openBook?.breaks : undefined,
   });
 
   const openChart = (path: string) => {
@@ -517,6 +532,7 @@ export function HomeScreen({
             id: book.id,
             add: back.map((path) => ({ path, copy: book.copies.includes(path) })),
             order: book.charts,
+            ...(book.breaks && { breaks: book.breaks }),
           });
           await load(false);
           setSelectedPaths(back);
@@ -885,6 +901,14 @@ export function HomeScreen({
               disabled: !setOrder.canStep(selectedPaths, step),
               run: () => setOrder.step(selectedPaths, step),
             }))
+          : []),
+        ...(wholeSet
+          ? [{
+              id: "break",
+              label: "Add break above…",
+              disabled: selectedCharts.length !== 1,
+              run: () => addBreakAbove(selectedCharts[0].path),
+            }]
           : []),
         ...(openBook
           ? [
@@ -1290,7 +1314,8 @@ export function HomeScreen({
                   place.scrollTop = event.currentTarget.scrollTop;
                 }}
               >
-                {rows.map((chart, index) => (
+                {rows.flatMap((chart, index) => [
+                  ...setBreaks.rows(chart.path, (id) => setOrder.dropTarget(id, endDrag)),
                   <div
                     key={chart.path}
                     role="row"
@@ -1386,8 +1411,8 @@ export function HomeScreen({
                       <span className="home-edited-time">{relativeTime(chart.edited)}</span>
                       <RowEdit title={chart.title} onEdit={() => void editChart(chart.path)} />
                     </span>
-                  </div>
-                ))}
+                  </div>,
+                ]).concat(setBreaks.rows(null, (id) => setOrder.dropTarget(id, endDrag)))}
               </div>
             )}
 
@@ -1497,6 +1522,16 @@ export function HomeScreen({
                         {copyLabel}
                       </button>
                     )}
+                    {wholeSet && selectedCharts.length === 1 && (
+                      <button
+                        type="button"
+                        className="button"
+                        onClick={() => addBreakAbove(selectedCharts[0].path)}
+                        data-testid="home-action-break"
+                      >
+                        Add break above
+                      </button>
+                    )}
                     {openBook && (
                       <button
                         type="button"
@@ -1546,6 +1581,8 @@ export function HomeScreen({
           />
         )}
 
+        {setBreaks.menu}
+
         {bookMenu && (
           <ContextMenu
             x={bookMenu.x}
@@ -1553,6 +1590,12 @@ export function HomeScreen({
             label={`Actions for ${bookMenu.book.name}`}
             items={[
               { id: "rename", label: "Rename", run: () => void renameBook(bookMenu.book) },
+              {
+                id: "break",
+                label: "Add break at end…",
+                disabled: !bookMenu.book.charts.length,
+                run: () => void setBreaks.add(bookMenu.book, null),
+              },
               { id: "delete", label: "Delete", run: () => void deleteBook(bookMenu.book) },
             ]}
             onClose={() => setBookMenu(null)}

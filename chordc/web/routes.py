@@ -208,7 +208,8 @@ def _post(host, path: str, read_json: ReadJson) -> Response:
     if path == "/api/compilations":
         data = read_json()
         return json_response(host.app.create_compilation(data.get("name"),
-                                                         data.get("charts")))
+                                                         data.get("charts"),
+                                                         data.get("breaks")))
     if path == "/api/compilations/copy":
         data = read_json()
         return json_response(host.app.copy_for_compilation(
@@ -242,7 +243,8 @@ def _put(host, path: str, read_json: ReadJson) -> Response:
         data = read_json()
         return json_response(host.app.update_compilation(
             data.get("id"), data.get("name"),
-            data.get("add"), data.get("remove"), data.get("order")))
+            data.get("add"), data.get("remove"), data.get("order"),
+            data.get("breaks")))
     raise FileNotFoundError("not found")
 
 

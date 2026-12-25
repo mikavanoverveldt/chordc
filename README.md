@@ -258,7 +258,13 @@ Alt+Up or Alt+Down, or use **Move up** and **Move down** (select a song by
 holding it on a phone). Sorting by another column or searching pauses reordering.
 Editing a song from a compilation asks whether to edit the
 original, which changes it everywhere, or to make a copy for this compilation
-only; the copy is a new chart at the top of the library. Compilations are stored
+only; the copy is a new chart at the top of the library. Named breaks (`Set 2`,
+`Break`, `Encore`) go between songs (**Add break above**, or **Add break at end**
+on the compilation) and are moved, renamed or removed from their **⋯** button.
+They show in the song list and are not songs, so next/previous skips them. They
+are part of the set order: a song moved past one changes set, and songs added
+later go at the end. Sorting by another column or searching hides them.
+Compilations are stored
 in `chordc-compilations.json` in the library folder. Renames and moves made in
 the editor are followed; ones made outside it are not.
 

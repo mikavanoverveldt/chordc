@@ -1,4 +1,4 @@
-import type { LibraryChart } from "../api/types";
+import type { LibraryChart, SetBreak } from "../api/types";
 
 /** The list a song was opened from, in display order. */
 export type SongSet = {
@@ -8,4 +8,6 @@ export type SongSet = {
   compilation?: string;
   /** That compilation's set order, which numbers the songs however they are listed. */
   order?: string[];
+  /** That compilation's dividers; the charts are then in its running order. */
+  breaks?: SetBreak[];
 };

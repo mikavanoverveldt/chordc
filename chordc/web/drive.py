@@ -28,6 +28,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
+from .breaks import shift_breaks
 from .preferences import (PREFERENCES_FILENAME, default_preferences,
                           save_preferences)
 from .service import (TEXT_SUFFIXES, ConflictError, EditorService,
@@ -1144,13 +1145,17 @@ class DriveService(EditorService):
             paths = self._chart_paths()
         for book in data["compilations"]:
             charts: dict[str, dict] = {}
+            stays = []
             for chart in book["charts"]:
+                stays.append(False)
                 ident = chart.get("id")
                 if isinstance(ident, str) and ident in paths:
                     chart = {**chart, "path": paths[ident]}
                 elif replaced(chart):
                     continue
+                stays[-1] = chart["path"] not in charts
                 charts.setdefault(chart["path"], chart)
+            shift_breaks(book, stays)
             book["charts"] = list(charts.values())
         return data
 

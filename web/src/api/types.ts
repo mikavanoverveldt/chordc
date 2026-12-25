@@ -112,10 +112,15 @@ export interface Compilation {
   charts: string[];
   /** Members that were made as a copy for this compilation. */
   copies: string[];
+  /** Named dividers in running order, which is the order of `charts`. */
+  breaks?: SetBreak[];
 }
 
+/** "Set 2", "Encore": shown before the song `before`, or after the last one. */
+export type SetBreak = { name: string; before: string | null };
+
 /** A compilation as deleting returns it and creating takes it. */
-export type CompilationBody = { name: string; charts?: { path: string; copy?: boolean }[] };
+export type CompilationBody = { name: string; charts?: { path: string; copy?: boolean }[]; breaks?: SetBreak[] };
 
 export interface LibraryResponse {
   ok: boolean;

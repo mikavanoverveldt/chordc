@@ -86,6 +86,10 @@
 .home-col-edited { text-align: right; }
 .home-table { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 0 var(--sp-2) 64px; }
 .home-row { height: 36px; border-radius: var(--radius); cursor: default; user-select: none; }
+.home-break { display: flex; align-items: center; gap: var(--sp-2); min-height: 36px; margin-top: var(--sp-2); padding: 0 var(--sp-2); border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: var(--fs-sm); font-weight: 600; user-select: none; }
+.home-break-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-break-more { min-width: 32px; min-height: 32px; border: 0; border-radius: var(--radius); background: transparent; color: inherit; }
+.home-break-more:hover { background: var(--hover); }
 .home-row:hover { background: var(--hover); }
 .home-row.is-selected { background: var(--selected); }
 .home-row:focus-visible { outline-offset: -2px; }
@@ -126,8 +130,8 @@
 .home-row:is(:hover, :focus-visible, :has(:focus-visible)) .home-edited-time { visibility: hidden; }
 .home-row-error { display: inline-flex; color: var(--danger); }
 .home-row.is-dragged, .home-row.is-leaving { opacity: 0.4; }
-.home-row.is-drop-before { box-shadow: inset 0 2px 0 var(--accent); }
-.home-row.is-drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+:is(.home-row, .home-break).is-drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+:is(.home-row, .home-break).is-drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
 
 .home-state { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); min-height: 0; overflow: auto; padding: 48px var(--sp-5); color: var(--text-muted); text-align: center; text-wrap: balance; }
 .home-state strong { color: var(--text); }
@@ -244,6 +248,7 @@
   .home .home-check-cell { align-self: stretch; min-height: var(--control); }
   .home .home-check-cell input { width: 20px; height: 20px; }
   .home .home-sort-button { min-width: 40px; min-height: var(--control); }
+  .home .home-break-more { min-width: var(--control); min-height: var(--control); }
   .home :is(.home-col-pages, .home-col-edited) .home-sort-button { justify-content: flex-end; }
   .home .home-edit { display: none; }
   .home .home-row .home-edited-time { visibility: visible; }
