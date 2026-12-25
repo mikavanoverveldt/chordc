@@ -21,6 +21,8 @@ export interface EditorHandle {
   /** False when `transpose` would move the whole chart. */
   hasSelectedLines(): boolean;
   toggleComment(): void;
+  /** Strums the chord at the cursor, if it is on one. */
+  hearChord(): void;
   getValue(): string;
   getCursorLine(): number;
 }

@@ -305,6 +305,11 @@ degrees count from the tonic's major scale (in A minor, C is `b3`), and a chart
 without a key uses C. On a Mac, Option combinations that type `[ ] | #` and the
 like keep typing them.
 
+`Alt`+click a chord in the source, or press `Alt+Enter` with the cursor on it
+(also **Hear chord** in the right-click menu, `♪` above a phone keyboard), to
+strum it: slash bass included, at the pitch that sounds with the sheet's
+transposition and capo (with capo shapes the written chord already sounds).
+
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
 Source line numbers start after the metadata block; **Settings → Layout →

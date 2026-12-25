@@ -43,7 +43,7 @@ import {
   unfoldAll,
   unfoldEffect,
 } from "@codemirror/language";
-import type { Diagnostic, TokenLine } from "../api/types";
+import type { Diagnostic, OptionValues, TokenLine } from "../api/types";
 import { useEditor } from "../app/store";
 import {
   completionOptions,
@@ -62,6 +62,8 @@ import { isTouch } from "../lib/touch";
 import { frontMatterLineCount, readsGerman } from "../lib/frontmatter";
 import { selectedLines, transposeKeys, transposeSelection } from "./transposeSelection";
 import { degreeKeys, NO_KEY_MESSAGE } from "../lib/degrees";
+import { hearChord, hearChordExtension } from "../lib/hearChord";
+import { stopAll } from "../lib/audio";
 
 const setTokens = StateEffect.define<TokenLine[]>();
 const setDiagnostics = StateEffect.define<Diagnostic[]>();
@@ -437,6 +439,11 @@ export function CodeMirrorEditor() {
     const blank = !restored && doc.endsWith("\n: Verse\n");
 
     const touch = isTouch();
+    // Sounds follow the sheet's note reading, wherever that is set.
+    const hearOptions = (): OptionValues => {
+      const { compileOptions, german } = callbacksRef.current;
+      return german ? { ...compileOptions, note_reading: "german" } : compileOptions;
+    };
     const transpose = (semitones: number) => {
       const view = viewRef.current;
       const { toast, compileOptions } = callbacksRef.current;
@@ -487,6 +494,8 @@ export function CodeMirrorEditor() {
           () => callbacksRef.current.toast(NO_KEY_MESSAGE),
           () => callbacksRef.current.german,
         ),
+        // Before the default keys, which also know Alt+Enter in the search panel.
+        hearChordExtension(hearOptions),
         keymap.of([
           indentWithTab,
           ...transposeKeys(transpose),
@@ -624,6 +633,9 @@ export function CodeMirrorEditor() {
       toggleComment() {
         toggleComment(view);
       },
+      hearChord() {
+        void hearChord(view, view.state.selection.main.head, hearOptions());
+      },
       getValue() {
         return view.state.doc.toString();
       },
@@ -632,6 +644,7 @@ export function CodeMirrorEditor() {
       },
     };
     return () => {
+      stopAll();
       resized?.disconnect();
       editor.editorRef.current = null;
       view.destroy();
