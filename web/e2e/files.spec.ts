@@ -376,7 +376,7 @@ test("reads a song from a folder, then edits it, without writing the chart", asy
   }
 
   await page.getByTestId("topbar-home").click();
-  const folderButton = page.getByRole("navigation", { name: "Folders" }).getByRole("button", { name: folder });
+  const folderButton = page.getByRole("navigation", { name: "Folders" }).getByTitle(folder, { exact: true });
   await folderButton.click();
   await page.getByTestId(`home-chart-${first.path}`).dblclick();
   const sheet = page.getByRole("region", { name: "Sheet" });
@@ -552,7 +552,7 @@ test("a chart made in a library folder is a file there at once", async ({ page }
   const folder = `new-${Date.now().toString(36)}`;
   page.once("dialog", (dialog) => void dialog.accept(folder));
   await page.getByTestId("home-new-folder").click();
-  const folderButton = page.getByRole("navigation", { name: "Folders" }).getByRole("button", { name: folder });
+  const folderButton = page.getByRole("navigation", { name: "Folders" }).getByTitle(folder, { exact: true });
   await folderButton.click();
 
   const dialog = page.getByTestId("new-chart-dialog");

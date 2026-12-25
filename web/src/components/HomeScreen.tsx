@@ -133,6 +133,7 @@ export function HomeScreen({
   const [anchorPath, setAnchorPath] = useState(place.anchorPath);
   const [barMenu, setBarMenu] = useState<"move" | "add" | null>(null);
   const [bookMenu, setBookMenu] = useState<{ x: number; y: number; book: Compilation } | null>(null);
+  const [folderMenu, setFolderMenu] = useState<{ x: number; y: number; path: string } | null>(null);
   const [setBook, setSetBook] = useState<{ book: Compilation; print: boolean } | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; label: string } | null>(null);
@@ -531,6 +532,20 @@ export function HomeScreen({
       (paths) => void movePaths(paths, folder),
     );
 
+  /** Right-click, the menu key and, by finger, a long press on a sidebar button. */
+  const menuHandlers = (open: (element: HTMLElement, x?: number, y?: number) => void) => ({
+    ...(touch ? longPress(open) : undefined),
+    onContextMenu: (event: React.MouseEvent<HTMLElement>) => {
+      event.preventDefault();
+      open(event.currentTarget, event.clientX, event.clientY);
+    },
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+      if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+      event.preventDefault();
+      open(event.currentTarget);
+    },
+  });
+
   const addToBook = async (book: Compilation, paths: string[]) => {
     setBarMenu(null);
     endDrag();
@@ -674,7 +689,8 @@ export function HomeScreen({
     }
     try {
       const made = await api.create(name, "", true);
-      await load(false);
+      // The tree too: deleting the folder words its warning by it.
+      await refreshLibrary();
       if (paths.length) await movePaths(paths, made.path);
       else editor.toast(`Created folder ${name}`, "success");
     } catch (failure) {
@@ -1115,14 +1131,20 @@ export function HomeScreen({
         <nav className="home-nav" aria-label="Folders">
           {(library?.folders ?? []).map((folder) => {
             const active = section.kind === "folder" && section.path === folder.path;
+            const openMenu = (element: HTMLElement, x = 0, y = 0) => {
+              const rect = element.getBoundingClientRect();
+              element.focus();
+              setFolderMenu({ x: x || rect.left + 24, y: y || rect.bottom, path: folder.path });
+            };
             return (
+              <Fragment key={folder.path}>
               <button
-                key={folder.path}
                 type="button"
                 className={`home-nav-item ${active ? "is-active" : ""} ${dropTarget === folder.path ? "is-drop-target" : ""}`}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setSection({ kind: "folder", path: folder.path })}
                 title={folder.path}
+                {...menuHandlers(openMenu)}
                 {...folderDrop(folder.path, folder.path)}
               >
                 <span>
@@ -1135,6 +1157,17 @@ export function HomeScreen({
                   {charts.filter((chart) => chart.folder === folder.path).length}
                 </span>
               </button>
+              {active && (
+                <button
+                  type="button"
+                  className="home-nav-item home-book-more"
+                  aria-label={`Actions for ${folder.name}`}
+                  onClick={(event) => openMenu(event.currentTarget)}
+                >
+                  ⋯
+                </button>
+              )}
+              </Fragment>
             );
           })}
           {library && library.folders.length === 0 && (
@@ -1160,17 +1193,7 @@ export function HomeScreen({
                 aria-current={active ? "page" : undefined}
                 onClick={() => setSection({ kind: "compilation", id: book.id })}
                 title={book.name}
-                {...(touch ? longPress(openMenu) : undefined)}
-                onContextMenu={(event) => {
-                  event.preventDefault();
-                  openMenu(event.currentTarget, event.clientX, event.clientY);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
-                  event.preventDefault();
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  setBookMenu({ x: rect.left + 24, y: rect.bottom, book });
-                }}
+                {...menuHandlers(openMenu)}
                 {...dropHandlers(
                   key,
                   "copy",
@@ -1783,6 +1806,22 @@ export function HomeScreen({
               { id: "delete", label: "Delete", run: () => void deleteBook(bookMenu.book) },
             ]}
             onClose={() => setBookMenu(null)}
+          />
+        )}
+
+        {folderMenu && (
+          <ContextMenu
+            x={folderMenu.x}
+            y={folderMenu.y}
+            label={`Actions for ${folderMenu.path}`}
+            items={[
+              {
+                id: "delete",
+                label: "Delete",
+                run: () => void editor.deleteEntry(folderMenu.path, refreshLibrary),
+              },
+            ]}
+            onClose={() => setFolderMenu(null)}
           />
         )}
 

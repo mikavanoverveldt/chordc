@@ -1,6 +1,6 @@
 /** Moving into a new folder, and renaming by the title the list shows. */
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { api } from "../api/client";
+import { api, LIBRARY_CHANGED_EVENT } from "../api/client";
 import { EditorProvider, useEditor, type EditorContextValue } from "../app/store";
 import { DEFAULT_PREFERENCES } from "../preferences/schema";
 import { HomeScreen } from "./HomeScreen";
@@ -65,6 +65,51 @@ it("moves the whole selection into a folder made from the Move menu", async () =
   fireEvent.click(screen.getByText("New folder…"));
   await pass();
   expect([...files.keys()]).toEqual(["Gig/a.txt", "Gig/b.txt"]);
+});
+
+it("deletes a Drive folder from its menu, and Undo brings it back", async () => {
+  let there = true;
+  const folders = () => (there ? [{ path: "Gig", name: "Gig" }] : []);
+  vi.mocked(api.tree).mockImplementation(async () => ({
+    folder: "Drive", storage: "drive",
+    entries: folders().map((folder) => ({ ...folder, kind: "folder" })),
+  }) as never);
+  vi.mocked(api.library).mockImplementation(async () => ({
+    folder: "Drive", folders: folders(), compilations: [], recent: [], counts: {}, charts: [],
+  }) as never);
+  const remove = vi.spyOn(api, "remove").mockImplementation(async (path) => {
+    there = false;
+    return { ok: true, path, trash_id: "1" };
+  });
+  const restore = vi.spyOn(api, "restore").mockImplementation(async () => {
+    there = true;
+    return { restored: [{ path: "Gig", kind: "folder" }] } as never;
+  });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  await act(async () => {
+    window.dispatchEvent(new Event(LIBRARY_CHANGED_EVENT));
+    await editor.refreshTree(true);
+  });
+  const folder = () => screen.queryByTitle("Gig");
+  const choose = () => {
+    fireEvent.contextMenu(folder()!);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+  };
+  choose();
+  await pass();
+  expect(confirm.mock.calls[0][0]).toContain("whole folder goes to Google Drive's trash");
+  expect(remove).not.toHaveBeenCalled();
+
+  confirm.mockReturnValue(true);
+  choose();
+  await pass();
+  expect(remove).toHaveBeenCalledWith("Gig");
+  expect(folder()).toBeNull();
+
+  await act(async () => editor.toasts.at(-1)!.action!.run());
+  await pass();
+  expect(restore).toHaveBeenCalledWith("1");
+  expect(folder()).toBeInTheDocument();
 });
 
 it("renames the title shown and the file, keeping unsaved text unsaved", async () => {

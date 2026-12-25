@@ -287,20 +287,21 @@ export function useFiles(
   );
 
   const restore = useCallback(
-    async (trashId: string) => {
+    async (trashId: string, refresh: () => Promise<void>) => {
       try {
         const { restored } = await api.restore(trashId);
-        await refreshTree(true);
+        await refresh();
         toast(`Restored ${restored.map((item) => item.path).join(", ")}`, "success");
       } catch (error) {
         toast("Restore failed: " + errorMessage(error), "error");
       }
     },
-    [refreshTree, toast],
+    [toast],
   );
 
   const deleteEntry = useCallback(
-    async (path: string) => {
+    async (path: string, after?: () => Promise<void>) => {
+      const refresh = after ?? (() => refreshTree(true));
       const unsaved = tabsRef.current.some(
         (tab) => tab.path && isWithin(tab.path, path) && isDirty(tab),
       );
@@ -318,10 +319,10 @@ export function useFiles(
       try {
         const result = await api.remove(path);
         forgetPaths([path], confirmed);
-        await refreshTree(true);
+        await refresh();
         const trashId = result.trash_id;
         const undo = trashId
-          ? { label: "Undo", run: () => void restore(trashId) }
+          ? { label: "Undo", run: () => void restore(trashId, refresh) }
           : undefined;
         toast(`Deleted ${path}`, "success", undo);
       } catch (error) {
