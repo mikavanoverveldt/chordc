@@ -62,5 +62,9 @@ class MarkRow:
     layout: Any             # for ``size``, ``s`` and ``_text_width``
 
 
+from .dynamics import NAMES as _DYNAMICS, draw as _dynamics
+
 #: mark name -> draw function; earlier functions sit nearer the bars
-DRAW: dict[str, Callable[[MarkRow], None]] = {}
+DRAW: dict[str, Callable[[MarkRow], None]] = {
+    **dict.fromkeys(_DYNAMICS, _dynamics),
+}
