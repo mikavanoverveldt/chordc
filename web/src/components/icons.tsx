@@ -33,6 +33,14 @@ export function FolderIcon(props: IconProps) {
   );
 }
 
+export function StarIcon({ filled, ...props }: IconProps & { filled?: boolean }) {
+  return (
+    <svg {...baseProps(props)} fill={filled ? "currentColor" : "none"}>
+      <path d="m8 2.5 1.7 3.45 3.8.55-2.75 2.7.65 3.8L8 11.2 4.6 13l.65-3.8L2.5 6.5l3.8-.55z" />
+    </svg>
+  );
+}
+
 export function BookIcon(props: IconProps) {
   return (
     <svg {...baseProps(props)}>

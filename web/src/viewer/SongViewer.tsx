@@ -11,6 +11,7 @@ import {
 import { useEditor } from "../app/store";
 import { errorMessage } from "../app/toasts";
 import { ExportMenu } from "../components/ExportMenu";
+import { FavouriteButton, setFavourites } from "../components/FavouriteButton";
 import {
   AlertIcon,
   ChevronLeftIcon,
@@ -125,6 +126,19 @@ export function SongViewer(props: SongViewerProps) {
   const chart = set.charts[index];
   const previous = set.charts[index - 1];
   const next = set.charts[index + 1];
+
+  // Stars changed here; the set is only brought up to date on a change of song.
+  const [starred, setStarred] = useState<Record<string, boolean>>({});
+  useEffect(() => setStarred({}), [set]);
+  const star = async (on: boolean) => {
+    setStarred((all) => ({ ...all, [path]: on }));
+    try {
+      await setFavourites([path], on);
+    } catch (failure) {
+      setStarred((all) => ({ ...all, [path]: !on }));
+      toast("Could not change favourites: " + errorMessage(failure), "error");
+    }
+  };
 
   const fit = listHidden
     ? Math.min(WIDE_MAX, desk.width)
@@ -542,6 +556,14 @@ export function SongViewer(props: SongViewerProps) {
           </div>
 
           <div className="viewer-actions">
+            {chart && (
+              <FavouriteButton
+                className="icon-button"
+                title={songTitle(chart)}
+                on={starred[path] ?? !!chart.favourite}
+                onToggle={(on) => void star(on)}
+              />
+            )}
             <button
               type="button"
               className="button viewer-print"

@@ -221,6 +221,9 @@ class EditorService:
     TRASH_DIR = ".chordc-trash"
     TRASH_MAX_AGE = 7 * 24 * 60 * 60
     COMPILATIONS = "chordc-compilations.json"
+    #: Id of the starred charts, kept as one more compilation so that renames,
+    #: moves and deletes follow them.  Listed as each chart's ``favourite``.
+    FAVOURITES = "favourites"
 
     def __init__(self, folder: Path | str, settings: Optional[Settings] = None,
                  config_path: Optional[str] = None):
@@ -689,6 +692,10 @@ class EditorService:
                            add: Any = None, remove: Any = None,
                            order: Any = None, breaks: Any = None) -> dict:
         data = self._load_compilations()
+        if compilation_id == self.FAVOURITES and not any(
+                book["id"] == compilation_id for book in data["compilations"]):
+            data["compilations"].append(
+                {"id": compilation_id, "name": "\u2605", "charts": []})
         book = _find_compilation(data, compilation_id)
         add, remove, order = ([] if value is None else value
                               for value in (add, remove, order))
@@ -890,8 +897,12 @@ class EditorService:
             books = []
             problem = {"compilationsError": str(exc)}
         listed = {chart["path"] for chart in charts}
+        favourites: set[str] = set()
         for book in sorted(books, key=lambda item: item["name"].casefold()):
             present = [c for c in book["charts"] if c["path"] in listed]
+            if book["id"] == self.FAVOURITES:
+                favourites = {c["path"] for c in present}
+                continue
             compilations.append({
                 "id": book["id"], "name": book["name"],
                 "charts": [c["path"] for c in present],
@@ -902,7 +913,8 @@ class EditorService:
             "ok": True,
             "folder": self.label,
             "storage": self.storage,
-            "charts": charts,
+            "charts": [{**c, "favourite": True} if c["path"] in favourites
+                       else c for c in charts],
             "folders": folders,
             "recent": recent,
             "compilations": compilations,

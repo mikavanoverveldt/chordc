@@ -38,6 +38,7 @@ import { useSetBreaks } from "./home/useSetBreaks";
 import { SongLength } from "./home/SongLength";
 import { ExportMenu } from "./ExportMenu";
 import { SetBookDialog } from "./SetBookDialog";
+import { FavouriteButton, setFavourites } from "./FavouriteButton";
 import { FolderButton } from "./FolderButton";
 import { LibraryDeleteDialog } from "./LibraryDeleteDialog";
 import { LibraryRenameDialog } from "./LibraryRenameDialog";
@@ -55,6 +56,7 @@ import {
   RefreshIcon,
   SearchIcon,
   SettingsIcon,
+  StarIcon,
   UploadIcon,
 } from "./icons";
 import type { SongSet } from "../viewer/types";
@@ -526,6 +528,33 @@ export function HomeScreen({
     }
   };
 
+  const star = async (paths: string[], on: boolean) => {
+    const chosen = new Set(paths);
+    // Shown at once; Drive takes a moment to store it.
+    setLibrary(
+      (current) =>
+        current && {
+          ...current,
+          charts: current.charts.map((chart) =>
+            chosen.has(chart.path) ? { ...chart, favourite: on } : chart,
+          ),
+        },
+    );
+    try {
+      await setFavourites(paths, on);
+      // The row has just left the view, so offer it back.
+      if (!on && section.kind === "favourites") {
+        toast(`Removed ${counted(paths.length)} from Favourites`, "success", {
+          label: "Undo",
+          run: () => void star(paths, true),
+        });
+      }
+    } catch (failure) {
+      toast(`Could not change favourites: ${(failure as Error).message}`, "error");
+      await load(false);
+    }
+  };
+
   const removeFromBook = async (book: Compilation) => {
     try {
       const { removed } = await api.updateCompilation({ id: book.id, remove: selectedPaths });
@@ -835,6 +864,7 @@ export function HomeScreen({
     }
   };
 
+  const allStarred = selectedCharts.every((chart) => chart.favourite);
   const folderLabel = library?.folder || "folder";
   const filtering = query.trim() !== "" || keyFilter !== "any";
   const showAll = () => setSection({ kind: "all" });
@@ -871,6 +901,12 @@ export function HomeScreen({
           label: "Add to compilation",
           disabled: selectedCharts.length === 0,
           run: () => setBarMenu("add"),
+        },
+        {
+          id: "favourite",
+          label: allStarred ? "Remove from favourites" : "Add to favourites",
+          disabled: selectedCharts.length === 0,
+          run: () => void star(selectedCharts.map((chart) => chart.path), !allStarred),
         },
         {
           id: "rename",
@@ -993,6 +1029,15 @@ export function HomeScreen({
           >
             <span><LibraryIcon /> All charts</span>
             <span className="home-count">{library?.counts.charts ?? 0}</span>
+          </button>
+          <button
+            type="button"
+            className={`home-nav-item ${section.kind === "favourites" ? "is-active" : ""}`}
+            aria-current={section.kind === "favourites" ? "page" : undefined}
+            onClick={() => setSection({ kind: "favourites" })}
+          >
+            <span><StarIcon /> Favourites</span>
+            <span className="home-count">{charts.filter((chart) => chart.favourite).length}</span>
           </button>
           <button
             type="button"
@@ -1280,7 +1325,9 @@ export function HomeScreen({
               ) : (
                 <EmptyState
                   title={
-                    section.kind === "folder"
+                    section.kind === "favourites"
+                      ? "No favourites yet."
+                      : section.kind === "folder"
                       ? "This folder is empty."
                       : openBook
                         ? "This compilation is empty."
@@ -1293,7 +1340,9 @@ export function HomeScreen({
                   }
                 >
                   <span>
-                    {section.kind === "folder"
+                    {section.kind === "favourites"
+                      ? `${touch ? "Tap" : "Click"} the star on a chart to keep it here.`
+                      : section.kind === "folder"
                       ? touch
                         ? "In All charts, press and hold a chart to select it, then choose Move to folder."
                         : "Drag charts onto it in the sidebar, or select them and choose Move to folder."
@@ -1408,6 +1457,12 @@ export function HomeScreen({
                           </span>
                         </span>
                       )}
+                      <FavouriteButton
+                        className="home-star"
+                        title={chart.title}
+                        on={!!chart.favourite}
+                        onToggle={(on) => void star([chart.path], on)}
+                      />
                     </span>
                     <span role="cell" className="home-artist home-col-artist" title={chart.artist}>
                       {chart.artist}

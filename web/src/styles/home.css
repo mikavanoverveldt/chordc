@@ -132,6 +132,14 @@
 .home-row:is(:hover, :focus-visible, :has(:focus-visible)) .home-edit { opacity: 1; pointer-events: auto; }
 .home-row:is(:hover, :focus-visible, :has(:focus-visible)) .home-edited-time { visibility: hidden; }
 .home-row-error { display: inline-flex; color: var(--danger); }
+/* A filled star always shows; with a mouse, an empty one only on the row in play. */
+.favourite { color: var(--text-muted); }
+.favourite[aria-pressed="true"] { color: var(--accent); }
+.home-star { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--control-sm); height: var(--control-sm); margin-left: auto; padding: 0; border: 0; border-radius: var(--radius); background: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .home-star:hover { background: var(--pressed); }
+  .home-row:not(:hover, :focus-within, .is-selected) .home-star[aria-pressed="false"] { opacity: 0; }
+}
 .home-row.is-dragged, .home-row.is-leaving { opacity: 0.4; }
 :is(.home-row, .home-break).is-drop-before { box-shadow: inset 0 2px 0 var(--accent); }
 :is(.home-row, .home-break).is-drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
@@ -231,6 +239,8 @@
   .home-row { height: 48px; grid-template-rows: auto auto; align-content: center; row-gap: 0; }
   .home-row > * { grid-row: 1 / 3; }
   .home-row .home-title-cell { grid-area: 1 / 2; }
+  /* Down into the middle of the row when an artist sits under the title. */
+  .home-title-cell:has(+ .home-artist:not(:empty)) .home-star { translate: 0 8px; }
   .home-row .home-artist { grid-area: 2 / 2; font-size: var(--fs-sm); line-height: 1.3; }
   .home-row .home-col-key { grid-column: 3; }
   .home-row .home-col-edited { grid-column: 4; }
@@ -259,6 +269,7 @@
   .home .home-break-more { min-width: var(--control); min-height: var(--control); }
   .home :is(.home-col-pages, .home-col-edited) .home-sort-button { justify-content: flex-end; }
   .home .home-edit { display: none; }
+  .home .home-star { width: 40px; height: 40px; margin-block: -10px; }
   .home .home-row .home-edited-time { visibility: visible; }
 
   .home .home-search input[type="search"], .home .home-select select { font-size: 16px; }
