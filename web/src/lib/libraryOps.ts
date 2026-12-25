@@ -2,6 +2,7 @@ import { api } from "../api/client";
 import type { Compilation, LibraryChart } from "../api/types";
 import { applyFrontMatter, parseFrontMatter } from "./frontmatter";
 import { lyricMatch } from "./lyricSearch";
+import { hasTag } from "./tags";
 import { fileStem, foldText } from "./utils";
 
 export type LibraryFile = {
@@ -164,7 +165,8 @@ export type SortState = { field: SortField; direction: "asc" | "desc" };
 
 /** Whether the query is in what a row shows or in its file name. */
 export function namesMatch(chart: LibraryChart, query: string): boolean {
-  return foldText(`${chart.title} ${chart.artist} ${chart.key} ${chart.path}`).includes(
+  const tags = chart.tags?.join(" ") ?? "";
+  return foldText(`${chart.title} ${chart.artist} ${tags} ${chart.key} ${chart.path}`).includes(
     foldText(query.trim()),
   );
 }
@@ -181,6 +183,7 @@ export function visibleCharts(
   query: string,
   sort: SortState,
   compilations: Compilation[] = [],
+  tag = "",
 ): LibraryChart[] {
   const byWords = new Set<LibraryChart>();
   const recentPaths = new Set(recent.map((item) => item.path));
@@ -197,6 +200,7 @@ export function visibleCharts(
     if (section.kind === "lyrics" && !chart.lyrics) return false;
     if (section.kind === "folder" && chart.folder !== section.path) return false;
     if (keyFilter !== "any" && chart.key !== keyFilter) return false;
+    if (tag && !hasTag(chart.tags, tag)) return false;
     if (namesMatch(chart, query)) return true;
     if (!lyricMatch(chart, query)) return false;
     byWords.add(chart);

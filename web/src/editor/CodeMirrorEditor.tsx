@@ -380,6 +380,7 @@ export function CodeMirrorEditor() {
       const options = completionOptions(
         callbacksRef.current.vocabulary,
         insideFrontMatter(before),
+        before.slice(before.lastIndexOf("\n") + 1),
       );
       return {
         from: word.from,

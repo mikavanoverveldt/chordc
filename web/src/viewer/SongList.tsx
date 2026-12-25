@@ -29,7 +29,7 @@ export function SongList({
   const needle = foldText(query.trim());
   const charts = needle
     ? set.charts.filter((chart) =>
-        [songTitle(chart), chart.artist, chart.key, prettyKey(chart.key)].some((text) =>
+        [songTitle(chart), chart.artist, chart.key, prettyKey(chart.key), ...(chart.tags ?? [])].some((text) =>
           foldText(text).includes(needle),
         ),
       )

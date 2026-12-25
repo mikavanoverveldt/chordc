@@ -31,7 +31,10 @@ import {
   setLibraryDragImage,
   writeLibraryDrag,
 } from "../lib/drag";
+import { allTags, hasTag, rememberTags } from "../lib/tags";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
+import { TagChips } from "./home/TagChips";
+import { TagsDialog } from "./TagsDialog";
 import { SelectionMenu } from "./home/SelectionMenu";
 import { useSetOrder } from "./home/setOrder";
 import { useSetBreaks } from "./home/useSetBreaks";
@@ -81,6 +84,7 @@ const DOUBLE_TAP_MS = 350;
 const place = {
   query: "",
   keyFilter: "any",
+  tagFilter: "",
   sort: { field: "edited", direction: "desc" } as SortState,
   /** Compilations are sorted apart from the rest, set order first. */
   bookSort: { field: "set", direction: "asc" } as SortState,
@@ -115,6 +119,8 @@ export function HomeScreen({
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState(place.query);
   const [keyFilter, setKeyFilter] = useState(place.keyFilter);
+  const [tagFilter, setTagFilter] = useState(place.tagFilter);
+  const [tagsOpen, setTagsOpen] = useState(false);
   const [sort, setSort] = useState(place.sort);
   const [bookSort, setBookSort] = useState(place.bookSort);
   const [section, setSection] = useState(place.section);
@@ -146,8 +152,8 @@ export function HomeScreen({
   const sectionsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    Object.assign(place, { query, keyFilter, sort, bookSort, section, selectedPaths, anchorPath });
-  }, [query, keyFilter, sort, bookSort, section, selectedPaths, anchorPath]);
+    Object.assign(place, { query, keyFilter, tagFilter, sort, bookSort, section, selectedPaths, anchorPath });
+  }, [query, keyFilter, tagFilter, sort, bookSort, section, selectedPaths, anchorPath]);
 
   const load = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -233,6 +239,18 @@ export function HomeScreen({
     [charts],
   );
 
+  const tags = useMemo(() => allTags(charts), [charts]);
+  useEffect(() => rememberTags(tags), [tags]);
+  // The last chart with the filtered tag may have lost it, or respelled it.
+  useEffect(() => {
+    const spelled = tags.find((known) => hasTag([known], tagFilter)) ?? "";
+    if (library && spelled !== tagFilter) setTagFilter(spelled);
+  }, [library, tagFilter, tags]);
+  const pickTag = (tag: string) =>
+    setTagFilter((current) =>
+      hasTag([current], tag) ? "" : (tags.find((known) => hasTag([known], tag)) ?? tag),
+    );
+
   const shownSort = openBook ? bookSort : sort;
   const progression = useProgressionSearch(query, library);
   const matches = progression?.matches;
@@ -240,13 +258,13 @@ export function HomeScreen({
   const rows = useMemo(
     () => visibleCharts(
       matches ? charts.filter((chart) => matches[chart.path]) : charts,
-      library?.recent ?? [], section, keyFilter, needle, shownSort, books,
+      library?.recent ?? [], section, keyFilter, needle, shownSort, books, tagFilter,
     ),
-    [books, charts, keyFilter, library?.recent, matches, needle, section, shownSort],
+    [books, charts, keyFilter, library?.recent, matches, needle, section, shownSort, tagFilter],
   );
   // Songs are only moved, and breaks only shown, while the list is the whole set in its own order.
   const wholeSet =
-    !!openBook && shownSort.field === "set" && !query.trim() && keyFilter === "any";
+    !!openBook && shownSort.field === "set" && !query.trim() && keyFilter === "any" && !tagFilter;
   const setOrder = useSetOrder({
     book: openBook,
     active: wholeSet,
@@ -877,11 +895,12 @@ export function HomeScreen({
 
   const allStarred = selectedCharts.every((chart) => chart.favourite);
   const folderLabel = library?.folder || "folder";
-  const filtering = query.trim() !== "" || keyFilter !== "any";
+  const filtering = query.trim() !== "" || keyFilter !== "any" || tagFilter !== "";
   const showAll = () => setSection({ kind: "all" });
   const clearFilters = () => {
     setQuery("");
     setKeyFilter("any");
+    setTagFilter("");
   };
 
   const menuItems: ContextMenuItem[] = menu
@@ -918,6 +937,12 @@ export function HomeScreen({
           label: allStarred ? "Remove from favourites" : "Add to favourites",
           disabled: selectedCharts.length === 0,
           run: () => void star(selectedCharts.map((chart) => chart.path), !allStarred),
+        },
+        {
+          id: "tags",
+          label: "Tags…",
+          disabled: selectedCharts.length === 0,
+          run: () => setTagsOpen(true),
         },
         {
           id: "rename",
@@ -1201,7 +1226,7 @@ export function HomeScreen({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={touch ? "Search" : "Title, artist, key, lyrics or chords: C F G"}
+              placeholder={touch ? "Search" : "Title, artist, tag, lyrics or chords: C F G"}
               onKeyDown={(event) => {
                 // Put the on-screen keyboard away so the results show.
                 if (touch && event.key === "Enter") event.currentTarget.blur();
@@ -1222,6 +1247,21 @@ export function HomeScreen({
               ))}
             </select>
           </label>
+          {tags.length > 0 && (
+            <label className="home-select home-tag-filter">
+              <span className="sr-only">Filter by tag</span>
+              <select
+                aria-label="Filter by tag"
+                value={tagFilter}
+                onChange={(event) => setTagFilter(event.target.value)}
+              >
+                <option value="">Tag: any</option>
+                {tags.map((tag) => (
+                  <option key={tag} value={tag}>Tag: {tag}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <span className="home-topbar-spacer" />
           <button
             type="button"
@@ -1320,7 +1360,7 @@ export function HomeScreen({
               progression ? (
                 <ProgressionEmpty
                   search={progression}
-                  narrowed={section.kind !== "all" || keyFilter !== "any"}
+                  narrowed={section.kind !== "all" || keyFilter !== "any" || tagFilter !== ""}
                   onClear={clearFilters}
                 />
               ) : filtering ? (
@@ -1334,9 +1374,10 @@ export function HomeScreen({
                 >
                   <span>
                     Nothing{section.kind === "all" ? "" : " in this view"} has
-                    {query.trim() && ` “${query.trim()}” in its title, artist, key, file name or lyrics`}
+                    {query.trim() && ` “${query.trim()}” in its title, artist, tags, key, file name or lyrics`}
                     {query.trim() && keyFilter !== "any" && " and"}
-                    {keyFilter !== "any" && ` the key ${keyFilter}`}.
+                    {keyFilter !== "any" && ` the key ${keyFilter}`}
+                    {tagFilter && `${query.trim() || keyFilter !== "any" ? " and" : ""} the tag “${tagFilter}”`}.
                   </span>
                 </EmptyState>
               ) : (
@@ -1458,6 +1499,7 @@ export function HomeScreen({
                           <span className="home-set-number">{openBook.charts.indexOf(chart.path) + 1}</span>
                         )}
                         <span className="home-title" title={chart.title}>{chart.title}</span>
+                        <TagChips tags={chart.tags} active={tagFilter} onPick={pickTag} />
                         {copyOf.has(chart.path) && (
                           <span className="home-row-book" title={`Copy for ${copyOf.get(chart.path)}`}>
                             <span className="sr-only">Copy for </span>
@@ -1584,6 +1626,17 @@ export function HomeScreen({
                         run: () => void newBook(selectedCharts.map((chart) => chart.path)),
                       }}
                     />
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={() => {
+                        setBarMenu(null);
+                        setTagsOpen(true);
+                      }}
+                      data-testid="home-action-tags"
+                    >
+                      Tags
+                    </button>
                     {touch && (
                       <>
                         <button
@@ -1709,6 +1762,15 @@ export function HomeScreen({
             // Every song, whatever the search or key filter hides just now.
             songs={visibleCharts(charts, [], { kind: "compilation", id: setBook.book.id }, "any", "", bookSort, books)}
             onClose={() => setSetBook(null)}
+          />
+        )}
+
+        {tagsOpen && selectedCharts.length > 0 && (
+          <TagsDialog
+            charts={selectedCharts}
+            tags={tags}
+            onClose={() => setTagsOpen(false)}
+            onSaved={() => load(false)}
           />
         )}
 

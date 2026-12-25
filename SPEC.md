@@ -36,6 +36,10 @@ and after a float marker (`<b= `, `>bu- `). They set the font of that line;
 `b=`/`b:` also draws a thicker box. Such lines are never chord lines.
 Line endings `\r\n` and `\r\r\n` both count as one line break.
 
+A leading `---` front matter block holds `key: value` lines. `tags: wedding,
+swing` is a comma-separated list of library labels (case-insensitive; `[a, b]`,
+quotes and `#a` accepted); it is never printed.
+
 ### 1.0 Pasted songs
 An unprefixed line outside an open repeat group is checked before it is read
 as a chord line:

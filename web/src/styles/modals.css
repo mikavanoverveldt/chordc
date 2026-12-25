@@ -31,6 +31,10 @@
 .form-field { display: flex; flex-direction: column; gap: var(--sp-1); margin-bottom: var(--sp-3); }
 .form-field > span { color: var(--text-muted); font-size: var(--fs-sm); }
 .form-field input, .form-field select { width: 100%; }
+.tags-list { max-height: min(280px, 40dvh); margin: 0 0 var(--sp-3); padding: 0; overflow: auto; border: 0; }
+.tags-option { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--control); }
+.tags-option > span:not(.tags-some) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tags-some { margin-left: auto; color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
 .form-error { margin: var(--sp-3) 0 0; color: var(--danger); }
 .home-delete-list { margin: var(--sp-3) 0; }
 .home-delete-list li { display: block; padding: var(--sp-1) 0; color: var(--text-muted); }

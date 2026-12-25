@@ -114,6 +114,13 @@
 .home-row:has(.home-row-match, .home-row-found), .home .home-row:has(.home-row-match, .home-row-found) { height: auto; min-height: 48px; padding-block: var(--sp-1); }
 .home-row-match, .home-row-found { min-width: 0; overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .home-row-match mark { background: var(--pressed); color: var(--text); }
+.home-tags { display: flex; flex: none; align-items: center; gap: var(--sp-1); max-width: 55%; min-width: 0; overflow: hidden; }
+.home-tag { min-width: 7ch; max-width: 16ch; padding: 0 var(--sp-2); overflow: hidden; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-muted); font-size: var(--fs-sm); line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.home-tag:hover { background: var(--pressed); color: var(--text); }
+.home-tag[aria-pressed="true"] { border-color: var(--text); color: var(--text); }
+.home-tag:focus-visible { outline-offset: -2px; }
+.home-tag-more { flex: none; color: var(--text-muted); font-size: var(--fs-sm); }
+.home-tag-filter select { max-width: 160px; }
 .home-artist, .home-col-capo, .home-col-pages, .home-edited { color: var(--text-muted); }
 .home-edited { overflow: hidden; font-size: var(--fs-sm); white-space: nowrap; }
 .home-edited-time { grid-area: 1 / 1; overflow: hidden; }
@@ -215,6 +222,14 @@
   .home-col-capo, .home-col-pages { display: none; }
 }
 /* Narrow: the rail becomes a header whose folders wrap, and artists sit under titles. */
+/* Narrow: the search box takes its own line, and tags go under titles. */
+@media (max-width: 900px) {
+  .home-topbar:has(.home-tag-filter) { flex-wrap: wrap; height: auto; }
+  .home-topbar:has(.home-tag-filter) .home-search { flex-basis: 100%; }
+  .home-title-line:has(.home-tags) { flex-wrap: wrap; row-gap: 2px; }
+  .home-tags { flex: 0 0 100%; max-width: 100%; }
+  .home-row:has(.home-tags) { height: auto; min-height: 36px; padding-block: var(--sp-1); }
+}
 @media (max-width: 720px) {
   .home { flex-direction: column; }
   .home-sidebar {
@@ -236,6 +251,8 @@
   .home-topbar { margin: var(--sp-2) 0 0; padding: 0 var(--sp-2); gap: var(--sp-1); }
   .home-topbar-spacer { display: none; }
   .home-search { flex: 1; }
+  .home-tag-filter select { max-width: 120px; }
+  .home-row:has(.home-tags) { min-height: 48px; }
   .home-topbar .button-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .home-topbar .button-caret { display: none; }
   .home-table-head { margin: 0; padding: 0 var(--sp-4); }
@@ -270,6 +287,7 @@
   .home .home-table-head, .home .home-row { grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px var(--time-col,) 96px; }
   .home .home-check-cell { align-self: stretch; min-height: var(--control); }
   .home .home-check-cell input { width: 20px; height: 20px; }
+  .home .home-tag { line-height: 22px; }
   .home .home-sort-button { min-width: 40px; min-height: var(--control); }
   .home .home-break-more { min-width: var(--control); min-height: var(--control); }
   .home :is(.home-col-pages, .home-col-edited) .home-sort-button { justify-content: flex-end; }

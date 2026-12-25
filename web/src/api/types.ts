@@ -67,6 +67,8 @@ export interface LibraryChart {
   name: string;
   title: string;
   artist: string;
+  /** Front-matter `tags:`, never printed. */
+  tags?: string[];
   key: string;
   capo: number | null;
   /** Song length; null or absent when untimed. `estimated`: from tempo and bars. */

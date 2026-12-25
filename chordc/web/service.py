@@ -52,7 +52,7 @@ _VOCABULARY = {
     "qualities": ["", "m", "7", "maj7", "m7", "6", "m6", "sus2", "sus4",
                   "add9", "dim", "dim7", "m7b5", "aug", "5", "9", "11", "13"],
     "frontMatterKeys": ["title", "artist", "kicker", "key", "capo", "tempo", "time",
-                        "duration", "url", "date", "lyrics"],
+                        "duration", "url", "date", "lyrics", "tags"],
     "navigation": sorted({"fine", "d.c.", "dc", "d.s.", "ds", "$", "o",
                           "segno", "coda", "to coda", "al coda", "al fine",
                           "d.c. al fine", "d.c. al coda", "d.s. al coda"}),
@@ -64,6 +64,16 @@ _VOCABULARY = {
         ["#000000", "#bf0d0d", "#4f8d08", "#2b4d8d", "#ff5e00", "#5acb65",
          "#4169e1", "#fec405", "#c4ea70", "#82bfe0"])},
 }
+
+
+def split_tags(value: str) -> list[str]:
+    """``tags: wedding, swing`` as a list; ``[a, b]``, quotes and ``#a`` are fine."""
+    tags: dict[str, str] = {}
+    for item in re.sub(r"(^|\s)#(\s.*)?$", "", value).split(","):
+        tag = " ".join(item.split()).strip("[]\"' ").lstrip("# ")
+        if tag:
+            tags.setdefault(tag.lower(), tag)
+    return list(tags.values())
 
 
 class ServiceError(ValueError):
@@ -825,7 +835,7 @@ class EditorService:
         except Exception as exc:
             return {
                 "path": path, "name": entry["name"], "title": entry["name"],
-                "artist": "", "key": "", "capo": None, "pages": 0,
+                "artist": "", "tags": [], "key": "", "capo": None, "pages": 0,
                 "warnings": 1, "errors": 1, "lyrics": False,
                 "edited": entry.get("mtime", 0.0), "size": entry.get("size", 0),
                 "folder": folder, "status": "error", "error": str(exc),
@@ -857,6 +867,7 @@ class EditorService:
             "path": path, "name": entry["name"], "title": title,
             "artist": artist, "key": key, "capo": capo, "pages": pages,
             "seconds": seconds, "estimated": estimated,
+            "tags": split_tags(doc.tags),
             "warnings": warnings, "errors": errors,
             "lyrics": bool(getattr(doc, "lyrics", "")),
             "words": search_lines(doc),
