@@ -23,6 +23,8 @@
 .viewer-row-key { flex: none; color: var(--text-muted); }
 .viewer-row[aria-current="true"] .viewer-row-key { color: var(--text); }
 .viewer-none { padding: 0 var(--sp-2); color: var(--text-muted); overflow-wrap: anywhere; }
+.viewer-list .viewer-everywhere { flex: none; margin: auto 0 var(--sp-2); background: transparent; color: var(--text-muted); }
+.viewer-list .viewer-everywhere:hover { background: var(--selected); color: var(--text); }
 
 .viewer-main { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 /* The bar drops labels as it narrows. */
@@ -37,6 +39,9 @@
 .viewer-key { border-radius: var(--radius); background: var(--fill); }
 .viewer-key-value { min-width: 52px; text-align: center; }
 .viewer-key-word, .viewer-key-none { color: var(--text-muted); font-weight: 400; }
+.viewer-pitch { width: 100%; min-height: var(--control); padding: 0 var(--sp-1); border: 0; border-radius: var(--radius); background: transparent; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.viewer-pitch:hover { background: var(--selected); }
+.viewer-pitch[aria-pressed="true"] { background: var(--selected); box-shadow: inset 0 0 0 2px var(--accent); }
 .viewer-shift { padding: 0 var(--sp-1) 0 var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); }
 .viewer-key .viewer-reset { padding: 0 var(--sp-2); background: transparent; font-size: var(--fs-sm); }
 .viewer-key .viewer-reset:hover { background: var(--selected); }
@@ -83,9 +88,54 @@
 .viewer-scroll { position: relative; flex: 1; min-height: 0; padding: var(--sp-3) 16px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable both-edges; }
 .viewer-scroll:focus-visible { outline-offset: -2px; }
 .viewer-pages { display: flex; flex-direction: column; align-items: center; gap: var(--sp-5); width: max-content; min-width: 100%; }
+.viewer-pages.is-spread { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; align-content: start; align-items: center; }
 .viewer-pages.is-waiting { opacity: 0.6; transition: opacity var(--dur-enter) ease 250ms; }
 .viewer-pages .sheet-page { flex: none; background: var(--preview-paper); box-shadow: var(--elev-1); }
 .viewer-pages .preview-skeleton { flex: none; }
+/* Dark stage mode (stageDark.tsx): the whole viewer, so nothing glares. The tints are redone from the new text colour. */
+.viewer:has(.stage-dark), :root:has(.stage-dark) .modal {
+  color-scheme: dark; color: var(--text);
+  --bg: #000000; --surface: #0c0c0c; --surface-2: #0c0c0c; --editor-bg: #000000; --border: #2e2e2e;
+  --text: #e6e6e6; --text-muted: #9a9a9a; --accent: #ff7b72; --accent-text: #000000; --danger: #ff7b72;
+  --preview-backdrop: #000000; --preview-paper: #000000;
+  --fill: color-mix(in srgb, var(--text) 8%, transparent);
+  --hover: color-mix(in srgb, var(--text) 7%, transparent);
+  --selected: color-mix(in srgb, var(--text) 14%, transparent);
+  --pressed: color-mix(in srgb, var(--text) 18%, transparent);
+}
+/* Black on black: a hairline shows where a page ends. */
+.viewer:has(.stage-dark) .sheet-page { box-shadow: 0 0 0 1px var(--border); }
+/* Half-page turns: the next page's top over this page's, taps and drags going through to the sheet. */
+.half-turn { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.half-turn-top { position: absolute; top: 0; overflow: hidden; background: var(--preview-backdrop); border-bottom: 2px solid var(--accent); }
+.half-turn-top > canvas { position: absolute; background: var(--preview-paper); box-shadow: var(--elev-1); }
+/* Jump to a section: one row that scrolls sideways, and where it landed. */
+.viewer-sections { display: flex; flex: none; gap: var(--sp-2); overflow-x: auto; overscroll-behavior: contain; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border); background: var(--surface); scrollbar-width: thin; user-select: none; white-space: nowrap; }
+.viewer-sections .button { flex: none; max-width: 16em; height: var(--control-sm); font-size: var(--fs-sm); }
+.viewer-sections span { overflow: hidden; text-overflow: ellipsis; }
+/* Auto margins centre the row without hiding its start when it overflows. */
+.viewer-sections .button:first-child { margin-left: auto; }
+.viewer-sections .button:last-child { margin-right: auto; }
+.viewer-pages .sheet-page { position: relative; }
+.sheet-flash { position: absolute; right: 0; left: 0; background: color-mix(in srgb, var(--accent) 24%, transparent); pointer-events: none; animation: sheet-flash 1.4s ease-in forwards; }
+@keyframes sheet-flash { from, 45% { opacity: 1; } to { opacity: 0; } }
+/* Without motion it stays as long, then goes at once (its end removes it). */
+@media (prefers-reduced-motion: reduce) { .sheet-flash { animation-duration: 1.4s !important; animation-timing-function: step-end; } }
+.sheet-drawing { width: 100%; height: 100%; }
+/* Chords on the sheet: unseen until pointed at, and never smaller than a fingertip. */
+.chord-spot { position: absolute; translate: -50% -50%; min-width: 24px; min-height: 24px; padding: 0; border: 0; border-radius: var(--radius); background: transparent; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+.chord-spot:hover, .chord-spot[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+@media (pointer: coarse) { .chord-spot { min-width: 36px; min-height: 36px; } }
+.chord-popover { position: fixed; z-index: 45; display: grid; justify-items: center; gap: var(--sp-2); width: 232px; max-height: calc(100dvh - 16px); overflow: auto; padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--elev-2); text-align: center; animation: menu-in var(--dur-exit) var(--ease-out); }
+.chord-popover h2 { font-size: var(--fs-xl); }
+.chord-popover p { margin: 0; }
+.chord-popover-small { color: var(--text-muted); font-size: var(--fs-sm); }
+.chord-popover svg { display: block; }
+.chord-popover-instruments { display: flex; justify-self: stretch; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius); }
+.chord-popover-instruments button { flex: 1 0 auto; min-height: var(--control-sm); padding: 0 var(--sp-1); border: 0; border-radius: var(--radius); background: transparent; font-size: var(--fs-sm); }
+.chord-popover-instruments button:hover { background: var(--hover); }
+.chord-popover-instruments button[aria-pressed="true"] { background: var(--pressed); }
+@media (pointer: coarse) { .chord-popover-instruments button { min-height: 40px; } }
 .viewer-side { position: absolute; top: 50%; display: flex; align-items: center; gap: var(--sp-3); max-width: 176px; min-height: 60px; padding: var(--sp-2); translate: 0 -50%; border: 0; border-radius: var(--radius-lg); background: transparent; color: var(--text-muted); }
 .viewer-side:hover { background: var(--selected); color: var(--text); }
 .viewer-side.is-previous { left: var(--sp-4); text-align: left; }
@@ -93,11 +143,37 @@
 .viewer-side-text { display: grid; min-width: 0; gap: 2px; }
 .viewer-side-text > :first-child { font-size: var(--fs-sm); }
 .viewer-side-text > :last-child { overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+/* The song a page turn has just opened, named for a moment. */
+.viewer-turned { position: absolute; z-index: 10; top: var(--sp-4); right: var(--sp-4); left: var(--sp-4); display: flex; justify-content: center; pointer-events: none; }
+.viewer-turned span { overflow: hidden; padding: var(--sp-2) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--elev-2); font-size: var(--fs-lg); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The set's place and next song, under the sheet. */
+.viewer-upnext { display: flex; flex: none; align-items: center; justify-content: center; gap: 0.35em; min-width: 0; min-height: var(--control); padding: 0 var(--sp-3) env(safe-area-inset-bottom); border: 0; border-top: 1px solid var(--border); border-radius: 0; background: var(--surface); color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; user-select: none; }
+button.viewer-upnext:hover { background: var(--hover); }
+button.viewer-upnext:focus-visible { outline-offset: -2px; }
+.viewer-upnext-title { overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; }
+/* The title gives way first; only a wordy tempo gets cut. */
+.viewer-upnext-details { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
 
 .viewer-problem { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); min-height: 100%; text-align: center; }
 .viewer-problem > svg { color: var(--danger); }
 .viewer-problem h2 { font-size: var(--fs-lg); }
 .viewer-problem p { max-width: 48ch; margin: 0; color: var(--text-muted); overflow-wrap: anywhere; }
+
+/* -- stage lock: the sheet, and a lock to hold ----------------------- */
+:root[data-stage-lock] :is(.viewer-list, .viewer-overlay, .viewer-bar, .viewer-sections, .viewer-upnext, .viewer-side, .viewer-problem .button) { display: none; }
+:root[data-stage-lock] .viewer-desk { padding-top: env(safe-area-inset-top); }
+:root[data-stage-lock] .viewer-scroll { outline: 0; }
+/* A narrow sheet reaches the corner: the lock gets a strip the sheet never scrolls under. */
+@media (max-width: 939.98px) and (orientation: portrait) { :root[data-stage-lock] .viewer-desk { padding-top: calc(60px + env(safe-area-inset-top)); } }
+@media (max-width: 939.98px) and (orientation: landscape) { :root[data-stage-lock] .viewer-desk { padding-right: calc(60px + env(safe-area-inset-right)); } }
+.stage-lock { position: absolute; z-index: 10; top: max(var(--sp-2), env(safe-area-inset-top)); right: max(var(--sp-2), env(safe-area-inset-right)); display: flex; flex-direction: row-reverse; align-items: center; gap: var(--sp-2); pointer-events: none; user-select: none; }
+.stage-lock button { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--surface); box-shadow: var(--elev-1); color: var(--text-muted); opacity: 0.6; pointer-events: auto; touch-action: none; -webkit-touch-callout: none; }
+.stage-lock button:is(:hover, :focus-visible, .is-holding) { color: var(--text); opacity: 1; }
+.stage-lock circle { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; }
+.stage-lock .stage-lock-ring { position: absolute; inset: 0; rotate: -90deg; }
+.stage-lock .is-holding circle { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 1s linear; }
+.stage-lock-hint:not(:empty) { padding: var(--sp-1) var(--sp-3); border-radius: var(--radius); background: var(--surface); box-shadow: var(--elev-1); font-size: var(--fs-sm); }
 
 /* -- printing: only the sheet, one PDF page per sheet of paper ------ */
 .print-sheet { display: none; }
@@ -115,10 +191,13 @@
 .viewer-overlay .viewer-list { flex: 1; min-width: 0; border-right: 0; }
 @media (pointer: coarse) {
   .viewer { position: relative; }
+  .viewer-upnext { min-height: 44px; }
   /* Pinch zooms, and the list's button, take the place of these. */
   .viewer-bar .viewer-zoom, .viewer-bar .viewer-pagebox { display: none; }
   /* Previous and next stay put, whatever the title's length or the key controls' width. */
   .viewer-steps { order: -1; }
+  .viewer-sections .button { height: 36px; padding: 0 var(--sp-4); font-size: inherit; }
+  .viewer-sections { padding-left: max(var(--sp-3), env(safe-area-inset-left)); padding-right: max(var(--sp-3), env(safe-area-inset-right)); }
   /* One finger scrolls; pinch and double-tap zoom the sheet, not the page. */
   .viewer-scroll { touch-action: pan-x pan-y; padding-inline: 4px; padding-bottom: max(var(--sp-3), env(safe-area-inset-bottom)); }
 
@@ -128,6 +207,12 @@
   .viewer.is-list-hidden .viewer-scroll { padding-left: max(4px, env(safe-area-inset-left)); padding-right: max(4px, env(safe-area-inset-right)); }
   .viewer-list { flex-basis: calc(var(--side) + env(safe-area-inset-left)); padding: env(safe-area-inset-top) var(--sp-2) env(safe-area-inset-bottom) max(var(--sp-2), env(safe-area-inset-left)); }
   .viewer-overlay .viewer-list { padding-right: max(var(--sp-2), env(safe-area-inset-right)); }
+}
+
+/* A sideways phone: slimmer strips, or little of the sheet is left between them. */
+@media (pointer: coarse) and (max-height: 499.98px) {
+  .viewer-sections { padding-block: var(--sp-1); }
+  .viewer-sections .button, .viewer-upnext { height: 32px; min-height: 32px; }
 }
 @media (pointer: coarse) and (max-width: 599.98px) {
   .viewer-bar .viewer-print { display: none; }

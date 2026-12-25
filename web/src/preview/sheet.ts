@@ -42,6 +42,7 @@ export async function drawPage(
   pageNumber: number,
   scale: number,
   onTask?: (task: RenderTask) => void,
+  prepare?: (context: CanvasRenderingContext2D) => void,
 ): Promise<HTMLCanvasElement> {
   const page = await doc.getPage(pageNumber);
   let viewport = page.getViewport({ scale });
@@ -52,6 +53,7 @@ export async function drawPage(
   canvas.height = Math.max(1, Math.round(viewport.height));
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Canvas is not available");
+  prepare?.(context);
   const task = page.render({ canvasContext: context, viewport });
   onTask?.(task);
   await task.promise;

@@ -16,6 +16,7 @@ import { StatusBar } from "./components/StatusBar";
 import { AppSettingsWindow } from "./components/AppSettingsWindow";
 import { NewChartDialog } from "./components/NewChartDialog";
 import { ConflictDialog } from "./components/ConflictDialog";
+import { QuickSwitcher } from "./components/QuickSwitcher";
 import { DriveDialogs, DriveFatalActions } from "./components/StorageDialog";
 import { CompilationEditDialog } from "./components/CompilationEditDialog";
 import { CommandPalette } from "./components/CommandPalette";
@@ -324,6 +325,21 @@ function Shell() {
     />
   );
 
+  /** A song found with Ctrl+K: from a sheet it stays in the set it belongs to. */
+  const openFound = (path: string, edit: boolean, library: LibraryResponse) => {
+    const set = viewPath !== null && songSet?.charts.some((c) => c.path === path) ? songSet : null;
+    if (edit) {
+      return void (set?.compilation ? editFromCompilation(path, set) : editSong(path));
+    }
+    // Set here, so the viewer is not swapped for a loading screen.
+    if (!set) setSongSet(folderSet(library, path));
+    const to: Route = { screen: "view", path, in: set?.compilation };
+    if (viewPath === null || !isTouch()) return show(to);
+    setRoute(to);
+    replaceHash(routeHash(to));
+  };
+  const switcher = <QuickSwitcher onPick={openFound} />;
+
   if (route.screen === "view") {
     const { path } = route;
     return (
@@ -333,6 +349,7 @@ function Shell() {
             path={path}
             set={songSet}
             shift={shifts[path] ?? 0}
+            shifts={shifts}
             onShift={(next) => setShifts((all) => ({ ...all, [path]: wrapShift(next) }))}
             onSelect={(next) => {
               const to: Route = { screen: "view", path: next, in: route.in };
@@ -350,6 +367,7 @@ function Shell() {
           <LoadingScreen />
         )}
         {editDialog}
+        {switcher}
         <AppSettingsWindow />
         <ConflictDialog />
         <DriveDialogs />
@@ -371,11 +389,12 @@ function Shell() {
           onEditInCompilation={(path, set) => void editFromCompilation(path, set)}
         />
         {editDialog}
+        {switcher}
         <AppSettingsWindow />
         <NewChartDialog />
         <ConflictDialog />
         <DriveDialogs />
-        <ToastHost />
+        <ToastHost offerUpdate />
       </div>
     );
   }
@@ -392,11 +411,12 @@ function Shell() {
       <SplitView />
       <StatusBar />
       <CommandPalette />
+      {switcher}
       <AppSettingsWindow />
       <NewChartDialog />
       <ConflictDialog />
       <DriveDialogs />
-      <ToastHost />
+      <ToastHost offerUpdate />
     </div>
   );
 }

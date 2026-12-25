@@ -3,7 +3,8 @@
 Compile plain-text chord charts into clean PDF chord sheets.
 
 * [Use it in the browser](https://mikavanoverveldt.github.io/chordc/). Charts
-  you keep there stay in that browser.
+  you keep there stay in that browser. After the first visit it also works
+  offline.
 * [Download the Windows app](https://github.com/mikavanoverveldt/chordc/releases):
   unzip and run `chordc.exe`. It is unsigned, so Windows may warn you, and it
   needs the Microsoft Edge WebView2 Runtime (included with Windows 11).
@@ -313,10 +314,37 @@ Opening a song (double-click, Enter or **Open**) shows its finished sheet beside
 the other songs of the list you came from. There you can change the key for
 viewing, printing and exporting only (the chart file is never written), zoom,
 print or export. The sidebar button (or `Ctrl+B`, as in the editor) hides the
-song list and fills the width. `Space`, `PageDown` and the arrows turn the page,
-`+`, `-` and `0` zoom. **Edit** (on a row, in the viewer, or in the menu) opens
-the editor, and **View sheet** there goes back to the sheet, unsaved changes
-included.
+song list and fills the width. `Space`, `PageDown` and the arrows turn the page
+(so does a page-turner pedal) and, past the last page, open the next song of the
+list; `PageUp` at the top goes back to the end of the previous one. A held key
+stops at the end of the song. `+`, `-` and `0` zoom. `Ctrl+K` (`Cmd+K` on a Mac;
+in the library, viewer or editor) finds any song by title, artist or key:
+`Enter` opens its sheet, `Shift+Enter` edits it. The viewer's song list has
+**Search whole library** for the same by touch. The next and previous sheets are
+made ready in the background, so moving on is immediate. **Edit** (on a row, in
+the viewer, or in the menu) opens the editor, and **View sheet** there goes back
+to the sheet, unsaved changes included. A line under the sheet shows your place
+in the list and the next song with its key, tempo and capo; click it to open
+that song.
+
+In the viewer's **View** menu, **Dark stage mode** (`N`) shows the sheet as light
+ink on black, remembered on this device; print and export stay white.
+On a wide screen, **Two pages side by side** (`2`) stands the pages in pairs,
+fitted to height, and a turn moves on a pair.
+**Half-page turns** (remembered per device) turns in two steps: the top of the
+next page first covers the top half of the screen, the next turn shows the whole
+page (back takes it back); tapping the left or right third of the sheet turns too.
+**Full screen** (`F`) is for the stage: only the sheet shows, page turns and
+swipes still move through the list, and `Esc`, or holding the lock for one second,
+leaves.
+Press the key name to hear its chord, or hold it (keyboard: `Shift+Enter`) for a
+drone until pressed again, at the pitch that sounds (with capo shapes too);
+`start: E4` in the front matter (Sheet options: Starting note) sounds that note
+instead.
+A chart with two or more section titles (headings or boxed floats) gets a strip
+of them over the sheet: pick one to jump there.
+Click or tap a chord for its notes and its guitar, ukulele or mandolin shape
+(your choice of instrument is remembered); click elsewhere or press `Esc` to close.
 
 A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves
@@ -466,6 +494,13 @@ file, which sets the security and caching headers; GitHub Pages ignores it.
 The largest file is under 10 MB,
 within Cloudflare Pages' 25 MiB per-file limit.
 `npm run test:e2e:browser` builds the site and checks it in a real browser.
+
+The site keeps a copy of itself in the browser, so after the first visit it opens
+without a connection (flight mode), and it can be installed as an app from the
+browser's menu (on iPhone and iPad: Share, then Add to Home Screen). When a newer
+version has been downloaded, **Update available** offers to reload; it never
+interrupts a song being viewed. Charts kept in the browser work offline; Google
+Drive needs a connection.
 
 Google Drive is optional. Use the same Google Cloud project as for the desktop
 app (see [Google Drive](#google-drive)), so that both see the same charts:

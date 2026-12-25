@@ -135,7 +135,7 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
   const sections: SettingsSection[] = [
     { id: "essentials", label: "Essentials", rows: [
       meta("title", "Song"), meta("artist", "Song"), meta("key", "Song"),
-      meta("capo", "Song"), meta("tempo", "Song"), meta("time", "Song"), meta("feel", "Song"),
+      meta("capo", "Song"), meta("start", "Song"), meta("tempo", "Song"), meta("time", "Song"), meta("feel", "Song"),
       meta("map", "Song"),
       row("info_line", "Info line", "Song",
         <Switch label="Info line" checked={Boolean(value("info_line", false))} onChange={checked => editor.setOption("info_line", checked)} />),

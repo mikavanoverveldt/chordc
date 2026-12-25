@@ -23,6 +23,7 @@ from .rhythm import check as check_rhythm
 NEXT_BAR = (*DYNAMICS, "<", ">")
 #: ... and before a ``)`` or the next ending
 OPENERS = (*NEXT_BAR, "span")
+from .pitch_pipe import start_midi
 
 # --------------------------------------------------------------------------
 # AST
@@ -53,6 +54,7 @@ _CODE_HINTS = [
     ("invalid layout value", "invalid_layout"),
     ("invalid capo", "invalid_capo"),
     ("capo cannot be negative", "negative_capo"),
+    ("invalid starting note", "invalid_start"),
     ("more than three text columns", "too_many_columns"),
     ("invalid chord diagram definition", "invalid_diagram"),
     ("unsupported character", "unsupported_character"),
@@ -334,6 +336,7 @@ class Document:
     tempo: Optional[str] = None
     feel: str = ""
     capo: Optional[int] = None
+    start: str = ""                     # ``start:`` note, see pitch_pipe
     url: str = ""
     date: str = ""
     copyright: str = ""
@@ -355,7 +358,8 @@ class Document:
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
                "time", "tempo", "feel", "url", "date", "lyrics", "subtitle",
-               "copyright", "ccli", "map", *LAYOUT_KEYS}
+               "copyright", "ccli", "start", "map",
+               *LAYOUT_KEYS}
 
 
 def split_front_matter(text: str):
@@ -1109,6 +1113,13 @@ class Parser:
                     self.warn("capo cannot be negative", line, col)
                 else:
                     self.doc.capo = capo
+        if meta.get("start"):
+            if start_midi(meta["start"]) is None:
+                self.warn(f"invalid starting note {meta['start']!r}; expected "
+                          "a note such as E4 or Bb3",
+                          *locations["start"])
+            else:
+                self.doc.start = meta["start"]
         self.doc.source = body
 
         lines = body.splitlines()

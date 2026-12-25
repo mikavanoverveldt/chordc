@@ -3,6 +3,7 @@ import "../styles/base.css";
 import "../styles/loading.css";
 import { LIBRARY_PROGRESS_EVENT, setTransport } from "../api/client";
 import { googleConfigured, installGoogle, storedSession } from "./google";
+import { installOffline, reloadNewest } from "./offline";
 import { createTransport, type Role, type WorkerLike } from "./transport";
 
 const root = document.getElementById("root")!;
@@ -94,6 +95,8 @@ async function boot() {
   setTransport(transport.send);
   installGoogle();
   await import("../main");
+  // Last, so that its copy of the site comes mostly from the HTTP cache.
+  void installOffline().catch((error) => console.warn(error));
 }
 
 async function run() {
@@ -105,7 +108,8 @@ async function run() {
       "The editor did not load",
       error instanceof Error ? error.message : String(error),
       "Reload",
-      () => location.reload(),
+      // A fixed version may be waiting.
+      () => void reloadNewest(),
     );
   }
 }

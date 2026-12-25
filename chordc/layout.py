@@ -202,6 +202,8 @@ class Layout:
         self._chord_colors: dict = {}   # color_chords: chord -> index
         self.pages: list[Page] = []
         self.rows: list[RowInfo] = []
+        #: ``(prim, chord, line, width)`` per chord symbol (``chordshapes``)
+        self.chord_spots: list = []
         self._cur: Optional[Page] = None
         self._y = 0.0
         #: whether the current page has any real content yet (used to drop
@@ -2388,6 +2390,8 @@ class Layout:
                                             font="chord", size=chordsize,
                                             color=col, meta=meta,
                                             parts=parts))
+                self.chord_spots.append((self._cur.prims[-1], self.chord_of(it),
+                                         self._cur_line, cw))
                 if self._item_diagram(it) is None:
                     self._voicing_marks(self.chord_of(it), tx, y - chordsize * 0.97,
                                         col)

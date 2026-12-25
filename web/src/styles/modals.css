@@ -65,6 +65,19 @@
 .storage-choice p { margin: 0 0 var(--sp-2); }
 .storage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 
+/* -- Ctrl+K song finder -------------------------------------------- */
+.quick-switcher { display: flex; flex-direction: column; gap: var(--sp-2); }
+/* A fixed height, so the dialog does not jump while typing. */
+.quick-switcher ul { height: min(320px, 45dvh); margin: 0; padding: 0; overflow: auto; overscroll-behavior: contain; list-style: none; }
+.quick-switcher ul:empty { display: none; }
+.quick-switcher li { cursor: pointer; }
+/* One highlight: what Enter opens. */
+.quick-switcher li.viewer-row:hover { background: transparent; }
+.quick-switcher li.viewer-row[aria-selected="true"] { background: var(--selected); }
+.quick-switcher .viewer-none, .quick-switcher .home-state { height: min(320px, 45dvh); margin: 0; }
+.quick-switcher-hint { margin: 0; }
+@media (pointer: coarse) { .quick-switcher-hint { display: none; } }
+
 /* -- touch: dialogs stay above the keyboard ------------------------- */
 @media (pointer: coarse) {
   /* --vvh is the height left visible by the on-screen keyboard. */

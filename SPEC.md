@@ -379,6 +379,9 @@ letters (Tier 4.2).
   The quality after the degree is drawn as a superscript after a small gap
   (`5 ⁷`, `2m ⁷`).  Without a key (front matter, `--key`, or a `[key]` line
   before the first row) NNS assumes C and warns.
+* Front matter `start: E4` (C4 is middle C; no octave means 4) is the note the
+  viewer sounds when the key name is pressed. It is a concert pitch: transposing
+  moves it, capo shapes do not. Nothing is printed.
 * A line holding only a key in brackets (`[A]`, `[F#m]`) is a key change, not
   a chord row: NNS re-bases from the next row on, and `[A]` is printed small
   in the left margin of that row.
@@ -553,7 +556,8 @@ another; 12 colours, then they repeat.
   separately defined diagram; the chart shows the chord without the marks.
 * `..` before a line ⇒ show diagrams for that line; `.` after a chord ⇒ show
   that chord's diagram. A chord with no definition and no dictionary entry
-  shows no diagram (never a different chord).
+  shows no diagram (never a different chord). Only the viewer's tapped-chord
+  popover falls back to a simpler shape, and names it.
 * Drawing: portrait grid (fret spacing 1.5x string spacing, constant string
   spacing), strings thinner from the bass, 3-5 fret rows from the nut when
   every fret is <= 4, else from `min(lowest fretted, highest - 2)`; a nut only

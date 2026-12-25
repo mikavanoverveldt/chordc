@@ -24,6 +24,7 @@ from typing import Any, Optional
 
 from .. import api
 from ..chart_layout import LAYOUT_KEYS
+from ..chordshapes import chord_shapes
 from ..compile import RenderOptions, compile_source
 from ..config import Settings, load_config
 from ..midi import export_midi
@@ -32,6 +33,7 @@ from ..preview_sync import sheet_map
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
 from ..text_export import chart_text
+from ..sections import sections
 from ..transpose import transpose_source
 
 TEXT_SUFFIXES = {".txt", ".text", ".chord", ".chart", ".crd", ".chords",
@@ -764,7 +766,7 @@ class EditorService:
         except Exception as exc:
             return {
                 "path": path, "name": entry["name"], "title": entry["name"],
-                "artist": "", "key": "", "capo": None, "pages": 0,
+                "artist": "", "key": "", "capo": None, "tempo": "", "pages": 0,
                 "warnings": 1, "errors": 1, "lyrics": False,
                 "edited": entry.get("mtime", 0.0), "size": entry.get("size", 0),
                 "folder": folder, "status": "error", "error": str(exc),
@@ -793,7 +795,8 @@ class EditorService:
         status = "error" if errors else ("warning" if warnings else "clean")
         return {
             "path": path, "name": entry["name"], "title": title,
-            "artist": artist, "key": key, "capo": capo, "pages": pages,
+            "artist": artist, "key": key, "capo": capo,
+            "tempo": str(getattr(doc, "tempo", "") or "").strip(), "pages": pages,
             "warnings": warnings, "errors": errors,
             "lyrics": bool(getattr(doc, "lyrics", "")),
             "edited": entry.get("mtime", 0.0), "size": entry.get("size", 0),
@@ -897,6 +900,8 @@ class EditorService:
             "diagnostics": api.diagnostics(result),
             "rows": rows,
             "spots": spots,
+            "sections": sections(result.pages),
+            "chords": chord_shapes(lay, result),
             "pages": len(result.pages),
             "pageSize": {"width": result.pages[0].width,
                          "height": result.pages[0].height}

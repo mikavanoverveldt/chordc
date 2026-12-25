@@ -16,6 +16,7 @@ from .chord import (PAREN_PATTERN, key_prefers_flats, parse_chord,
 from .inline_lyrics import CHORD_MARK_RE
 from .marks import MARK_RE
 from .parser import STYLE_RE, line_kind, scan_chord_line
+from .pitch_pipe import shift_start
 
 __all__ = ["transpose_source", "shift_key"]
 
@@ -231,6 +232,10 @@ def transpose_source(text: str, semitones: int = 0,
                 match = re.match(r"^(\s*key\s*:\s*)(.*)$", content, re.I)
                 if match:
                     content = match.group(1) + new_key
+            match = re.match(r"^(\s*start\s*:\s*)(.*)$", content, re.I)
+            if match:
+                content = match.group(1) + shift_start(
+                    match.group(2), offset, prefer_flats, german)
             out.append(content + newline)
             continue
         if index < body_start or not content.strip():

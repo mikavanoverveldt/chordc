@@ -209,6 +209,7 @@ export const FRONT_MATTER_FIELDS = [
   { key: "artist", label: "Artist", type: "text" },
   { key: "key", label: "Key", type: "text", placeholder: "C, Bb, F#m" },
   { key: "capo", label: "Capo", type: "number", min: 0, max: 24 },
+  { key: "start", label: "Starting note", type: "text", placeholder: "E4" },
   { key: "tempo", label: "Tempo", type: "text", placeholder: "120" },
   { key: "time", label: "Time", type: "text", placeholder: "4/4" },
   { key: "feel", label: "Feel", type: "text", placeholder: "Shuffle" },

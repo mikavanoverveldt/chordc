@@ -8,6 +8,7 @@ declare global {
         pick_folder?: () => Promise<void>;
         use_drive?: () => Promise<void>;
         use_local?: () => Promise<void>;
+        set_fullscreen?: (on: boolean) => Promise<void>;
         paint_title_bar?: (background: string, text: string) => Promise<void>;
       };
     };
