@@ -32,6 +32,11 @@ def shift_breaks(book: dict, survived: list[bool]) -> None:
         item["at"] = sum(survived[:item["at"]])
 
 
+def valid_name(name: Any) -> bool:
+    return (isinstance(name, str) and 0 < len(name.strip()) <= 60
+            and not any(unicodedata.category(c) in ("Cc", "Cs") for c in name))
+
+
 def place_breaks(book: dict, breaks: Any) -> None:
     """Replace the dividers of ``book``; ValueError if ``breaks`` is not a list
     of them. An unknown ``before`` puts the divider after the last song."""
@@ -42,8 +47,7 @@ def place_breaks(book: dict, breaks: Any) -> None:
     for item in breaks:
         name = item.get("name") if isinstance(item, dict) else None
         before = item.get("before") if isinstance(item, dict) else None
-        if not (isinstance(name, str) and 0 < len(name.strip()) <= 60
-                and not any(unicodedata.category(c) in ("Cc", "Cs") for c in name)
+        if not (valid_name(name)
                 and (before is None or isinstance(before, str))):
             raise ValueError("each break needs a name of up to 60 characters")
         placed.append({"at": positions.get(before, len(positions)),

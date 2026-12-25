@@ -120,3 +120,39 @@ def test_exported_pdf_links_each_row_to_its_song(tmp_path):
 def test_bad_requests_are_refused(tmp_path, charts):
     with pytest.raises(ServiceError):
         EditorService(tmp_path).export_set(charts, {}, True, "Set")
+
+
+def test_contents_shows_set_breaks_as_headings_in_their_place():
+    songs = [(f"song {i}", chart(f"Tune {i}"), Settings(), RenderOptions())
+             for i in range(3)]
+    result = compile_set(songs, Settings(), "Friday", True,
+                         [(0, "Set 1"), (2, "Set 2"), (3, "Encore")])
+    lines = [p.text for p in sorted(result.pages[0].prims, key=lambda p: p.y)
+             if p.text.startswith(("Set ", "Tune", "Encore"))]
+    assert lines == ["Set 1", "Tune 0", "Tune 1", "Set 2", "Tune 2", "Encore"]
+    assert row(result.pages[0], "Tune 2") == ["3", "Tune 2", "G", "4"]
+    check_layout(result)
+
+
+def test_a_break_is_not_left_at_the_foot_of_a_contents_page():
+    songs = [(f"song {i}", chart(f"Tune {i}"), Settings(), RenderOptions())
+             for i in range(60)]
+    plain = compile_set(songs, Settings(), "Friday")
+    per_page = sum(p.kind == "link" for p in plain.pages[0].prims)
+    result = compile_set(songs, Settings(), "Friday", True,
+                         [(per_page - 1, "Set 2")])
+    assert "Set 2" not in texts(result.pages[0])
+    assert "Set 2" in texts(result.pages[1])
+    check_layout(result)
+
+
+def test_export_route_takes_breaks_and_refuses_bad_ones(tmp_path):
+    service = EditorService(tmp_path)
+    charts = [{"name": "a", "source": chart("Porch Light"), "options": {}}]
+    pdf = service.export_set(charts, {}, True, "Gig",
+                             [{"at": 0, "name": "Set 2"}])[0]
+    import pypdfium2
+    assert "Set 2" in pypdfium2.PdfDocument(pdf)[0].get_textpage().get_text_range()
+    for bad in ("x", [{"at": 2, "name": "A"}], [{"at": 0, "name": " "}]):
+        with pytest.raises(ServiceError):
+            service.export_set(charts, {}, True, "Gig", bad)

@@ -608,7 +608,8 @@ another; 12 colours, then they repeat.
   and first page, numbered like the footers. Long lists continue on further
   contents pages.
 * A set exported from the editor: an optional contents page (number, title,
-  key as written on the sheet, page; each row links to its song), then every
+  key as written on the sheet, page; each row links to its song; in set order
+  the set's breaks are headings between the rows), then every
   song from a new page. Contents pages count in the page numbers. The PDF
   outline lists the songs, their sections beneath.
 

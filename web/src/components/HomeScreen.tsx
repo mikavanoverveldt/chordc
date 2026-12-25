@@ -1789,6 +1789,7 @@ export function HomeScreen({
         {setBook && (
           <SetBookDialog
             name={setBook.book.name}
+            breaks={setBook.book.breaks}
             print={setBook.print}
             sort={bookSort}
             // Every song, whatever the search or key filter hides just now.

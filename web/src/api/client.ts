@@ -325,7 +325,9 @@ export class ApiClient {
     options: Record<string, unknown>,
     contents: boolean,
     title: string,
-  ) => this.blob("/api/export", { body: { charts, options, contents, title } });
+    /** Contents-page headings: before chart number `at`. */
+    breaks: { at: number; name: string }[] = [],
+  ) => this.blob("/api/export", { body: { charts, options, contents, title, breaks } });
 }
 
 export const api = new ApiClient(import.meta.env.VITE_API_BASE || "");

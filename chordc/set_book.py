@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import math
 import re
+import unicodedata
+from typing import Sequence
 
 from .compile import RenderOptions, _renumber_footers, compile_source
 from .config import Settings
@@ -18,12 +19,13 @@ KEY_WIDTH = 90.0
 
 
 def compile_set(songs: list[tuple[str, str, Settings, RenderOptions]],
-                settings: Settings, title: str,
-                contents: bool = True) -> LayoutResult:
+                settings: Settings, title: str, contents: bool = True,
+                breaks: Sequence[tuple[int, str]] = ()) -> LayoutResult:
     """``songs`` are ``(name, source, settings, options)`` in playing order.
 
     ``settings`` styles the contents page and numbers the pages, which run on
-    through the whole book.
+    through the whole book. ``breaks`` are ``(at, name)``, in order: a contents
+    heading before song number ``at`` (counted from 0), or after the last one.
     """
     book: list[tuple[str, str, list[Page]]] = []
     for index, (name, source, chart_settings, options) in enumerate(songs):
@@ -40,24 +42,36 @@ def compile_set(songs: list[tuple[str, str, Settings, RenderOptions]],
         result.pages[0].prims.insert(0, Prim(
             "anchor", text=f"song-{index}", meta={"label": heading}))
         book.append((heading, key or "", result.pages))
-    pages = _contents(book, settings, title) if contents else []
+    pages = _contents(book, settings, title, breaks) if contents else []
     for _heading, _key, song_pages in book:
         pages.extend(song_pages)
     _renumber_footers(pages, settings)
     return LayoutResult(pages=pages, metadata={"title": title})
 
 
-def _contents(book: list, settings: Settings, title: str) -> list[Page]:
+def _contents(book: list, settings: Settings, title: str,
+              breaks: Sequence[tuple[int, str]]) -> list[Page]:
     """Number, title, key and page of every song; each row links to its song."""
     lay = Layout(Document(), settings, title=title, artist="Contents")
     size, small = lay.size["text"], lay.size["footer"]
     top = lay.m["content_top"] + 30.0
     room = lay.bottom_limit - top
-    pitch = max(ROW_TIGHT, min(ROW, room / len(book)))
-    if pitch * len(book) > room + 0.01:
+    lines: list = list(range(len(book)))    # a song's number, or a break's name
+    for added, (at, name) in enumerate(breaks):
+        lines.insert(at + added, name)
+    pitch = max(ROW_TIGHT, min(ROW, room / len(lines)))
+    if pitch * len(lines) > room + 0.01:
         pitch = ROW     # more than one page anyway: no need to squeeze
     per_page = int((room + 0.01) // pitch)
-    page_number = math.ceil(len(book) / per_page) + 1
+    chunks: list[list] = []
+    for n, line in enumerate(lines):
+        need = 1        # a heading stays on one page with the song under it
+        while n + need < len(lines) and isinstance(lines[n + need - 1], str):
+            need += 1
+        if not chunks or len(chunks[-1]) + need > per_page:
+            chunks.append([])
+        chunks[-1].append(line)
+    page_number = len(chunks) + 1
 
     def width(text: str, font_size: float = size) -> float:
         return lay._text_width(text, "body", font_size)
@@ -75,14 +89,23 @@ def _contents(book: list, settings: Settings, title: str) -> list[Page]:
         more.setdefault("size", size)
         lay.pages[-1].prims.append(Prim(kind, x, y, text=text, **more))
 
-    for index, (heading, key, song_pages) in enumerate(book):
-        row = index % per_page
+    for row, line in ((row, line) for chunk in chunks
+                      for row, line in enumerate(chunk)):
         if not row:
             lay._new_page()
             add("text", key_x, top - 8.0, "Key", size=small)
             add("text", lay.content_right, top - 8.0, "Page", size=small,
                 align="right")
         base = top + row * pitch + pitch * 0.7
+        if isinstance(line, str):
+            shown, shown_size = lay._shrink(
+                unicodedata.normalize("NFC", line), "section_bold", size,
+                key_x - lay.staff_left - 12.0, TEXT_FLOOR)
+            add("text", lay.staff_left, base, shown, size=shown_size,
+                font="section_bold")
+            continue
+        index = line
+        heading, key, song_pages = book[index]
         add("text", number_right, base, str(index + 1), align="right")
         shown, shown_size = lay._shrink(heading, "body", size,
                                         key_x - title_x - 12.0, TEXT_FLOOR)
