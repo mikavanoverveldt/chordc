@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from .chord import PAREN_PATTERN, Chord, parse_chord
+from .pitch_pipe import start_midi
 
 # --------------------------------------------------------------------------
 # AST
@@ -37,6 +38,7 @@ _CODE_HINTS = [
     ("malformed front matter", "malformed_front_matter"),
     ("invalid capo", "invalid_capo"),
     ("capo cannot be negative", "negative_capo"),
+    ("invalid starting note", "invalid_start"),
     ("more than three text columns", "too_many_columns"),
     ("invalid chord diagram definition", "invalid_diagram"),
     ("unsupported character", "unsupported_character"),
@@ -298,6 +300,7 @@ class Document:
     time_signature: Optional[str] = None
     tempo: Optional[str] = None
     capo: Optional[int] = None
+    start: str = ""                     # ``start:`` note, see pitch_pipe
     url: str = ""
     date: str = ""
     lyrics: str = ""
@@ -313,7 +316,7 @@ class Document:
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
                "time", "tempo", "url", "date", "lyrics", "subtitle",
-               "copyright"}
+               "copyright", "start"}
 
 
 def split_front_matter(text: str):
@@ -1019,6 +1022,13 @@ class Parser:
                     self.warn("capo cannot be negative", line, col)
                 else:
                     self.doc.capo = capo
+        if meta.get("start"):
+            if start_midi(meta["start"]) is None:
+                self.warn(f"invalid starting note {meta['start']!r}; expected "
+                          "a note such as E4 or Bb3",
+                          *locations["start"])
+            else:
+                self.doc.start = meta["start"]
         self.doc.source = body
 
         lines = body.splitlines()

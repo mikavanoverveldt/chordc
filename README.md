@@ -269,6 +269,10 @@ page (back takes it back); tapping the left or right third of the sheet turns to
 **Full screen** (`F`) is for the stage: only the sheet shows, page turns and
 swipes still move through the list, and `Esc`, or holding the lock for one second,
 leaves.
+Press the key name to hear its chord, or hold it (keyboard: `Shift+Enter`) for a
+drone until pressed again, at the pitch that sounds (with capo shapes too);
+`start: E4` in the front matter (Sheet options: Starting note) sounds that note
+instead.
 
 A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves
