@@ -9,6 +9,7 @@ from dataclasses import dataclass, field, replace
 from typing import Optional
 
 from . import alternate_changes, strum
+from .chart_layout import LAYOUT_KEYS, read_layout
 from .chord import PAREN_PATTERN, Chord, parse_chord
 from .articulations import NAMES as ARTICULATIONS
 from .bar_span import settle as settle_spans
@@ -49,6 +50,7 @@ _CODE_HINTS = [
     ("token too long", "token_too_long"),
     ("unknown front matter field", "unknown_front_matter"),
     ("malformed front matter", "malformed_front_matter"),
+    ("invalid layout value", "invalid_layout"),
     ("invalid capo", "invalid_capo"),
     ("capo cannot be negative", "negative_capo"),
     ("more than three text columns", "too_many_columns"),
@@ -326,10 +328,17 @@ class Document:
     key: Optional[str] = None
     time_signature: Optional[str] = None
     tempo: Optional[str] = None
+    feel: str = ""
     capo: Optional[int] = None
     url: str = ""
     date: str = ""
+    copyright: str = ""
+    ccli: str = ""
     lyrics: str = ""
+    map: str = ""                       # song map: ``auto`` or an order
+    map_line: int = 0
+    #: layout settings from the front matter (``chart_layout``)
+    layout: dict = field(default_factory=dict)
     source: str = ""
     warnings: list = field(default_factory=list)
     #: absolute 1-based line -> ``(col_start, col_end)`` of the source line
@@ -341,8 +350,8 @@ class Document:
 # --------------------------------------------------------------------------
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
-               "time", "tempo", "url", "date", "lyrics", "subtitle",
-               "copyright"}
+               "time", "tempo", "feel", "url", "date", "lyrics", "subtitle",
+               "copyright", "ccli", "map", *LAYOUT_KEYS}
 
 
 def split_front_matter(text: str):
@@ -910,8 +919,8 @@ def line_kind(line: str, german: bool = False) -> tuple[str, str]:
 def _diagram_shape(tok: str):
     """``x32010`` / ``35343xt4132x`` -> ``(frets, fingering)``, else None.
 
-    Frets: ``0-9``, ``a-f`` (10-15), ``x`` muted, any case.  A token of 8 or
-    12 characters whose second half is a fingering (``0-4``, ``t``, ``x``)
+    Frets: ``0-9``, ``a-f`` (10-15), ``x`` muted, any case.  A token of 8, 10
+    or 12 characters whose second half is a fingering (``0-4``, ``t``, ``x``)
     is split in two.  A token that reads as a chord (``Cadd9``) is a name.
     """
     frets = r"[0-9a-fA-FxX]+"
@@ -919,7 +928,7 @@ def _diagram_shape(tok: str):
             or parse_chord(tok) is not None:
         return None
     half = len(tok) // 2
-    if len(tok) in (8, 12) and re.fullmatch(frets, tok[:half]) \
+    if len(tok) in (8, 10, 12) and re.fullmatch(frets, tok[:half]) \
             and re.fullmatch(r"[0-4tTxX]+", tok[half:]):
         return tok[:half], tok[half:]
     if re.fullmatch(frets, tok):
@@ -1068,9 +1077,17 @@ class Parser:
         self.doc.time_signature = (meta.get("time_signature")
                                    or meta.get("time") or None)
         self.doc.tempo = meta.get("tempo") or None
+        self.doc.feel = meta.get("feel", "")
         self.doc.url = meta.get("url", "")
         self.doc.date = meta.get("date", "")
+        self.doc.copyright = meta.get("copyright", "")
+        self.doc.ccli = meta.get("ccli", "")
         self.doc.lyrics = meta.get("lyrics", "")
+        self.doc.map = meta.get("map", "")
+        self.doc.map_line = locations.get("map", (0, 0))[0]
+        self.doc.layout, problems = read_layout(meta)
+        for key, message in problems:
+            self.warn(message, *locations[key])
         if "capo" in meta:
             line, col = locations.get("capo", (1, 1))
             try:

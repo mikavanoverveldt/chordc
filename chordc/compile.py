@@ -7,6 +7,7 @@ an explicit :class:`~chordc.config.Settings` and returns the layout result.
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass, replace
 from typing import Optional
@@ -14,7 +15,9 @@ from typing import Optional
 from .chord import note_to_pc
 from .config import Settings
 from .layout import Layout, LayoutResult
+from .page_cue import add_cues
 from .parser import Document, Warning, parse
+from .simplify import LEVELS
 
 __all__ = ["RenderOptions", "compile_source",
            "compile_document", "compile_sources", "diagnostics", "key_offset"]
@@ -45,10 +48,18 @@ class RenderOptions:
     date: Optional[str] = None
     show_diagrams: Optional[bool] = None
     one_page: bool = False
+    #: share a single page's spare height between sections and rows
+    fill_page: bool = False
     spelling: Optional[str] = None
     capo_shapes: bool = False
+    #: beginner chords: ``""`` (as written), ``triads`` or ``sevenths``
+    simplify: str = ""
     #: markdown lyrics page (SPEC 5.6); ``None`` falls back to front matter
     lyrics: Optional[str] = None
+    #: contents page before a book of several charts (SPEC 5.6)
+    toc: bool = False
+    #: layout settings the caller set explicitly; the chart cannot replace them
+    pinned: tuple = ()
 
     def merged(self, **overrides) -> "RenderOptions":
         known = {f for f in self.__dataclass_fields__}
@@ -70,11 +81,17 @@ class RenderOptions:
             raise ValueError("show_diagrams must be true or false")
         if not isinstance(self.one_page, bool):
             raise ValueError("one_page must be true or false")
+        if not isinstance(self.fill_page, bool):
+            raise ValueError("fill_page must be true or false")
         if self.spelling not in (None, "auto", "sharps", "flats"):
             raise ValueError(
                 "spelling must be auto, sharps or flats")
+        if not isinstance(self.toc, bool):
+            raise ValueError("toc must be true or false")
         if not isinstance(self.capo_shapes, bool):
             raise ValueError("capo_shapes must be true or false")
+        if self.simplify not in LEVELS:
+            raise ValueError("simplify must be triads or sevenths")
         if self.lyrics is not None and not isinstance(self.lyrics, str):
             raise ValueError("lyrics must be markdown text")
         if self.kicker is not None and not isinstance(self.kicker, str):
@@ -144,6 +161,8 @@ def compile_document(doc: Document, settings: Settings,
     doc = replace(doc, **{name: getattr(opts, name)
                           for name in ("title", "artist", "kicker", "url")
                           if getattr(opts, name) is not None})
+    settings = settings.merged({k: v for k, v in doc.layout.items()
+                                if k not in opts.pinned})
     transpose = opts.transpose
     if opts.key:
         base = opts.source_key or doc.key
@@ -153,17 +172,19 @@ def compile_document(doc: Document, settings: Settings,
     show_diagrams = (settings.show_diagrams if opts.show_diagrams is None
                      else opts.show_diagrams)
     spelling = opts.spelling or settings.spelling
-    lay = Layout(doc, settings, transpose=transpose,
+    base = opts.source_key or doc.key or opts.key
+    lay = Layout(doc, settings, transpose=transpose, source_key=base,
                  key=opts.key or doc.key, nns=opts.nns,
                  title=doc.title, artist=doc.artist, url=doc.url,
                  kicker=doc.kicker,
                  date=date, show_diagrams=show_diagrams,
-                 spelling=spelling, capo_shapes=opts.capo_shapes)
+                 spelling=spelling, capo_shapes=opts.capo_shapes,
+                 fill_page=opts.fill_page, simplify=opts.simplify)
     result = lay.run()
     if opts.one_page and len(result.pages) > 1:
-        presets = ["M", "S", "XS"]
-        start = presets.index(settings.font_size) \
-            if settings.font_size in presets else 0
+        presets = ["XL", "L", "M", "S", "XS"]
+        start = presets.index(settings.font_size
+                              if settings.font_size in presets else "M")
         for preset in presets[start + 1:]:
             trial_settings = settings.merged({"font_size": preset})
             trial = Layout(
@@ -172,12 +193,12 @@ def compile_document(doc: Document, settings: Settings,
                 title=doc.title, artist=doc.artist, url=doc.url,
                 kicker=doc.kicker,
                 date=date, show_diagrams=show_diagrams, spelling=spelling,
-                capo_shapes=opts.capo_shapes)
+                capo_shapes=opts.capo_shapes, source_key=base,
+                fill_page=opts.fill_page, simplify=opts.simplify)
             trial_result = trial.run()
             lay, result = trial, trial_result
             if len(result.pages) <= 1:
                 break
-    base = opts.source_key or doc.key or opts.key
     if base:
         # ``key`` stays the name asked for; this is what the chords show
         result.metadata["sheet_key"] = lay.sheet_key(base)
@@ -191,6 +212,8 @@ def compile_document(doc: Document, settings: Settings,
     _append_lyrics(lay, result,
                    opts.lyrics if opts.lyrics is not None else doc.lyrics,
                    settings)
+    if settings.turn_cues:
+        add_cues(lay, result.pages)
     return lay, result
 
 
@@ -223,6 +246,7 @@ def compile_sources(sources: list[str], settings: Settings,
     warnings = []
     first_lay = None
     metadata = {}
+    entries = []
     for idx, source in enumerate(sources):
         chart_opts = child_opts
         if source_dates and source_dates[idx]:
@@ -235,11 +259,23 @@ def compile_sources(sources: list[str], settings: Settings,
             for warning in result.warnings:
                 warning.file = labels[idx]
         offset = len(pages)
+        name = os.path.splitext(os.path.basename(
+            labels[idx] if labels else ""))[0]
+        entries.append((lay.title or name or "Untitled", lay.artist,
+                        result.metadata.get("sheet_key", ""), offset))
         for row in result.rows:
             row.page += offset
         pages.extend(result.pages)
         rows.extend(result.rows)
         warnings.extend(result.warnings)
+    if opts.toc and len(sources) > 1:
+        from .toc import contents_pages
+        # the book's own settings: one chart's saved layout is not the book's
+        contents = contents_pages(Layout(Document(), settings), settings,
+                                  entries)
+        for row in rows:
+            row.page += len(contents)
+        pages[:0] = contents
     _renumber_footers(pages, settings)
     metadata["title"] = first_lay.title if first_lay else metadata.get("title", "")
     metadata["artist"] = (first_lay.artist if first_lay

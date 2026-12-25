@@ -32,6 +32,7 @@ import {
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { SelectionMenu } from "./home/SelectionMenu";
 import { ExportMenu } from "./ExportMenu";
+import { copyAsText } from "../lib/textExport";
 import { FolderButton } from "./FolderButton";
 import { LibraryDeleteDialog } from "./LibraryDeleteDialog";
 import { LibraryRenameDialog } from "./LibraryRenameDialog";
@@ -676,6 +677,13 @@ export function HomeScreen({
   const exportSelected = async (format: ExportFormat) => {
     const chosen = charts.filter((chart) => selectedSet.has(chart.path));
     if (!chosen.length) return;
+    if (format === "chat") {
+      const read = chosen.map((chart) => async () => ({
+        source: (await api.readFile(chart.path)).source,
+        name: chart.name,
+      }));
+      return copyAsText(read, editor.toast);
+    }
     let progress: string | null = null;
     let exported = 0;
     let lastFilename = "";

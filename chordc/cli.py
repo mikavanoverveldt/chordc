@@ -10,11 +10,12 @@ import sys
 import time
 from typing import Optional
 
+from .chart_layout import LAYOUT_KEYS
 from .compile import (RenderOptions, compile_source, compile_sources,
                       diagnostics)
 from .config import Settings, config_dir, load_config
 from .fonts import CHORD_FONTS, TEXT_FONTS
-from .parser import split_front_matter
+from .parser import Warning, split_front_matter
 from .render_html import render_html
 from .render_pdf import render_pdf, render_pdf_bytes
 
@@ -33,6 +34,10 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--html", nargs="?", const="", default=None, metavar="FILE",
                    help="also write an HTML preview (default: next to the PDF)")
     p.add_argument("--no-html", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--midi", default=None, metavar="FILE",
+                   help="also write a MIDI backing track (chords and bass)")
+    p.add_argument("--click", action="store_true",
+                   help="add a click track and count-in to --midi")
     p.add_argument("-t", "--transpose", type=int, default=0, metavar="N",
                    help="transpose all chords by N semitones")
     p.add_argument("-k", "--key", default=None, metavar="KEY",
@@ -55,22 +60,35 @@ def _build_parser() -> argparse.ArgumentParser:
                         "defaults to the file's modification date")
     p.add_argument("--no-footer", action="store_true",
                    help="do not draw the footer line")
+    p.add_argument("--show-copyright", action="store_true",
+                   help="print the copyright line even without a CCLI number")
     p.add_argument("--page-numbers", default=None,
                    choices=["1", "1/3", "off"],
                    help="footer page-number format (default: 1/3)")
+    p.add_argument("--turn-cues", action="store_true",
+                   help="name what follows at the foot of each page and "
+                        "mark run-over sections '(cont.)'")
     p.add_argument("--paper", default=None,
                    choices=["a4", "letter", "legal"], help="paper size")
     p.add_argument("--orientation", default=None,
                    choices=["portrait", "landscape"])
-    p.add_argument("--font-size", default=None, choices=["M", "S", "XS"],
-                   help="chord/text size preset")
+    p.add_argument("--font-size", default=None, choices=["XL", "L", "M", "S", "XS"],
+                   help="chord/text size preset (L, XL: large print)")
     p.add_argument("--bars-per-row", type=int, default=None, metavar="N",
                    help="default number of bars per row")
+    p.add_argument("--bar-numbers", default=None,
+                   choices=["off", "row", "section"],
+                   help="number the first bar of each row; section restarts "
+                        "at every section title")
     p.add_argument("--align", default=None, choices=["left", "center", "right"],
                    help="chord alignment inside a bar")
     p.add_argument("--section-style", default=None,
                    choices=["regular", "bold", "italic"],
                    help="section title style")
+    p.add_argument("--info-line", action="store_true",
+                   help="print key, time, feel and capo under the header")
+    p.add_argument("--rehearsal-letters", action="store_true",
+                   help="put boxed letters A, B, C before section titles")
     p.add_argument("--note-reading", default=None,
                    choices=["international", "german"],
                    help="how chord roots are read")
@@ -101,14 +119,28 @@ def _build_parser() -> argparse.ArgumentParser:
                    choices=["m7b5", "circle"],
                    help="how half-diminished chords are written")
     p.add_argument("--diagram-dict", default=None,
-                   choices=["guitar", "ukulele", "mandolin", "dadgad", "none"],
+                   choices=["guitar", "ukulele", "mandolin", "dadgad", "bass",
+                            "bass5", "none"],
                    help="built-in chord diagram dictionary")
     p.add_argument("--no-diagrams", action="store_true",
                    help="do not draw chord diagrams")
+    p.add_argument("--toc", action="store_true",
+                   help="start a book of several charts with a contents page")
+    p.add_argument("--chord-legend", action="store_true",
+                   help="draw a diagram of every chord in the song under the header")
     p.add_argument("--one-page", action="store_true",
                    help="retry with smaller presets until the chart fits one page")
+    p.add_argument("--keep-sections", action="store_true",
+                   help="start a section on the next page instead of splitting it")
+    p.add_argument("--fill-page", action="store_true",
+                   help="spread a one-page chart down the page")
+    p.add_argument("--color-chords", action="store_true",
+                   help="give each distinct chord its own colour")
     p.add_argument("--capo-shapes", action="store_true",
                    help="show chords as capo-relative shapes (front-matter capo)")
+    p.add_argument("--simplify", default="", choices=["triads", "sevenths"],
+                   help="beginner chords: reduce every chord to its triad "
+                        "(no slash bass) or its seventh")
     p.add_argument("--config", default=None, metavar="FILE",
                    help="YAML configuration file")
     p.add_argument("--quiet", action="store_true", help="no warnings")
@@ -134,10 +166,18 @@ def _settings_from_args(args) -> Settings:
         if args.bars_per_row < 1:
             raise ValueError("--bars-per-row must be at least 1")
         overrides["bars_per_row"] = args.bars_per_row
+    if args.bar_numbers:
+        overrides["bar_numbers"] = args.bar_numbers
     if args.align:
         overrides["align"] = args.align
+    if args.keep_sections:
+        overrides["keep_sections"] = True
     if args.section_style:
         overrides["section_style"] = args.section_style
+    if args.info_line:
+        overrides["info_line"] = True
+    if args.rehearsal_letters:
+        overrides["rehearsal_letters"] = True
     if args.note_reading:
         overrides["note_reading"] = args.note_reading
     if args.note_writing:
@@ -152,6 +192,8 @@ def _settings_from_args(args) -> Settings:
         overrides["dim_style"] = args.dim_style
     if args.hdim_style:
         overrides["hdim_style"] = args.hdim_style
+    if args.color_chords:
+        overrides["color_chords"] = True
     if args.chord_font:
         overrides["chord_font"] = args.chord_font
     if args.text_font:
@@ -160,8 +202,14 @@ def _settings_from_args(args) -> Settings:
         overrides["diagram_dict"] = args.diagram_dict
         if args.diagram_dict == "none":
             overrides["show_diagrams"] = False
+    if args.chord_legend:
+        overrides["chord_legend"] = True
     if args.no_footer:
         overrides["footer"] = False
+    if args.show_copyright:
+        overrides["show_copyright"] = True
+    if args.turn_cues:
+        overrides["turn_cues"] = True
     if args.page_numbers:
         overrides["page_numbers"] = args.page_numbers
     return settings.merged(overrides) if overrides else settings
@@ -181,7 +229,11 @@ def _options_from_args(args) -> RenderOptions:
         date=args.date,
         show_diagrams=False if args.no_diagrams else None,
         one_page=args.one_page,
+        toc=args.toc,
+        fill_page=args.fill_page,
         capo_shapes=args.capo_shapes,
+        pinned=tuple(k for k in LAYOUT_KEYS if getattr(args, k) is not None),
+        simplify=args.simplify,
     ).validate()
 
 
@@ -249,6 +301,30 @@ def _build_transpose_parser() -> argparse.ArgumentParser:
                    help="transpose into this key")
     p.add_argument("--source-key", default=None, metavar="KEY",
                    help="key the chart is written in (default: front matter)")
+    p.add_argument("-o", "--output", default=None,
+                   help="output text file (default: stdout)")
+    p.add_argument("--config", default=None, metavar="FILE",
+                   help="YAML configuration file")
+    return p
+
+
+def _build_text_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="chordc text",
+        description="Print a chart as aligned monospace text, for a chat "
+                    "or a mail.",
+    )
+    p.add_argument("input", metavar="FILE", help="chart file ('-' for stdin)")
+    p.add_argument("-t", "--transpose", type=int, default=0, metavar="N",
+                   help="transpose all chords by N semitones")
+    p.add_argument("-k", "--key", default=None, metavar="KEY",
+                   help="transpose the chart into this key")
+    p.add_argument("--source-key", default=None, metavar="KEY",
+                   help="key the chart is written in (default: front matter)")
+    p.add_argument("--nns", action="store_true",
+                   help="write chords as Nashville numbers")
+    p.add_argument("--capo-shapes", action="store_true",
+                   help="write capo-relative shapes (front-matter capo)")
     p.add_argument("-o", "--output", default=None,
                    help="output text file (default: stdout)")
     p.add_argument("--config", default=None, metavar="FILE",
@@ -354,6 +430,30 @@ def _transpose(argv: list[str]) -> int:
     return 0
 
 
+def _text(argv: list[str]) -> int:
+    args = _build_text_parser().parse_args(argv)
+    from .text_export import chart_text
+    try:
+        text = chart_text(
+            _read_input(args.input), load_config(args.config),
+            RenderOptions(transpose=args.transpose, key=args.key,
+                          source_key=args.source_key, nns=args.nns,
+                          capo_shapes=args.capo_shapes).validate())
+        if args.output in (None, "-"):
+            # a redirected Windows console is not UTF-8 by itself
+            if hasattr(sys.stdout, "reconfigure"):
+                sys.stdout.reconfigure(encoding="utf-8")
+            sys.stdout.write(text)
+        else:
+            with open(args.output, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            print(f"wrote {args.output}")
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def _watch(argv: list[str]) -> int:
     args = _build_watch_parser().parse_args(argv)
     if args.interval <= 0:
@@ -443,6 +543,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         return _watch(argv[1:])
     if argv and argv[0] == "transpose":
         return _transpose(argv[1:])
+    if argv and argv[0] == "text":
+        return _text(argv[1:])
     if argv and argv[0] == "serve":
         return _serve(argv[1:])
     if argv and argv[0] == "app":
@@ -460,6 +562,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     if "-" in inputs and len(inputs) > 1:
         print("error: stdin ('-') cannot be combined with other inputs",
               file=sys.stderr)
+        return 2
+    if args.midi is not None and len(inputs) > 1:
+        print("error: --midi takes one chart", file=sys.stderr)
+        return 2
+    if args.click and args.midi is None:
+        print("error: --click needs --midi", file=sys.stderr)
         return 2
     lyrics_file = getattr(args, "lyrics", None)
     if lyrics_file == "-" and inputs == ["-"]:
@@ -479,6 +587,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         except OSError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
+    if (options.toc and len(inputs) == 1
+            and not (args.quiet or args.warnings_json)):
+        print("warning: --toc needs two or more charts; no contents page",
+              file=sys.stderr)
     if len(inputs) == 1:
         date = ("" if options.date or settings.resolve_date()
                 else _source_date(inputs[0], sources[0]))
@@ -523,8 +635,20 @@ def main(argv: Optional[list[str]] = None) -> int:
             print(f"error: {exc}", file=sys.stderr)
             return 1
 
+    if args.midi is not None:
+        from .midi import export_midi
+        data, notes = export_midi(sources[0], settings, options, args.click)
+        try:
+            with open(args.midi, "wb") as fh:
+                fh.write(data)
+        except OSError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        result.warnings.extend(Warning(message=note) for note in notes)
+
     _emit_warnings(args, result, pdf_on_stdout=(out == "-"))
-    message = f"wrote {out}" + (f" and {html_out}" if html_out else "")
+    written = [name for name in (out, html_out, args.midi) if name]
+    message = "wrote " + " and ".join(written)
     # keep stdout machine-readable when it carries JSON or the PDF itself
     message_stream = (sys.stderr if out == "-" or args.warnings_json
                       else sys.stdout)

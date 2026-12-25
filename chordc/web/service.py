@@ -23,11 +23,14 @@ from pathlib import Path, PureWindowsPath
 from typing import Any, Optional
 
 from .. import api
+from ..chart_layout import LAYOUT_KEYS
 from ..compile import RenderOptions, compile_source
 from ..config import Settings, load_config
+from ..midi import export_midi
 from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
+from ..text_export import chart_text
 from ..transpose import transpose_source
 
 TEXT_SUFFIXES = {".txt", ".text", ".chord", ".chart", ".crd", ".chords",
@@ -48,7 +51,8 @@ _VOCABULARY = {
     "qualities": ["", "m", "7", "maj7", "m7", "6", "m6", "sus2", "sus4",
                   "add9", "dim", "dim7", "m7b5", "aug", "5", "9", "11", "13"],
     "frontMatterKeys": ["title", "artist", "kicker", "key", "capo", "tempo", "time",
-                        "url", "date", "lyrics"],
+                        "feel", "url", "date", "copyright", "ccli", "lyrics", "map",
+                        *LAYOUT_KEYS],
     "navigation": sorted({"fine", "d.c.", "dc", "d.s.", "ds", "$", "o",
                           "segno", "coda", "to coda", "al coda", "al fine",
                           "d.c. al fine", "d.c. al coda", "d.s. al coda"}),
@@ -923,12 +927,21 @@ class EditorService:
                 source_key=render.source_key, german=settings.german_read())
             return out.encode("utf-8"), "text/plain; charset=utf-8", \
                 self.download_name(filename, ".txt")
+        if fmt in ("midi", "midi-click"):
+            data, _ = export_midi(source, settings, render,
+                                  click=fmt == "midi-click")
+            return data, "audio/midi", self.download_name(filename, ".mid")
+        if fmt == "chat":
+            out = chart_text(source, settings, render)
+            return out.encode("utf-8"), "text/plain; charset=utf-8", \
+                self.download_name(filename, ".txt")
         if fmt == "warnings":
             _, result = compile_source(source, settings, render)
             data = json.dumps(api.diagnostics(result), indent=2).encode("utf-8")
             return data, "application/json; charset=utf-8", \
                 self.download_name(filename, ".json")
-        raise ServiceError("format must be pdf, html, txt or warnings")
+        raise ServiceError(
+            "format must be pdf, html, txt, chat, midi, midi-click or warnings")
 
     @staticmethod
     def download_name(filename: Any, suffix: str) -> str:

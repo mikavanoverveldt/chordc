@@ -460,23 +460,30 @@ def diagram(name: str, dictionary: str = "guitar") -> dict:
         raise ValueError("chord name must be a string")
     if not isinstance(dictionary, str):
         raise ValueError("dictionary must be a string")
+    from .chord import parse_chord
     from .diagrams import _plot, lookup, parse_frets
+    from . import bass_diagrams
     raw = name.strip()
     # ``Am7?`` is an optional chord: look up the shape for ``Am7``.
     if raw.endswith("?") and len(raw) > 1:
         raw = raw[:-1]
-    frets_text = lookup(dictionary, raw)
+    bass = bass_diagrams.arpeggio(dictionary, parse_chord(raw)) \
+        if dictionary in bass_diagrams.TUNINGS else None
+    frets_text = bass.frets if bass else lookup(dictionary, raw)
     if not frets_text:
         return {"ok": False, "name": name, "dictionary": dictionary}
     frets = parse_frets(frets_text)
     if not frets:
         return {"ok": False, "name": name, "dictionary": dictionary}
-    base_fret, rows = _plot(frets)
+    base_fret, rows = _plot(bass.positions() if bass else frets)
     # built-in dictionaries carry fret numbers only; custom fingerings are
     # not part of this helper (the layout path reads them from the document).
     fingering = None
     positions = [{"string": i + 1, "fret": fret, "finger": None}
                  for i, fret in enumerate(frets)]
+    if bass:                    # possibly two notes on a string, each marked
+        positions = [{"string": i + 1, "fret": fret, "finger": None,
+                      "label": label} for i, fret, label in bass.dots]
     return {
         "ok": True,
         "name": name,
@@ -581,19 +588,29 @@ _OPTION_SPECS: list[dict] = [
     _entry("orientation", "Orientation", "Page", "enum",
            enum=["portrait", "landscape"], default="portrait",
            help="page orientation", cli=["--orientation"]),
-    _entry("font_size", "Font size", "Page", "enum", enum=["M", "S", "XS"],
-           default="M", help="chord/text size preset", cli=["--font-size"]),
+    _entry("font_size", "Font size", "Page", "enum", enum=["XL", "L", "M", "S", "XS"],
+           default="M", help="chord/text size preset (L, XL: large print)",
+           cli=["--font-size"]),
     _entry("bars_per_row", "Bars per row", "Page", "integer", minimum=1,
            maximum=16, default=4,
            help="default number of bars per row", cli=["--bars-per-row"]),
+    _entry("bar_numbers", "Bar numbers", "Page", "enum",
+           enum=["off", "row", "section"], default="off",
+           help="number the first bar of each row", cli=["--bar-numbers"]),
     _entry("align", "Chord alignment", "Page", "enum",
            enum=["left", "center", "right"], default="left",
            help="chord alignment inside a bar", cli=["--align"]),
     _entry("footer", "Footer", "Page", "boolean", default=True,
            help="draw the footer line", cli=["--no-footer"]),
+    _entry("show_copyright", "Always print copyright", "Page", "boolean",
+           default=False, cli=["--show-copyright"],
+           help="print the copyright line even without a CCLI number"),
     _entry("page_numbers", "Page numbers", "Page", "enum",
            enum=["1", "1/3", "off"], default="1/3",
            help="footer page-number format", cli=["--page-numbers"]),
+    _entry("turn_cues", "Page turn cues", "Page", "boolean", default=False,
+           help="'turn: ...' at the foot of a page, '(cont.)' on the next",
+           cli=["--turn-cues"]),
     _entry("footer_url", "Footer URL", "Page", "text", default="",
            help="left footer text when the chart has no url"),
     _entry("offset_left", "Left grid offset", "Page", "number", default=0.0,
@@ -617,6 +634,10 @@ _OPTION_SPECS: list[dict] = [
            enum=["auto", "sharps", "flats"], default="auto",
            help="preferred output spelling (default: follow the key)",
            cli=["--spelling", "--sharps", "--flats"], target="render"),
+    _entry("simplify", "Simplify chords", "Chords", "enum",
+           enum=["", "triads", "sevenths"],
+           help="beginner chords: triads or sevenths (default: as written)",
+           cli=["--simplify"], target="render"),
     _entry("maj7_style", "Major seventh style", "Chords", "enum",
            enum=["maj", "j", "M", "triangle"], default="maj",
            help="how major sevenths are written", cli=["--maj7-style"]),
@@ -632,6 +653,9 @@ _OPTION_SPECS: list[dict] = [
            cli=["--hdim-style"]),
     _entry("color_palette", "Colour palette", "Chords", "boolean",
            default=True, help="enable pN/PN colour markers"),
+    _entry("color_chords", "Colour per chord", "Chords", "boolean",
+           default=False, help="give each distinct chord its own colour",
+           cli=["--color-chords"]),
     _entry("chord_font", "Chord font", "Chords", "enum",
            enum=list(CHORD_FONTS), default=CHORD_FONTS[0],
            help="font for chord symbols", cli=["--chord-font"]),
@@ -672,11 +696,15 @@ _OPTION_SPECS: list[dict] = [
 
     # -- Diagrams ------------------------------------------------------
     _entry("diagram_dict", "Diagram dictionary", "Diagrams", "enum",
-           enum=["guitar", "ukulele", "mandolin", "dadgad", "none"], default="guitar",
+           enum=["guitar", "ukulele", "mandolin", "dadgad", "bass", "bass5",
+                 "none"], default="guitar",
            help="built-in chord diagram dictionary", cli=["--diagram-dict"]),
     _entry("show_diagrams", "Show diagrams", "Diagrams", "boolean",
            default=True, help="draw chord diagrams",
            cli=["--no-diagrams"], target="render"),
+    _entry("chord_legend", "Chords in this song", "Diagrams", "boolean",
+           help="a diagram of every chord in the song under the header",
+           cli=["--chord-legend"]),
 
     # -- Text ----------------------------------------------------------
     _entry("title", "Title", "Text", "text", default=None,
@@ -698,6 +726,12 @@ _OPTION_SPECS: list[dict] = [
     _entry("section_style", "Section style", "Text", "enum",
            enum=["regular", "bold", "italic"], default="regular",
            help="section title style", cli=["--section-style"]),
+    _entry("info_line", "Info line", "Text", "boolean", default=False,
+           help="print key, time, feel and capo under the header",
+           cli=["--info-line"]),
+    _entry("rehearsal_letters", "Rehearsal letters", "Text", "boolean",
+           default=False, help="put boxed letters before section titles",
+           cli=["--rehearsal-letters"]),
     _entry("lyrics_font_size", "Lyrics font size", "Text", "number",
            minimum=0, maximum=72, default=0.0,
            help="fixed lyrics body size (0 = auto)"),
@@ -706,6 +740,17 @@ _OPTION_SPECS: list[dict] = [
     _entry("one_page", "One page", "Output", "boolean", default=False,
            help="retry smaller presets until the chart fits one page",
            cli=["--one-page"], target="render"),
+    _entry("toc", "Contents page", "Output", "boolean", default=False,
+           help="start a book of several charts with a contents page",
+           cli=["--toc"], target="render"),
+    _entry("keep_sections", "Keep sections together", "Output", "boolean",
+           default=False,
+           help="start a section on the next page instead of splitting it",
+           cli=["--keep-sections"]),
+    _entry("fill_page", "Fill the page", "Output", "boolean", default=False,
+           help="share a one-page chart's spare height between sections "
+                "and rows",
+           cli=["--fill-page"], target="render"),
     _entry("output", "Output file", "Output", "path", default=None,
            help="output PDF file", cli=["-o", "--output"],
            target="command"),
@@ -715,6 +760,12 @@ _OPTION_SPECS: list[dict] = [
     _entry("no_html", "Disable HTML", "Output", "boolean", default=False,
            help="suppress the HTML preview", cli=["--no-html"],
            target="command", hidden=True),
+    _entry("midi", "MIDI backing track", "Output", "path", default=None,
+           help="also write a MIDI backing track", cli=["--midi"],
+           target="command"),
+    _entry("click", "MIDI click", "Output", "boolean", default=False,
+           help="add a click track and count-in to the MIDI file",
+           cli=["--click"], target="command"),
     _entry("config", "Config file", "Output", "path", default=None,
            help="YAML configuration file", cli=["--config"],
            target="command"),
@@ -765,6 +816,7 @@ def schema() -> dict:
 
 def _front_matter_values(text: str) -> dict:
     """Values the leading front matter can supply, by option name."""
+    from .chart_layout import read_layout
     from .parser import split_front_matter
     try:
         meta, _body, _offset, _locations, _warnings = \
@@ -791,6 +843,7 @@ def _front_matter_values(text: str) -> dict:
         "url": meta.get("url", ""),
         "date": meta.get("date", ""),
         "lyrics": meta.get("lyrics", ""),
+        **read_layout(meta)[0],
     }
     return {k: v for k, v in values.items() if v not in (None, "")}
 
@@ -887,6 +940,7 @@ def _split_options(options: dict, settings=None):
     :func:`effective_options` and :func:`schema`.  ``config`` loads a YAML
     file first (explicit overrides win) and ``settings`` is a nested alias.
     """
+    from .chart_layout import LAYOUT_KEYS
     from .compile import RenderOptions
     from .config import Settings, load_config
     settings = settings or Settings()
@@ -909,6 +963,7 @@ def _split_options(options: dict, settings=None):
     render_keys = set(RenderOptions.__dataclass_fields__)
     render = RenderOptions(**{k: v for k, v in flat.items()
                               if k in render_keys})
+    render.pinned = tuple(k for k in LAYOUT_KEYS if flat.get(k) is not None)
     return settings, render.validate()
 
 

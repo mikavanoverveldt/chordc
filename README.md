@@ -15,7 +15,7 @@ To install the command-line tool from a checkout:
     chordc a.txt b.txt -o book.pdf               # one PDF, each chart on a new page
     chordc input.txt -o out.pdf --transpose 2    # +2 semitones
     chordc input.txt -o out.pdf --html           # optional HTML preview
-    chordc input.txt -o out.pdf --font-size S    # M / S / XS preset
+    chordc input.txt -o out.pdf --font-size S    # XL / L / M / S / XS preset
     chordc input.txt -o out.pdf --text-font Inter
     chordc input.txt --one-page                  # retry smaller presets to fit
 
@@ -39,10 +39,16 @@ matter for title/artist/kicker/key.
 Explicit CLI flags win over the chart's front matter, which wins over the
 config file (`chordc.yaml`, `.chordc.yaml`, `--config FILE`), which wins over
 the built-in defaults. Front matter fills `title`, `artist`, `kicker`, `key`,
-`capo`, `tempo`, `time`, `url`, `date` and inline `lyrics`; only `#` comment
-lines may precede it. A `tempo` value renders a quarter note and `=120` above
+`capo`, `tempo`, `time`, `feel`, `url`, `date`, `copyright`, `ccli` and inline `lyrics`;
+only `#` comment lines may precede it. It may also carry the chart's layout
+(`paper`, `orientation`, `font_size`, `bars_per_row`, `align`, `chord_font`,
+`text_font`, `section_style`), so it prints the same everywhere. A `tempo` value
+renders a quarter note and `=120` above
 the artist; `kicker` renders small above
 the title.
+`map: auto` prints the running order with bar counts under the header;
+`map: I V C V C B C C` prints your own order as boxed chips and warns about
+entries that match no section (see SPEC.md).
 
 | Flag | Default | Effect |
 | --- | --- | --- |
@@ -54,26 +60,38 @@ the title.
 | `--url TEXT`, `--date DATE` | front matter / file mtime | footer overrides |
 | `--paper {a4,letter,legal}` | `a4` | paper size |
 | `--orientation {portrait,landscape}` | `portrait` | page orientation |
-| `--font-size {M,S,XS}` | `M` | chord/text size preset |
+| `--font-size {XL,L,M,S,XS}` | `M` | chord/text size preset; `L` and `XL` are large print |
 | `--chord-font FONT` | `chordsheet-font` | chord symbols: `chordsheet-font`, `PatrickHand`, `Inter` (sans serif), `BonaNova` (serif) |
 | `--text-font FONT` | `PatrickHand` | all other text: `PatrickHand`, `BonaNova`, `Inter` |
 | `--bars-per-row N` | `4` | default bars per row |
+| `--bar-numbers {off,row,section}` | `off` | number the first bar of each row; `section` restarts at every section title |
 | `--align {left,center,right}` | `left` | chord alignment in a bar |
 | `--section-style STYLE` | `regular` | `regular`, `bold`, `italic` |
+| `--rehearsal-letters` | off | boxed A, B, C before section titles (`rehearsal_letters`, or *Rehearsal letters* in Sheet options) |
 | `--note-reading`, `--note-writing` | `international` | `international` or `german` |
 | `--spelling {auto,sharps,flats}` | `auto` | output accidental preference (`--sharps`/`--flats` aliases) |
 | `--maj7-style STYLE` | `maj` | `maj`, `j`, `M`, `triangle` |
 | `--minor-style STYLE` | `m` | `m`, `dash`, `mi`, `min`, `lower`/`lowercase` (bare lowercase root) |
 | `--dim-style`, `--hdim-style` | `dim`, `m7b5` | `circle` for `°` / `ø` |
-| `--diagram-dict DICT` | `guitar` | `guitar`, `ukulele`, `mandolin`, `none` |
+| `--diagram-dict DICT` | `guitar` | `guitar`, `ukulele`, `mandolin`, `bass`, `bass5`, `none` |
 | `--no-diagrams` | off | never draw chord diagrams |
+| `--chord-legend` | off | diagrams of every chord in the song under the header |
 | `--nns` | off | Nashville numbers relative to the song key |
 | `--lyrics FILE` | off | append a markdown lyrics page (`-` for stdin) |
-| `--one-page` | off | retry S/XS until the chart fits one page |
+| `--one-page` | off | retry smaller presets until the chart fits one page |
+| `--info-line` | off | print key, time, `feel` and capo under the header |
+| `--keep-sections` | off | a section that would split over two pages but fits on one starts on the next page (setting `keep_sections`) |
+| `--fill-page` | off | share a one-page chart's spare height between sections and rows |
+| `--color-chords` | off | give each distinct chord its own colour |
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
+| `--simplify {triads,sevenths}` | off | beginner chords: triads without slash bass, or up to the seventh; chart and diagrams only |
 | `--no-footer` | off | do not draw the footer line |
+| `--show-copyright` | off | print the `copyright:` line even without `ccli:` |
 | `--page-numbers {1,1/3,off}` | `1/3` | footer page number: `N`, `page N of M`, or none |
+| `--turn-cues` | off | `turn: Bridge` at the foot of a page; `Chorus (cont.)` when a section runs over |
 | `--html [FILE]` | off | also write an HTML preview |
+| `--midi FILE` | off | also write a [MIDI backing track](#midi-backing-track) (one input) |
+| `--click` | off | add a click track and a one-bar count-in to `--midi` |
 | `--config FILE` | discovered config | YAML settings file |
 | `--quiet` | off | suppress warnings on stderr |
 | `--warnings-json` | off | print warnings as a JSON array |
@@ -113,6 +131,20 @@ footer counts the configured page-number format across the whole book, and
 warnings are prefixed with the source file. `--html` writes one preview with all
 pages. Stdin (`-`) cannot be combined with other inputs.
 
+`--toc` puts a contents page in front of the book: title, artist, key and page
+per chart, each line a clickable link.
+
+## MIDI backing track
+
+    chordc song.txt --midi song.mid --click
+
+Piano chords and bass in the order a band plays the chart (repeats, endings,
+D.C./D.S.), with section markers, at the front-matter `tempo` (a bare number,
+else 120) and in the chart's time signatures. Chords share a bar in whole beats
+(three in 4/4 are 2 + 1 + 1), `,` strikes the chord again, pushes come early,
+`N.C.` and rests are silent. Transposition and `--key` apply; a capo does not
+change the pitch. Fermatas are not held.
+
 ## Chord diagrams
 
 Put `..` before a chord row to draw a diagram above every chord, or append a
@@ -129,12 +161,20 @@ is invisible: use `..` or a trailing `.` to show the shape:
     .. Bb Cm7
 
 The built-in dictionary is selected with `--diagram-dict
-guitar|ukulele|mandolin` and can be disabled with `--no-diagrams` or
+guitar|ukulele|mandolin|bass|bass5` and can be disabled with `--no-diagrams` or
 `--diagram-dict none`. Each dictionary covers 12 roots × 10 common qualities;
 a deterministic low-position search fills gaps. Diagrams are vector drawings
 above the chord row; the row grows to make room, and narrow split-bar slots
 shrink the diagram or omit it. Fingering numbers from an explicit `//`
-definition are drawn under the grid. See `examples/11-diagrams.txt`.
+definition are drawn under the grid. See `examples/11-diagrams.txt`. `bass`
+and `bass5` show each chord's root, third, fifth and seventh on a 4 or 5 string
+neck, marked `R 3 5 7`, with a slash note lowest; they use 4 or 5 character
+definitions and ignore guitar ones.
+
+`--chord-legend` (editor: Sheet options, "Chords in this song") draws one
+diagram per chord of the song under the header, after transposition and with
+your own definitions; chords without a shape are left out and named in a
+warning.
 
 ## Strum patterns
 
@@ -170,6 +210,8 @@ the text and `--warnings-json` emits an array whose items also carry `file`.
 `P0` resets to the default foreground. `N` is a palette index (`1`–`9`, see
 `SPEC.md`). A hex value (`P1 #f53497`) or a CSS colour name (`P1 yellowgreen`)
 may follow the marker. `color_palette: false` in the config disables colours.
+`--color-chords` (Sheet options: Color per chord) colours every distinct
+chord by itself, diagrams included; `pN` marks still win.
 
 ## Rhythmic hits
 
@@ -213,6 +255,15 @@ round-trips every example exactly.
 
 When `--key` and `--by` are combined, the shift to the target key and the
 explicit semitone shift are added, matching PDF compilation.
+
+## Text for a chat or mail
+
+    chordc text song.txt
+    chordc text song.txt --key D -o song-chat.txt
+
+`text` writes the chart as aligned monospace text: section names, bar pipes,
+repeats and endings, with the chords the PDF would show (`--transpose`, `--nns`
+and `--capo-shapes` work too).
 
 ## Watching
 
@@ -303,12 +354,17 @@ everything.
 
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
+**Save in chart** writes the layout into the front matter; while it is there,
+changing those options edits the chart.
 Source line numbers start after the metadata block; **Settings → Layout →
 Hide metadata** hides that block from the source entirely.
 `Ctrl+,` opens **Settings** (theme, fonts, autosave and compile delay); the
 appearance page also creates, edits, imports and exports custom colour themes,
 and **About** shows the version and a link for reporting problems.
-The **Export** menu writes PDF, HTML, text or warnings JSON.
+The **Export** menu writes PDF, HTML, text, a MIDI backing track (with or
+without a click) or warnings JSON. **Copy as text** puts an aligned monospace
+chart on the clipboard, transposed as shown and fenced with ``` so chat apps
+keep the columns.
 
 On phones and tablets (a finger as the main pointer) a tap opens a song and a
 long press selects it. In the viewer, swipe sideways for the next song and pinch
