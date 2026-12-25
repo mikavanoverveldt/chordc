@@ -102,6 +102,12 @@ def _span(text: str, lines: list, prim: Prim) -> Optional[tuple]:
             return (line, *_cell(raw, start, end, role))
         note = re.compile(r'"([^"]*)"?').search(raw, start, end)
         return (line, *note.span(1)) if note else (line, start, end)
+    if role in ("lyric_chord", "alternate"):    # without ``[ ]`` / ``{ }``
+        line = src.get("line") or 0
+        if not 0 < line <= len(lines) or not src.get("col_start"):
+            return None
+        return line, src["col_start"], max(src["col_start"] + 1,
+                                           src["col_end"] - 2)
     line = prim.meta.get("line") or 0
     if not 0 < line <= len(lines):
         return None

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .inline_lyrics import LyricLine
 from .parser import ChordRow, SectionTitle
 
 
@@ -24,12 +25,14 @@ def rehearsal_letters(blocks: list) -> dict:
     are broken; a title with no chords under it ("play the chorus again")
     takes the letter that title had last.
     """
-    sections: list = []              # (title block, its bars)
+    sections: list = []              # (title block, its bars, chords sung)
     bars = None
     for b in blocks:
         if isinstance(b, SectionTitle):
-            bars = []
-            sections.append((b, bars))
+            bars, sung = [], []
+            sections.append((b, bars, sung))
+        elif isinstance(b, LyricLine) and bars is not None:
+            sung.extend((c.root, c.suffix, c.bass) for c in b.chords)
         elif isinstance(b, ChordRow) and bars is not None:
             if b.delimiter:          # ``<=`` / ``>=`` starts its own section
                 bars = None
@@ -40,7 +43,8 @@ def rehearsal_letters(blocks: list) -> dict:
     seen: dict = {}                  # (title, bars) -> letter
     latest: dict = {}                # title -> letter
     used = 0
-    for block, bars in sections:
+    for block, bars, sung in sections:
+        bars = bars or sung          # beside bars, ``~`` lines are just words
         title = " ".join(block.text.split()).casefold()
         if not title:
             continue

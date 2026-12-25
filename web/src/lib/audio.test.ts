@@ -10,7 +10,7 @@ it.each([
   ["Am", "A C E"],
   ["G7", "B D F G"],
   ["Cmaj7", "B C E G"],
-  ["Cmaj", "C E G"],
+  ["Cmaj", "B C E G"],
   ["C6", "A C E G"],
   ["C6/9", "A C D E G"],
   ["Cadd9", "C D E G"],

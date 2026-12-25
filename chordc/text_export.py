@@ -6,9 +6,13 @@ from typing import Optional
 
 from .compile import RenderOptions, compile_source
 from .config import Settings
+from .cues import NAMES as CUES
+from .dynamics import NAMES as DYNAMICS
+from .inline_lyrics import LyricLine, _mid_word
 from .layout import Layout
 from .lyrics import parse_markdown
 from .parser import (Bar, ChordRow, Item, PageBreak, SectionTitle, TextLine)
+from .strum import Strum
 
 __all__ = ["chart_text"]
 
@@ -57,22 +61,54 @@ def _place(labels: list) -> str:
     return line
 
 
+def _above(it: Item) -> list:
+    """What a slot prints over the bar: its note, cues and dynamics."""
+    return [it.annotation,
+            *(m.name if m.name in DYNAMICS else
+              " ".join([m.name.upper()] * (m.name != "text") + [m.arg])
+              for m in it.marks if m.name in (*CUES, *DYNAMICS))]
+
+
+def _lyric(lay: Layout, block: LyricLine) -> list[str]:
+    """A ``~`` line: its chords over the words, moved apart to fit."""
+    above = words = ""
+    for mark, text in block.parts:
+        if mark:
+            need = len(above) + 1 if above else 0
+            if len(words) < need:
+                split = _mid_word(words, text)
+                words = words.ljust(need + split, "-" if split else " ")
+            above = above.ljust(len(words)) + (
+                lay._item_text(Item(chord=mark.chord)) if mark.chord
+                else f"({mark.text})")
+        words += text
+    key = ["Key: " + lay._transpose_text(f"[{block.key}]")] * bool(block.key)
+    return key + [x for x in (above, words) if x.strip()]
+
+
 def _rows(lay: Layout) -> dict:
-    """``id(block) -> rows`` of cells, transposed, for every chord row."""
+    """``id(block) -> rows`` of cells, transposed, for every chord row, and
+    the finished lines of every lyric line."""
     out = {}
     volta = None
     for block in lay.doc.blocks:
-        if not isinstance(block, ChordRow):
+        if not isinstance(block, (ChordRow, LyricLine)):
             continue
         if block.key:
             lay.key_pc = lay._row_key_pc(block.key)
+        if isinstance(block, LyricLine):
+            out[id(block)] = _lyric(lay, block)
+            continue
         rows = []
         for chunk in lay._row_chunks(block):
             cells = []
             for bar in chunk.bars:
                 cells += [None] * bar.indent
+                instead = " ".join(lay._item_text(Item(chord=c))
+                                   for c in bar.alternate)
                 cells.append((bar, _cell(lay, bar, bar.volta
-                                         if bar.volta != volta else None)))
+                                         if bar.volta != volta else None),
+                              instead and f"({instead})"))
                 volta = bar.volta
             rows.append((chunk, cells))
         out[id(block)] = rows
@@ -94,7 +130,7 @@ def _row(lay: Layout, row: ChordRow, cells: list, widths: list,
             line += " " * (widths[col] + (4 if repeats else 2))
             previous = None
             continue
-        bar, text = cell
+        bar, text, instead = cell
         line += "|"
         if repeats:
             line += ": " if bar.repeat_open else "  "
@@ -104,7 +140,7 @@ def _row(lay: Layout, row: ChordRow, cells: list, widths: list,
         line += text.ljust(widths[col])
         line += (" :" if bar.repeat_close else "  ") if repeats else " "
         for marker in (bar.marker if bar.marker_pos == "start" else None,
-                       *(a.annotation for a in bar.items),
+                       instead, *(t for a in bar.items for t in _above(a)),
                        bar.marker if bar.marker_pos == "end" else None,
                        bar.end_marker):
             if marker:
@@ -133,7 +169,8 @@ def chart_text(source: str, settings: Settings,
     meta = result.metadata
     lay.key_pc = lay._key_pc(lay.key_name)  # layout left it at the last row's
     rows = _rows(lay)
-    every = [row for chunks in rows.values() for row in chunks]
+    every = [row for block in lay.doc.blocks if isinstance(block, ChordRow)
+             for row in rows[id(block)]]
     repeats = any(c and (c[0].repeat_open or c[0].repeat_close)
                   for _row_, cells in every for c in cells)
     widths = [1] * max((len(cells) for _row_, cells in every), default=0)
@@ -161,6 +198,11 @@ def chart_text(source: str, settings: Settings,
             title = f"[{lay._transpose_text(block.text)}]"
             out += ["", "  ".join(
                 [title, *(c for c in cols[block.box + 1:] if c)])]
+        elif isinstance(block, LyricLine):
+            out += rows[id(block)]
+        elif isinstance(block, Strum):
+            out.append("Strum: " + " ".join(
+                stroke + ">" * accent for stroke, accent in block.strokes))
         elif isinstance(block, TextLine):
             text = lay._transpose_text(block.text)
             out.append(("  " if block.block and text else "") + text)

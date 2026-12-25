@@ -221,8 +221,9 @@ right-aligned "tip". A fourth column is merged into the third. This applies to
 
 With `rehearsal_letters` on, each of those titles (not floats, not empty
 titles) gets a boxed letter before it: A, B, C … Z, AA. The same title (any
-case) over the same chords in the same bars reuses its letter, as does a
-repeated title with no chords under it.
+case) over the same chords in the same bars (or, without bars, the same chords
+over its words) reuses its letter, as does a repeated title with no chords
+under it.
 
 ### 1.5 Chords above the words
 `~ [Am]Morning [G]comes a[C]round` prints every `[chord]` above the syllable
@@ -238,6 +239,7 @@ that follows it, smaller than grid chords, with the words in the text font.
   syllables and the wrapped line stays on one page when it can.
 * `[*softly]` prints a note in italics; any other non-chord in brackets prints
   the same way and warns. An unclosed `[` is printed and warns.
+* `~` and `STRUM` lines may stand between the rows of an open repeat.
 * Leading spaces are kept, `#` and `"` are ordinary characters. A line without
   chords takes no chord height; an empty source line separates verses; `~`
   alone is a spacer.
@@ -477,8 +479,8 @@ letters (Tier 4.2).
   row's first bar small in the left margin, level with the bar top (or in the
   nearest free spot), without moving rows. Every written bar counts once:
   split bars are one, `%%` is two, `%n` counts the bars it expands to, endings
-  are numbered straight through and repeats are not played out; `X` cells are
-  not bars. `section` restarts at 1 at every `:`, `=` or `+` title and boxed
+  are numbered straight through and repeats are not played out; `R8` is eight
+  and `X` cells are not bars. `section` restarts at 1 at every `:`, `=` or `+` title and boxed
   float (`<=`, `>=`, `<:`, `>:`).
 * `offset_left` / `offset_right` (pt) narrow the whole chord grid; section
   boxes and text stay at the margin, floats move into the freed space.
@@ -578,9 +580,9 @@ another; 12 colours, then they repeat.
 * `//` rows: five per row at a 114 x 85 pt pitch (deep shapes get a taller
   row), titled with the literal name centred above the grid.
 * The `chord_legend` option (off by default) draws a strip under the header of
-  each chart's first page: one named diagram per distinct chord in the bars, in
-  order of first appearance, found as for inline diagrams (so after
-  transposition and capo shapes). It wraps as needed; a chord with no shape is
+  each chart's first page: one named diagram per distinct chord in the bars and
+  above the words (not the `{...}` alternates), in order of first appearance,
+  found as for inline diagrams (so after transposition and capo shapes). It wraps as needed; a chord with no shape is
   left out and named in a warning, and nothing is drawn when diagrams are off.
   Nashville labels follow `[key]` lines, as in the bars.
 * Without a diagram mark, `C7'` .. `C7'''` draw 1-3 small asterisks above the

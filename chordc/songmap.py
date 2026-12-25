@@ -65,7 +65,7 @@ def bar_count(bars: list) -> tuple[int, int]:
             and bars[0].repeat_open and bars[-1].repeat_close
             and sum(b.repeat_open for b in bars) == 1
             and sum(b.repeat_close for b in bars) == 1):
-        return len(bars), _times(bars[-1])
+        return sum(b.length for b in bars), _times(bars[-1])
     # shortcut: a repeat that opens in one section and closes in the next is
     # counted from the start of the closing section
     stack = [0]                     # bars played, one level per open repeat
@@ -88,12 +88,12 @@ def bar_count(bars: list) -> tuple[int, int]:
     for bar in bars:
         if bar.volta:
             endings.setdefault(bar.volta_group,
-                               [_passes(bar.volta), 0])[1] += 1
+                               [_passes(bar.volta), 0])[1] += bar.length
             continue
         end_voltas()
         if bar.repeat_open:
             stack.append(0)
-        stack[-1] += 1
+        stack[-1] += bar.length
         if bar.repeat_close:
             inner = stack.pop() * _times(bar)
             if stack:

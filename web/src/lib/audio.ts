@@ -68,8 +68,8 @@ export function chordNotes(symbol: string): number[] {
     const part = TOKEN.exec(suffix)?.groups;
     if (!part) return [];
     if (part.maj) {
-      // The triangle alone means maj7; "maj" alone is the plain triad.
-      if (part.maj === "^" || part.majDegree) seventh = 11;
+      // Alone, "maj" means maj7 too, like the triangle it can print as.
+      seventh = 11;
       if (part.majDegree) extend(part.majDegree, "", false);
     } else if (part.minor) third = 3;
     else if (part.dim || part.dim7 || part.half) {

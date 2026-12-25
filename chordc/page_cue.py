@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from .fonts import sanitize_text
+from .inline_lyrics import LyricLine
 from .parser import (ChordRow, DiagramLine, PageBreak, SectionTitle, TabRow,
                      TextLine)
 
@@ -38,7 +39,7 @@ def continued(section: SectionTitle, rest) -> SectionTitle | None:
             return None
         if isinstance(block, (SectionTitle, PageBreak)):
             return None
-        if isinstance(block, (ChordRow, TabRow, DiagramLine)) or (
+        if isinstance(block, (ChordRow, LyricLine, TabRow, DiagramLine)) or (
                 isinstance(block, TextLine) and not block.blank):
             text = section.text + CONT
             return replace(section, text=text,

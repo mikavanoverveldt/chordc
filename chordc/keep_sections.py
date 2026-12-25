@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 from dataclasses import replace
 
+from .inline_lyrics import LyricLine
 from .parser import ChordRow, PageBreak, Ruler, SectionTitle, TabRow, TextLine
 
 
@@ -22,7 +23,8 @@ def _starts(blocks, i: int) -> bool:
         return False
     # a boxed float before the first music of a title belongs to that title
     above = next((p for p in reversed(blocks[:i])
-                  if isinstance(p, (SectionTitle, ChordRow, TabRow, PageBreak))),
+                  if isinstance(p, (SectionTitle, ChordRow, LyricLine, TabRow,
+                                    PageBreak))),
                  None)
     return not isinstance(above, SectionTitle)
 
@@ -61,7 +63,8 @@ def keep_section(layout, blocks, idx: int) -> None:
         return
     # the title and its first music (a whole repeat, if one opens there)
     head = next((j for j, b in enumerate(part)
-                 if isinstance(b, (ChordRow, TabRow))), len(part) - 1)
+                 if isinstance(b, (ChordRow, LyricLine, TabRow))),
+                len(part) - 1)
     head = layout._repeat_groups(part).get(head, head)
     if not _splits(layout, part, fresh=True) \
             or _splits(layout, part[:head + 1]):

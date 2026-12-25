@@ -1,11 +1,13 @@
 """The words of a chart for the library search: lyric and annotation lines,
-section titles, floating labels and chord annotations."""
+section titles, floating labels, chord annotations and cues."""
 
 from __future__ import annotations
 
 import re
 
 from .chord import parse_chord
+from .cues import NAMES as CUES
+from .inline_lyrics import LyricLine
 from .parser import ChordRow, Document, SectionTitle, TextLine
 
 _MARKER_RE = re.compile(r"\[([^\]\s]+)\]")
@@ -27,10 +29,16 @@ def search_lines(doc: Document) -> list[str]:
     for block in doc.blocks:
         if isinstance(block, (TextLine, SectionTitle)):
             found.append(" ".join(block.columns))
+        elif isinstance(block, LyricLine):      # its chords are not words
+            found.append("".join(words for _mark, words in block.parts))
+            found += [mark.text for mark, _words in block.parts
+                      if mark and mark.chord is None]
         elif isinstance(block, ChordRow):
             found += [block.float_left, block.float_right]
-            found += [item.annotation
-                      for bar in block.bars for item in bar.items]
+            for bar in block.bars:
+                for item in bar.items:
+                    found.append(item.annotation)
+                    found += [m.arg for m in item.marks if m.name in CUES]
     found.append(doc.lyrics.replace("*", ""))     # markdown emphasis
     lines = dict.fromkeys(
         " ".join(_MARKER_RE.sub(_marker, text).split())

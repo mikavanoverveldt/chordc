@@ -127,14 +127,16 @@ function toDegree(word: string, key: Key, roman: boolean): string | null {
 
 /** Lines that are not chords: comments, text, titles, floats, definitions, headings. */
 const NOT_CHORDS =
-  /^(?:[-;:=#/]|\+(?!\d)|[biur]{1,4}[-=:;]|[<>](?:[biur]{0,4}[-=:]|\s|$)|\[|(?:verse|chorus|bridge|intro|outro)(?:\s*\d+)?\s*:)/i;
+  /^(?:[-;:=#/@]|\+(?!\d)|[biur]{1,4}[-=:;]|[<>](?:[biur]{0,4}[-=:]|\s|$)|\[|(?:verse|chorus|bridge|intro|outro)(?:\s*\d+)?\s*:)/i;
 /** Words a chord line may carry; any other word means the line is a lyric. */
 const CHART_WORDS = /^(?:al|coda|con|rep|senza|to|segno|fine|diamond|fermata|nc|tab|ruler|solid|dashed|dotted)$/i;
-const WORD_RE = /(?:[^\s()[\]|_"%]|(?<=[^\s(|_])\((?:(?:add|sus|maj)?[b#♭♯]?\d+,?)+\))+/g;
+const WORD_RE = /(?:[^\s()[\]{}|_"%]|(?<=[^\s(|_])\((?:(?:add|sus|maj)?[b#♭♯]?\d+,?)+\))+/g;
 
 /** Blank out quotes, a trailing comment and repeat counts, keeping positions. */
 function mask(line: string): string {
   const blank = (s: string) => " ".repeat(s.length);
+  // A `~` line has its chords in brackets; the rest is words.
+  if (/^\s*~/.test(line)) return line.replace(/(^|\])[^[]*/g, blank);
   return line
     .replace(/"[^"]*"?/g, blank)
     .replace(/(^|\s)#(?![1-7]).*/g, blank)
@@ -232,8 +234,8 @@ export function degreeInsert(
 ): { text: string; noKey: boolean } {
   const before = source.slice(0, from);
   const key = parseKey(keyNames(before.split("\n")).at(-1) || chartFields(source).key || "", german);
-  const lead = /[^\s([|_"<./]$/.test(before) ? " " : "";
-  const trail = /^[\s)\]|_",^/]/.test(source.slice(to)) ? "" : " ";
+  const lead = /[^\s([{|_"<./]$/.test(before) ? " " : "";
+  const trail = /^[\s)\]}|_",^/]/.test(source.slice(to)) ? "" : " ";
   return { text: lead + diatonicChord(key ?? cMajor(german), degree, seventh) + trail, noKey: !key };
 }
 

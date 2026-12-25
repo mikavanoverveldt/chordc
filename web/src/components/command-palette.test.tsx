@@ -59,6 +59,18 @@ it("finds an insert by several words and by arrow key, and brings the editor for
   expect(insertText).toHaveBeenCalledWith("%% ");
 });
 
+it("offers copying as text and finding a song", () => {
+  setup();
+  const opened = vi.fn();
+  window.addEventListener("chordc:find-song", opened, { once: true });
+  fireEvent.keyDown(window, { key: "F1" });
+  type("copy as text");
+  expect(screen.getAllByRole("option")[0].textContent).toBe("Copy as text");
+  type("find a song");
+  run();
+  expect(opened).toHaveBeenCalledOnce();
+});
+
 it("does nothing on Enter when nothing matches, and F1 closes it again", () => {
   const { insertText, save } = setup();
   fireEvent.keyDown(window, { key: "F1" });

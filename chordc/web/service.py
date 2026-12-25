@@ -997,8 +997,8 @@ class EditorService:
         layout = api.layout_json(result)
         rows = [{"page": row["page"], "line": row["src"]["line"],
                  "top": round(row["top"], 2), "bottom": round(row["bottom"], 2),
-                 "bars": len(row["bars"])}
-                for row in layout["rows"]]
+                 "bars": info.length}
+                for row, info in zip(layout["rows"], result.rows)]
         spots, rows = sheet_map(source, result, settings, rows)
         pdf = render_pdf_bytes(result, settings, title=lay.title,
                                artist=lay.artist)

@@ -24,8 +24,8 @@ def bar_numbers(blocks: list, mode: str) -> dict:
             number = 0
         if isinstance(block, ChordRow):
             for bar in block.bars:
-                number += 1
-                numbers[id(bar)] = number
+                numbers[id(bar)] = number + 1
+                number += bar.length            # ``R8`` is eight bars
     return numbers
 
 

@@ -6,7 +6,8 @@ from __future__ import annotations
 from dataclasses import replace
 
 from .diagrams import diagram_extent
-from .parser import ChordRow, Warning
+from .inline_lyrics import LyricLine
+from .parser import ChordRow, Item, Warning
 
 #: string spacing and label size at the M preset
 _GAP, _LABEL = 7.0, 22.0
@@ -24,12 +25,15 @@ def _chords(lay) -> list:
     missing: dict = {}
     key_pc = lay.key_pc
     for row in lay.doc.blocks:
-        if not isinstance(row, ChordRow):
+        if not isinstance(row, (ChordRow, LyricLine)):
             continue
         if row.key:             # Nashville numbers follow ``[D]`` lines
             lay.key_pc = lay._row_key_pc(row.key)
-        for bar in row.bars:
-            for it in bar.items:
+        for items in ([bar.items for bar in row.bars]
+                      if isinstance(row, ChordRow) else
+                      [[Item(chord=m.chord, col_start=m.col_start)
+                        for m, _words in row.parts if m]]):
+            for it in items:
                 if (it.chord is None or it.chord.nc or it.chord.blank
                         or it.rest or it.slash or it.simile is not None):
                     continue

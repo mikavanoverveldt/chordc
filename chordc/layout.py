@@ -106,6 +106,8 @@ class RowInfo:
     src: dict = field(default_factory=dict)
     #: one source span per entry of ``bars`` (parallel list)
     bar_sources: list = field(default_factory=list)
+    #: bars of music, an ``R8`` counting as eight
+    length: int = 0
 
 
 @dataclass
@@ -1983,6 +1985,7 @@ class Layout:
             info.bars = [(xs[c], xs[c] + widths[c]) for c in occ]
             info.bar_sources = [self._bar_span(slots[c], row.line)
                                 for c in occ]
+            info.length = sum(slots[c].length for c in occ)
             info.left = info.edges[0]
             self._barline(xs[occ[0]], y, row, slots, occ[0], info)
             for c in occ[1:]:

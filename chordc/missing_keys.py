@@ -7,6 +7,7 @@ from itertools import takewhile
 from typing import Optional
 
 from .chord import note_to_pc, pc_to_name
+from .inline_lyrics import LyricLine
 from .parser import ChordRow, Document
 
 #: (semitones above the tonic, triad) -> how well the chord belongs to the key
@@ -45,16 +46,19 @@ def guess_key(doc: Document, german: bool = False) -> Optional[dict]:
     the runner-up, given when not sure.
     """
     rows = [b for b in doc.blocks if isinstance(b, ChordRow)]
+    if not any(r.bars for r in rows):   # a song sheet: chords over words
+        rows = [b for b in doc.blocks if isinstance(b, LyricLine)]
     # a ``[A]`` line above the first chords already says it
-    first_row = next((r for r in rows if r.bars), None)
+    first_row = next((r for r in rows if isinstance(r, LyricLine) or r.bars),
+                     None)
     if first_row is not None and first_row.key:
         return {"key": first_row.key, "confidence": "sure"}
     # ``key:`` is the opening key: stop at a later ``[D]`` key change
-    chords = [item.chord for row in takewhile(lambda r: not r.key, rows)
-              for bar in row.bars
-              for item in bar.items
-              if item.chord is not None and item.chord.root
-              and item.chord.root[0] in "ABCDEFG"]
+    chords = [chord for row in takewhile(lambda r: not r.key, rows)
+              for chord in (row.chords if isinstance(row, LyricLine) else
+                            [i.chord for bar in row.bars for i in bar.items])
+              if chord is not None and chord.root
+              and chord.root[0] in "ABCDEFG"]
     if not chords:
         return None
     played = [(note_to_pc(c.root), _triad(c), c.suffix) for c in chords]

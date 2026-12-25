@@ -17,6 +17,7 @@ from .inline_lyrics import CHORD_MARK_RE
 from .marks import MARK_RE
 from .parser import STYLE_RE, line_kind, scan_chord_line
 from .pitch_pipe import shift_start
+from .strum import scan as scan_strum
 
 __all__ = ["transpose_source", "shift_key"]
 
@@ -260,6 +261,7 @@ def transpose_source(text: str, semitones: int = 0,
         block = block or stripped.startswith("<<<")
         text = (block or first in "-;:=+@" or is_float
                 or STYLE_RE.match(stripped) is not None
+                or scan_strum(stripped)
                 or (depth == 0
                     and line_kind(stripped.rstrip(), german)[0] != "chords"))
         block = block and not stripped.startswith(">>>")

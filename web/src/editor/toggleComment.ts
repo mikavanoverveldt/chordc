@@ -10,8 +10,8 @@ import {
 import { keymap } from "@codemirror/view";
 import { isSectionLine } from "./folds";
 
-/** `:` `=` `<=` `>=` and `+ Title` start a section; pasted headings come from isSectionLine. */
-const TITLE = /^\s*(?:(?:[<>][biur]*=|[biur]*[:=])(?![:=])|\+(?!\s*\d)\s*\S)/;
+/** `:` `=` `<=` `>=`, `+ Title` and `@Name` start a section; pasted headings come from isSectionLine. */
+const TITLE = /^\s*(?:(?:[<>][biur]*=|[biur]*[:=])(?![:=])|\+(?!\s*\d)\s*\S|@\s*\S)/;
 const PAGE_BREAK = /^\s*\+\s*$/;
 const COMMENT = /^(\s*)# ?/;
 /** Other `<`/`>` labels print on the row after them. */

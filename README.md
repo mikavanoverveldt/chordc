@@ -266,7 +266,8 @@ explicit semitone shift are added, matching PDF compilation.
 
 `text` writes the chart as aligned monospace text: section names, bar pipes,
 repeats and endings, with the chords the PDF would show (`--transpose`, `--nns`
-and `--capo-shapes` work too).
+and `--capo-shapes` work too). `~` lines keep their chords above the words;
+alternate changes, cues and dynamics stand above the bars.
 
 ## Watching
 

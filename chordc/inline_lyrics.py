@@ -34,6 +34,10 @@ class LyricLine:
     color: Optional[str] = None         # the lasting ``P1``..``P9`` colour
     key: Optional[str] = None           # ``[A]`` key line before this line
 
+    @property
+    def chords(self) -> list[Chord]:
+        return [m.chord for m, _words in self.parts if m and m.chord]
+
 
 def parse_line(body: str, line: int, col0: int, german: bool,
                warn) -> LyricLine:
@@ -73,7 +77,6 @@ class _Setter:
     """Measures and arranges one lyric line for a :class:`~.layout.Layout`."""
 
     def __init__(self, lay, b: LyricLine) -> None:
-        from .parser import Item
         self.lay, self.b = lay, b
         self.size = lay.size["text"]
         self.chord_size = lay.size["chord"] * CHORD_SCALE
@@ -81,7 +84,6 @@ class _Setter:
         self.indent = self.size * 1.2           # wrapped continuation lines
         self.hyphen = self.width("-")
         self.gap = self.chord_size * 0.3
-        self.color = lay._chord_color(Item(color=b.color))
         self.looks: dict = {}                   # id(mark) -> how it is drawn
 
     def width(self, text: str) -> float:
@@ -217,6 +219,7 @@ class _Setter:
     def draw(self, top: float, left: float, placed: tuple, chord_y: float,
              text_y: float) -> None:
         from .layout import Prim
+        from .parser import Item
         lay, line = self.lay, self.b.line
         prims = lay._cur.prims
 
@@ -230,14 +233,18 @@ class _Setter:
 
         runs, marks, hyphens = placed
         for x, mark in marks:
-            text, font, size, parts, _w = self.look(mark)
+            text, font, size, parts, w = self.look(mark)
             if text.strip():
+                item = Item(chord=mark.chord, color=self.b.color)
                 prims.append(Prim(
                     "text", left + x, top + chord_y, text=text, font=font,
-                    size=size, color=self.color, parts=parts,
+                    size=size, color=lay._chord_color(item), parts=parts,
                     meta={"role": "lyric_chord", "line": line,
                           "src": lay._span(line, mark.col_start,
                                            mark.col_end)}))
+                if mark.chord:
+                    lay.chord_spots.append(
+                        (prims[-1], lay.chord_of(item), line, w))
         for x, text in runs:
             words(x, text)
         for x in hyphens:

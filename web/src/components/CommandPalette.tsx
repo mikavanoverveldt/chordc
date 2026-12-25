@@ -11,6 +11,8 @@ import { downloadExport, EXPORT_FORMATS, toastExported, type ExportFormat } from
 import { INSERT_GROUPS } from "../lib/featureInserts";
 import { readsGerman } from "../lib/frontmatter";
 import { OPEN_OUTLINE } from "../lib/outline";
+import { openQuickSwitcher } from "../lib/quickSwitcher";
+import { copyAsText } from "../lib/textExport";
 import { Modal } from "./Modal";
 
 const OPEN_EVENT = "chordc:command-palette";
@@ -80,10 +82,14 @@ function listCommands(editor: EditorContextValue): Command[] {
         }
       };
       for (const format of EXPORT_FORMATS) {
-        add(`Export ${format.label}`, () => void download(format.id), undefined, "download");
+        if (format.id === "chat") {
+          const chart = { source: tab.source, name: tab.name, compileOptions: editor.compileOptions };
+          add(format.label, () => void copyAsText([async () => chart], editor.toast), undefined, "export clipboard");
+        } else add(`Export ${format.label}`, () => void download(format.id), undefined, "download");
       }
     }
   }
+  add("Find a song", () => openQuickSwitcher(), "Ctrl+K", "open switch library");
   press("Open chart library", '[data-testid="topbar-home"]', undefined, "home songs back");
   add("Settings", editor.setOptionsOpen.bind(null, true), "Ctrl+,", "options theme preferences");
   add("Toggle file sidebar", editor.toggleSidebar, "Ctrl+B", "show hide files");

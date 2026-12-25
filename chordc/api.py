@@ -1794,7 +1794,9 @@ def _tokenize(text: str, spans: list, line_numbers: list) -> None:
                                len(line), start))
             continue
         kind = "chords"
-        if depth == 0 and not FLOAT_RE.match(stripped):
+        if scan_strum(stripped):            # also between the rows of a repeat
+            kind = "strum"
+        elif depth == 0 and not FLOAT_RE.match(stripped):
             kind = line_kind(stripped)[0]
         if kind == "section":
             spans.append(_span("section_title", stripped, n, indent,

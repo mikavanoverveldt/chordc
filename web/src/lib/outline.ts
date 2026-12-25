@@ -8,7 +8,8 @@ export const OPEN_OUTLINE = "chordc:outline";
 /** `line` is the heading (1-based); `start`..`end` are the 0-based lines that belong to it. */
 export type Section = { title: string; line: number; start: number; end: number };
 
-const TITLE = /^\s*(?:[biur]{1,4})?[:=]/;
+/** `:`, `=` or `@Name`, which prints a section again. */
+const TITLE = /^\s*(?:(?:[biur]{1,4})?[:=]|@\s*\S)/;
 const PAGE_TITLE = /^\s*\+(?!\s*\d)\s*\S/;
 const BOXED_FLOAT = /^\s*[<>][biur]{0,4}[=:]/;
 /** Lines that lead into what follows: comments, floats and `[A]` key changes. */
@@ -19,7 +20,7 @@ const GAP = /^\s*\+?\s*$/;
 function heading(text: string): string {
   const bare = text
     .trim()
-    .replace(/^(?:\+\s*=?|[<>][biur]{0,4}[-=:]|(?:[biur]{1,4})?[:=])/, "")
+    .replace(/^(?:\+\s*=?|[<>][biur]{0,4}[-=:]|(?:[biur]{1,4})?[:=]|@)/, "")
     .trim()
     .split(/\s{2,}|\t/)[0];
   return bare.replace(/^\[(.*)\]$/, "$1").replace(/:$/, "").replace(/[[\]]/g, "") || "(untitled)";

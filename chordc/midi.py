@@ -83,6 +83,8 @@ def _intervals(chord: Chord) -> set[int]:
                         extra.add(14)
                     if num == "11" and third == 4:
                         third = None        # the major third clashes
+    if extra & {13, 15}:                # ``C13b9`` has one ninth
+        extra.discard(14)
     return {0, third, fifth, seventh, *extra} - {None}
 
 
@@ -258,6 +260,12 @@ def _render(doc: Document, title: str, transpose: int,
             name = _marker(bar.section, transpose, german)
             conductor.append((now, 0, _meta(0x06, name.encode("utf-8"))))
         section = bar.section
+        if bar.bar.length > 1:          # ``R8``: only the click goes on
+            for _ in range(bar.bar.length):
+                if click:
+                    click_bar(bar.metre)
+                now += ticks
+            continue
         if click:
             click_bar(bar.metre)
         items = bar.items or [None]     # an empty bar carries on

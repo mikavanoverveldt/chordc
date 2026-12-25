@@ -86,3 +86,9 @@ it("opens on Ctrl+Shift+O, filters, moves, duplicates and jumps", () => {
   expect(screen.queryByRole("dialog", { hidden: false })).toBeNull();
   vi.useRealTimers();
 });
+
+it("lists an @ line as a section of its own, apart from the one above", () => {
+  const source = ": Verse\nC\n@Chorus +2\n= Coda\nG";
+  expect(titles(source)).toEqual(["Verse", "Chorus +2", "Coda"]);
+  expect(barCount(findSections(source)[0], [{ line: 2, bars: 1 }, { line: 3, bars: 8 }])).toBe(1);
+});

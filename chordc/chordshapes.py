@@ -21,7 +21,7 @@ _DEGREES = {1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11, 9: 14, 11: 17, 13: 21}
 _ALTER = {"b": -1, "#": 1}
 
 
-def _intervals(suffix: str) -> list[tuple[int, int]]:
+def intervals(suffix: str) -> list[tuple[int, int]]:
     """``(degree, semitones)`` of every chord tone of a canonical suffix."""
     tones = {(1, 0), (3, 4), (5, 7)}
     major_seven = False
@@ -74,8 +74,10 @@ def _intervals(suffix: str) -> list[tuple[int, int]]:
                 else:
                     drop(5)
                     put(5, alter)
-            elif degree in (6, 2, 4):
+            elif degree == 6:
                 put(degree, alter)
+            elif degree in (2, 4):                   # "m2": beside the third
+                put(degree + 7, alter)
             elif degree == 7:
                 seventh()
             else:                                    # 9, 11, 13
@@ -87,6 +89,8 @@ def _intervals(suffix: str) -> list[tuple[int, int]]:
                     if degree == 11:
                         put(9)
                 put(degree, alter)
+    if any(d == 9 and s != 14 for d, s in tones):
+        tones.discard((9, 14))                       # "13b9" has one ninth
     if major_seven:
         seventh()                                    # "maj" alone is maj7
     return sorted(tones)
@@ -97,7 +101,7 @@ def chord_notes(chord: Chord, german: bool = False) -> list[str]:
     letters = "CDEFGAB"
     root_pc = note_to_pc(chord.root)
     out = []
-    for degree, semitones in _intervals(chord.suffix):
+    for degree, semitones in intervals(chord.suffix):
         pc = (root_pc + semitones) % 12
         root = "B" if chord.root[0] == "H" else chord.root[0]
         letter = letters[(letters.index(root) + degree - 1) % 7]

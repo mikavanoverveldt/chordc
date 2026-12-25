@@ -20,6 +20,12 @@ describe("degrees", () => {
     expect(scale("Dm")).toBe("Dm Edim F Gm Am Bb C");
   });
 
+  it("converts chords over words and alternates, not marks or reprints", () => {
+    expect(run(inKey("C", "~ [C]Go [G/B]a[Am]way\nC {Em7_A7} !f !D\n@A"), "numbers")).toBe(
+      inKey("C", "~ [1]Go [5/7]a[6m]way\n1 {3m7_67} !f !D\n@A"),
+    );
+  });
+
   it("converts numbers and Roman numerals to chords", () => {
     expect(run(inKey("G", "1 5 6m 4"), "chords")).toBe(inKey("G", "G D Em C"));
     expect(run(inKey("G", "I V vi IV"), "chords")).toBe(inKey("G", "G D Em C"));

@@ -38,8 +38,8 @@ class PlayedBar:
 
     @property
     def beats(self) -> float:
-        """Length in quarter notes, the unit of ``tempo``."""
-        return self.metre[0] * 4 / self.metre[1]
+        """Length in quarter notes, the unit of ``tempo``; all of an ``R8``."""
+        return self.bar.length * self.metre[0] * 4 / self.metre[1]
 
 
 def _metre(text: Optional[str], fallback: tuple[int, int]) -> tuple[int, int]:

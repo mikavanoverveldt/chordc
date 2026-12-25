@@ -12,6 +12,7 @@ from functools import lru_cache
 from typing import NamedTuple, Optional
 
 from .chord import MAJOR, MINOR, POWER, SUS, Chord, note_to_pc, parse_chord
+from .inline_lyrics import LyricLine
 from .parser import ChordRow, SectionTitle, parse
 
 _NUMBER_RE = re.compile(
@@ -93,13 +94,21 @@ def read_query(text: str, german: bool = False) -> list[_Change]:
 
 @lru_cache(maxsize=4096)
 def _sections(source: str, german: bool) -> list[tuple[str, list[_Change]]]:
-    """``(section name, chords as played)``; "" before the first title."""
+    """``(section name, chords as played)``; "" before the first title.
+
+    Chords over words (``~`` lines) count only in a section without bars:
+    beside a chord grid they repeat it.
+    """
     sections: list[tuple[str, list]] = [("", [])]       # (name, bars)
+    sung: dict[int, list] = {}          # section index -> chords over words
     start = volta = 0
     for block in parse(source, german=german).blocks:
         if isinstance(block, SectionTitle):
             sections.append((block.text, []))
             start, volta = 0, None
+        if isinstance(block, LyricLine):
+            sung.setdefault(len(sections) - 1, []).extend(
+                _change(c) for c in block.chords if c.root)
         if not isinstance(block, ChordRow):
             continue
         for label, boxed in ((block.float_left, block.float_left_boxed),
@@ -122,8 +131,8 @@ def _sections(source: str, german: bool) -> list[tuple[str, list[_Change]]]:
                              if i.chord and i.chord.root])
             if bar.repeat_close:        # second time round, up to the ending
                 bars.extend(bars[start:volta or None])
-    return [(name, [c for bar in bars for c in bar])
-            for name, bars in sections]
+    return [(name, [c for bar in bars for c in bar] or sung.get(k, []))
+            for k, (name, bars) in enumerate(sections)]
 
 
 def _fits(w: _Change, p: _Change, shift: int) -> bool:

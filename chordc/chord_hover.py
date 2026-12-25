@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import replace
 from typing import Optional
 
 from . import api
-from .chord import Chord, NNSStyle, note_to_pc, parse_chord, pc_to_name
+from .chord import NNSStyle, note_to_pc, parse_chord, pc_to_name
+from .chordshapes import intervals
 from .config import Settings
 from .diagrams import diagram_extent, diagram_prims, get_diagram
+from .inline_lyrics import LyricLine
 from .parser import ChordRow, parse
 from .render_html import _prim_svg
 
@@ -19,74 +20,6 @@ _PLAIN = {1: 0, 2: 2, 3: 4, 4: 5, 5: 7, 6: 9, 7: 11, 9: 2, 11: 5, 13: 9}
 _INSTRUMENTS = {"guitar": "Guitar", "ukulele": "Ukulele",
                 "mandolin": "Mandolin", "dadgad": "DADGAD"}
 _GAP = 12.0
-
-
-def chord_tones(chord: Chord) -> list[tuple[int, int]]:
-    """``(degree, semitones above the root)`` for every note of ``chord``."""
-    tones = {1: [0], 3: [4], 5: [7]}
-    quality, rest = chord.quality, chord.suffix
-
-    def put(degree: int, alter: int = 0):
-        tones[degree] = [(_PLAIN[degree] + alter) % 12]
-
-    if quality == "min":
-        put(3, -1)
-        rest = rest[1:]
-    elif quality == "hdim":
-        put(3, -1), put(5, -1), put(7, -1)
-        rest = rest[4:]
-    elif quality == "dim":
-        put(3, -1), put(5, -1)
-        if rest.startswith("dim7"):
-            put(7, -2)
-        rest = re.sub(r"^dim7?", "", rest)
-    elif quality == "aug":
-        put(5, 1)
-        rest = rest[1:]
-    elif quality == "power":
-        del tones[3]
-        rest = rest[1:]
-
-    major_seventh = False
-    for index, token in enumerate(re.findall(
-            r"maj|sus[24]?|alt|add[#b]?(?:1[13]|[2-79])|/9|[#b]?(?:1[13]|[2-79])"
-            r"|\+", rest.replace("69", "6/9"))):
-        number = int(re.sub(r"\D", "", token) or 0)
-        alter = -1 if "b" in token else 1 if "#" in token else 0
-        if token == "maj":
-            major_seventh = True
-        elif token.startswith("sus") or (
-                index == 0 and quality != "min" and token in ("2", "4")):
-            tones.pop(3, None)
-            put(2 if number == 2 else 4)
-        elif token == "alt":
-            put(7, -1)
-            tones[5], tones[9] = [6, 8], [1, 3]
-        elif token == "+":
-            put(5, 1)
-        elif token.startswith("add") or token == "/9":
-            put(number, alter)
-        elif alter:
-            step = (_PLAIN[number] + alter) % 12
-            if tones.get(number, [_PLAIN[number] % 12])[0] == _PLAIN[number] % 12:
-                tones[number] = [step]
-            else:                   # ``b9#9``: both alterations sound
-                tones[number].append(step)
-        elif number in (5, 6):
-            put(number)
-        elif number in (2, 4):          # ``Cm2``: the minor third stays
-            put(number + 7)
-        elif number >= 7:
-            if 7 not in tones:
-                put(7, 0 if major_seventh else -1)
-            if number >= 13 and 9 not in tones:
-                put(9)
-            if number == 11 and 9 not in tones:
-                put(9)
-            if number > 7:
-                put(number)
-    return [(degree, step) for degree in sorted(tones)
-            for step in tones[degree]]
 
 
 def _spell(root: str, degree: int, step: int) -> str:
@@ -153,7 +86,7 @@ def chord_card(source: str, line: int, col: int,
 
     key = doc.key or render.source_key or render.key
     for block in doc.blocks:
-        if isinstance(block, ChordRow) and block.key and block.line <= line:
+        if isinstance(block, (ChordRow, LyricLine)) and block.key and block.line <= line:
             key = block.key
     degree = None
     if key:
@@ -168,7 +101,7 @@ def chord_card(source: str, line: int, col: int,
             degree = {"roman": _shown_degree(roman), "key": key}
 
     notes = [{"note": _shown(_spell(chord.root, d, s), german),
-              "interval": _interval(d, s)} for d, s in chord_tones(chord)]
+              "interval": _interval(d, s)} for d, s in intervals(chord.suffix)]
 
     diagram = None
     dictionary = settings.diagram_dict

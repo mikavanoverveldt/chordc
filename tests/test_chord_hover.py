@@ -3,7 +3,8 @@
 import pytest
 
 from chordc.chord import parse_chord
-from chordc.chord_hover import chord_card, chord_tones, _spell
+from chordc.chord_hover import chord_card, _spell
+from chordc.chordshapes import intervals
 
 SONG = """---
 key: C
@@ -26,7 +27,7 @@ A7  F#dim
 ])
 def test_notes_are_spelled_as_a_player_would(name, notes):
     chord = parse_chord(name)
-    spelled = [_spell(chord.root, d, s) for d, s in chord_tones(chord)]
+    spelled = [_spell(chord.root, d, s) for d, s in intervals(chord.suffix)]
     # E7#9's ninth is F double-sharp, which is shown as G
     assert " ".join(spelled) == notes
 

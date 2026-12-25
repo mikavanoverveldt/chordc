@@ -90,3 +90,7 @@ it("is one undo step, also right after typing", () => {
   undo({ state, dispatch: apply });
   expect(text(state)).toBe(": Ax\nC\nD");
 });
+
+it("leaves a reprint under the muted section", () => {
+  expect(text(toggle(start(": A|\nC\n@Chorus\n~ [G]la")))).toBe("# : A\n# C\n@Chorus\n~ [G]la");
+});

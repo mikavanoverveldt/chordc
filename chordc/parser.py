@@ -1199,15 +1199,9 @@ class Parser:
                 self.doc.blocks.append(TabRow(lines=0, line=lineno))
                 continue
             if first == "~":
-                if stripped == "~":
-                    self.doc.blocks.append(TextLine(blank=True, line=lineno))
-                    continue
-                row = parse_lyric_line(stripped[1:], lineno,
-                                       self._indent_of(raw) + 1, self.german,
-                                       self.warn)
-                row.color = self._color[0] if self._color else None
-                row.key, pending_key = pending_key, None
-                self.doc.blocks.append(row)
+                self._parse_lyric(stripped, lineno, self._indent_of(raw))
+                if stripped != "~":
+                    self.doc.blocks[-1].key, pending_key = pending_key, None
                 continue
             style_m = STYLE_RE.match(stripped)
             if style_m or first in "-;:=":
@@ -1255,11 +1249,18 @@ class Parser:
             self._warn_open_quote(toks, raw, lineno)
             for tk in toks:                     # absolute 0-based columns
                 tk.pos += indent
+            inside: list = []       # ``~`` and STRUM lines between the rows
             while depth > 0 and i < len(lines):
                 raw_nxt = lines[i]
                 nxt = raw_nxt.strip()
                 i += 1
                 if not nxt or nxt[0] == "#":
+                    continue
+                if nxt[0] == "~" or strum.scan(nxt):
+                    parse_one = (self._parse_lyric if nxt[0] == "~"
+                                 else self._parse_strum)
+                    parse_one(nxt, i + line_offset, self._indent_of(raw_nxt))
+                    inside.append(self.doc.blocks.pop())
                     continue
                 more, depth = scan_chord_line(nxt, depth)
                 self._warn_open_quote(more, raw_nxt, i + line_offset)
@@ -1280,6 +1281,8 @@ class Parser:
                     continue
                 rows = [TextLine(columns=[rows[0].text], line=lineno)]
             for r in rows:
+                while inside and inside[0].line < r.line:
+                    self.doc.blocks.append(inside.pop(0))
                 if pending_key and isinstance(r, ChordRow) and r.bars:
                     r.key, r.key_line, pending_key = pending_key, key_at, None
                 # floats wait for the next chord row (TAB, ruler and text
@@ -1288,6 +1291,7 @@ class Parser:
                     _attach_floats(r, pending_floats)
                     pending_floats = []
                 self.doc.blocks.append(r)
+            self.doc.blocks.extend(inside)
         if pending_floats:
             # floats with no chord row after them: they still render at the
             # position the next row would have (no bar lines are drawn)
@@ -1343,6 +1347,15 @@ class Parser:
             return
         if n in (2, 4):
             self.doc.blocks.append(DiagramLine(entries=entries, line=lineno))
+
+    def _parse_lyric(self, s: str, lineno: int, indent: int):
+        if s == "~":
+            self.doc.blocks.append(TextLine(blank=True, line=lineno))
+            return
+        block = parse_lyric_line(s[1:], lineno, indent + 1, self.german,
+                                 self.warn)
+        block.color = self._color[0] if self._color else None
+        self.doc.blocks.append(block)
 
     def _parse_strum(self, s: str, lineno: int, indent: int):
         block = strum.Strum(line=lineno)
