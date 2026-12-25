@@ -579,3 +579,31 @@ test("a chart made in a library folder is a file there at once", async ({ page }
   await expect(page.getByTestId(`home-chart-${folder}/AC-DC Test-2.txt`)).toBeVisible();
   await page.screenshot({ path: process.env.SHOT || "../artifacts/home-after-create.png" });
 });
+
+test("library titles stay readable beside tags, length and play history", async ({ page }) => {
+  await page.goto("/#/home");
+  const { token } = await (await page.request.get("/api/session")).json();
+  const path = `readable-${Date.now().toString(36)}.txt`;
+  const title = "Harbour Lights (Acoustic Version)";
+  const response = await page.request.post("/api/file/new", {
+    headers: { "X-Chordc-Token": token },
+    data: { path, source: `---\ntitle: ${title}\nartist: The Paper Lanterns\ntags: wedding, slow\nduration: 3:45\n---\n\nC G\n` },
+  });
+  expect(response.ok()).toBe(true);
+  const { folder } = await (await page.request.get("/api/library")).json();
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
+    `chordc.played:${folder}`,
+    JSON.stringify({ [path]: { at: Date.now(), count: 12 } }),
+  ]);
+  await page.reload();
+  const name = page.getByTestId(`home-chart-${path}`).locator(".home-title");
+  for (const width of [390, 768, 820, 1000, 1001, 1101, 1201, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const box = await name.evaluate((node) => ({
+      width: node.clientWidth,
+      cut: node.scrollWidth > node.clientWidth || node.scrollHeight > node.clientHeight + 1,
+    }));
+    expect(box.cut, `title cut at ${width}px`).toBe(false);
+    expect(box.width, `title column at ${width}px`).toBeGreaterThan(130);
+  }
+});
