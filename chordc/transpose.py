@@ -167,11 +167,13 @@ def _transpose_chord_line(line: str, semitones: int,
 def transpose_source(text: str, semitones: int = 0,
                      key: Optional[str] = None,
                      source_key: Optional[str] = None,
-                     german: bool = False) -> str:
+                     german: bool = False,
+                     spell: Optional[str] = None) -> str:
     """Return ``text`` with chords (and the key) transposed.
 
     ``key`` sets the target key explicitly; otherwise ``semitones`` is used
-    and any front-matter ``key:`` line is shifted too.
+    and any front-matter ``key:`` line is shifted too.  ``spell`` names the key
+    whose sharps or flats to use, if not the new ``key:``.
     """
     lines = text.splitlines(keepends=True)
 
@@ -207,8 +209,8 @@ def transpose_source(text: str, semitones: int = 0,
         # an extra shift moves the chords past the target, so the key moves too
         target = shift_key(target, semitones, german)
     new_key = target or (shift_key(old_key, offset, german) if old_key else None)
-    prefer_flats = (key_prefers_flats(new_key, german)
-                    if new_key else None)
+    spell = spell or new_key
+    prefer_flats = key_prefers_flats(spell, german) if spell else None
 
     body_start = end + 1 if end is not None else 0
     out: list[str] = []

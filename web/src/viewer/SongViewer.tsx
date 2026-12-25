@@ -34,6 +34,9 @@ import { prettyKey, SongList, songTitle } from "./SongList";
 import type { SongSet } from "./types";
 import { useReadingGestures, useWakeLock } from "./touchReading";
 import { useSong } from "./useSong";
+import { ViewButton } from "./ViewButton";
+import { viewItems } from "./viewMenu";
+import { runViewShortcut, type ViewContext } from "./viewOptions";
 
 export type SongViewerProps = {
   path: string;
@@ -85,7 +88,7 @@ function keepFocusOffButtons(event: MouseEvent) {
 export function SongViewer(props: SongViewerProps) {
   const { path, set, shift, onShift, onSelect, onBack, onEdit } = props;
   const { toast } = useEditor();
-  const song = useSong(path, shift);
+  const song = useSong(path, shift, viewItems);
   const narrow = useMedia(NARROW);
   const short = useMedia(SHORT);
   const touch = useTouch();
@@ -141,6 +144,8 @@ export function SongViewer(props: SongViewerProps) {
   const shownKey = song.key || (shift ? "" : chart?.key ?? "");
   const signed = shift > 0 ? `+${shift}` : `−${-shift}`;
   const printable = song.current && !!doc && from === song.pdf && !drawError;
+  const view: ViewContext = { ...props, song, scroller, toast };
+  const shownItems = viewItems.filter((item) => !item.when || item.when(view));
 
   useEffect(() => {
     const node = scroller.current;
@@ -378,7 +383,7 @@ export function SongViewer(props: SongViewerProps) {
     else if (key === "+" || key === "=") stepZoom(0.15);
     else if (key === "-") stepZoom(-0.15);
     else if (key === "0") setZoom(null);
-    else return;
+    else if (event.repeat || !runViewShortcut(shownItems, key, view)) return;
     event.preventDefault();
   };
   const keys = useRef(onKey);
@@ -548,6 +553,7 @@ export function SongViewer(props: SongViewerProps) {
           </div>
 
           <div className="viewer-actions">
+            <ViewButton items={shownItems} view={view} />
             <button
               type="button"
               className="button viewer-print"
@@ -613,6 +619,7 @@ export function SongViewer(props: SongViewerProps) {
           </div>
           {sides && neighbour(previous, "Previous", "viewer-side is-previous")}
           {sides && neighbour(next, "Next", "viewer-side is-next")}
+          {shownItems.map(({ id, Part }) => Part && <Part key={id} {...view} />)}
         </div>
       </main>
     </div>

@@ -38,6 +38,22 @@ export interface SourceRow {
   line: number;
   top: number;
   bottom: number;
+  /** Lines drawn beside this row: floating titles and key lines. */
+  lines?: number[];
+  bars?: number;
+}
+
+/** A drawn piece of source: its box on the page and where it was typed. */
+export interface SourceSpot {
+  page: number;
+  line: number;
+  col: number;
+  length: number;
+  text: string;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 }
 
 export interface CompileResult {
@@ -48,6 +64,7 @@ export interface CompileResult {
   pdf_base64?: string;
   diagnostics: Diagnostic[];
   rows: SourceRow[];
+  spots?: SourceSpot[];
   pages: number;
   pageSize: { width: number; height: number };
   metadata: Record<string, string>;
@@ -197,3 +214,18 @@ export interface PreferencesResponse {
   exists?: boolean;
   path: string;
 }
+
+/** `/api/chord-card`: the chord under a source position. */
+export type ChordCard =
+  | { ok: false }
+  | {
+      ok: true;
+      /** 0-based columns of the chord in its line. */
+      start: number;
+      end: number;
+      name: string;
+      notes: { note: string; interval: string }[];
+      bass: string | null;
+      degree: { roman: string; key: string } | null;
+      diagram: { label: string; svg: string; frets: string } | null;
+    };

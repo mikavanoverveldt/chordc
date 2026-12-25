@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import * as pdfjs from "pdfjs-dist";
 import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
-import type { CompileResult, SourceRow } from "../api/types";
+import type { CompileResult, SourceRow, SourceSpot } from "../api/types";
 import { isTouch } from "../lib/touch";
 import { pageTop } from "./scroll";
 
@@ -26,6 +26,7 @@ export type Sheet = {
   width: number;
   height: number;
   rows: SourceRow[];
+  spots: SourceSpot[];
   bitmaps: Map<number, HTMLCanvasElement>;
 };
 
@@ -109,7 +110,7 @@ export function useSheet(
         }
         if (!alive) return;
         adopted = true;
-        setSheet({ doc, width, height, rows: result?.rows ?? [], bitmaps });
+        setSheet({ doc, width, height, rows: result?.rows ?? [], spots: result?.spots ?? [], bitmaps });
         setError(null);
       } catch (cause) {
         if (alive) setError((cause as Error).message || "Could not render the PDF preview");

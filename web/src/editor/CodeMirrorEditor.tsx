@@ -43,7 +43,7 @@ import {
   unfoldAll,
   unfoldEffect,
 } from "@codemirror/language";
-import type { Diagnostic, TokenLine } from "../api/types";
+import type { Diagnostic, OptionValues, TokenLine } from "../api/types";
 import { useEditor } from "../app/store";
 import {
   completionOptions,
@@ -52,9 +52,18 @@ import {
   tokenRanges,
   whitespaceRanges,
 } from "./decorations";
+import { chordRename, openChordRename } from "./renameChord";
+import { chartChords, keyAt, rankChords } from "./smartChords";
+import { api } from "../api/client";
+import { chordHover } from "./chordHover";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
+import { commentToggle, toggleComment } from "./toggleComment";
 import { isTouch } from "../lib/touch";
-import { frontMatterLineCount } from "../lib/frontmatter";
+import { frontMatterLineCount, readsGerman } from "../lib/frontmatter";
+import { selectedLines, transposeKeys, transposeSelection } from "./transposeSelection";
+import { degreeKeys, NO_KEY_MESSAGE } from "../lib/degrees";
+import { hearChord, hearChordExtension } from "../lib/hearChord";
+import { stopAll } from "../lib/audio";
 
 const setTokens = StateEffect.define<TokenLine[]>();
 const setDiagnostics = StateEffect.define<Diagnostic[]>();
@@ -361,16 +370,22 @@ export function CodeMirrorEditor() {
     onChange: editor.setSource,
     onCursorLine: editor.setActiveLine,
     vocabulary: editor.vocabulary,
+    toast: editor.toast,
+    compileOptions: editor.compileOptions,
+    german: false,
   });
   callbacksRef.current = {
     onChange: editor.setSource,
     onCursorLine: editor.setActiveLine,
     vocabulary: editor.vocabulary,
+    toast: editor.toast,
+    compileOptions: editor.compileOptions,
+    german: readsGerman(editor.effective),
   };
 
   useEffect(() => {
     if (!hostRef.current) return;
-    const completionSource = (context: CompletionContext): CompletionResult | null => {
+    const completionSource = async (context: CompletionContext): Promise<CompletionResult | null> => {
       const word = context.matchBefore(/[\w#:./-]*/);
       if (!word || (word.from === word.to && !context.explicit)) return null;
       // ``!f`` is a mark: offering words there would turn it into ``!fermata`` on Enter.
@@ -382,17 +397,35 @@ export function CodeMirrorEditor() {
       // On touch, lyric, literal and comment lines are prose: no popup unasked.
       const prose = /^\s*(?:[biur]*[-;]|#)/.test(context.state.doc.lineAt(context.pos).text);
       if (isTouch() && !context.explicit && prose && !insideFrontMatter(before)) return null;
-      const options = completionOptions(
+      let options = completionOptions(
         callbacksRef.current.vocabulary,
         insideFrontMatter(before),
       );
+      if (!insideFrontMatter(before)) {
+        const source = context.state.doc.toString();
+        // The word being edited is blanked, both sides of the caret, so it does not count.
+        const tail =
+          word.from < word.to ? /^[\w#:./-]*/.exec(source.slice(word.to))![0].length : 0;
+        const end = word.to + tail;
+        const rest = source.slice(0, word.from) + " ".repeat(end - word.from) + source.slice(end);
+        const found = await api.tokens(rest).catch(() => ({ lines: [] }));
+        options = rankChords(
+          options,
+          chartChords(rest, found.lines),
+          keyAt(source, before),
+          callbacksRef.current.german,
+        );
+      }
       return {
         from: word.from,
+        // One lookup per word; typing on only filters.
+        validFor: /^[\w#:./-]*$/,
         options: options.map((option) => ({
           label: option.label,
           type: option.type,
           detail: option.detail,
           apply: option.apply,
+          boost: option.boost,
         })),
       };
     };
@@ -411,6 +444,16 @@ export function CodeMirrorEditor() {
     const blank = !restored && doc.endsWith("\n: Verse\n");
 
     const touch = isTouch();
+    // Sounds follow the sheet's note reading, wherever that is set.
+    const hearOptions = (): OptionValues => {
+      const { compileOptions, german } = callbacksRef.current;
+      return german ? { ...compileOptions, note_reading: "german" } : compileOptions;
+    };
+    const transpose = (semitones: number) => {
+      const view = viewRef.current;
+      const { toast, compileOptions } = callbacksRef.current;
+      if (view) void transposeSelection(view, semitones, toast, compileOptions);
+    };
     const state = EditorState.create({
       doc,
       selection: restored?.selection ?? (blank ? { anchor: doc.length } : undefined),
@@ -447,9 +490,20 @@ export function CodeMirrorEditor() {
         highlightCompartment.of(highlightExtensions(editor.preferences.syntaxHighlighting)),
         diagnosticField,
         diagnosticTooltip,
+        chordRename,
+        chordHover(() => callbacksRef.current.compileOptions),
         EditorView.lineWrapping,
+        // Before defaultKeymap, which binds Mod-/ too.
+        commentToggle,
+        degreeKeys(
+          () => callbacksRef.current.toast(NO_KEY_MESSAGE),
+          () => callbacksRef.current.german,
+        ),
+        // Before the default keys, which also know Alt+Enter in the search panel.
+        hearChordExtension(hearOptions),
         keymap.of([
           indentWithTab,
+          ...transposeKeys(transpose),
           ...defaultKeymap,
           ...historyKeymap,
           ...searchKeymap,
@@ -495,6 +549,20 @@ export function CodeMirrorEditor() {
         });
         view.focus();
       },
+      selection() {
+        const { from, to } = view.state.selection.main;
+        return { from, to };
+      },
+      edit(changes) {
+        const set = view.state.changes(changes);
+        const { from, to } = view.state.selection.main;
+        view.dispatch({
+          changes: set,
+          selection: { anchor: set.mapPos(from, -1), head: set.mapPos(to, 1) },
+          annotations: isolateHistory.of("full"),
+        });
+        view.focus();
+      },
       replaceAll(text) {
         view.dispatch({
           changes: { from: 0, to: view.state.doc.length, insert: text },
@@ -524,7 +592,11 @@ export function CodeMirrorEditor() {
       placeCursorAt(clientX, clientY) {
         const position = view.posAtCoords({ x: clientX, y: clientY });
         if (position === null) return;
-        view.dispatch({ selection: { anchor: position } });
+        // A right click inside the selection keeps it, for the menu to act on.
+        const inside = view.state.selection.ranges.some(
+          (range) => !range.empty && position >= range.from && position <= range.to,
+        );
+        if (!inside) view.dispatch({ selection: { anchor: position } });
         view.focus();
       },
       foldAll() {
@@ -556,6 +628,22 @@ export function CodeMirrorEditor() {
       openSearch() {
         openSearchPanel(view);
       },
+      renameChord() {
+        openChordRename(view);
+      },
+      transpose,
+      hasSelectedLines() {
+        return selectedLines(view.state) !== null;
+      },
+      toggleComment() {
+        toggleComment(view);
+      },
+      hearChord() {
+        void hearChord(view, view.state.selection.main.head, hearOptions());
+      },
+      run(command) {
+        command(view);
+      },
       getValue() {
         return view.state.doc.toString();
       },
@@ -564,6 +652,7 @@ export function CodeMirrorEditor() {
       },
     };
     return () => {
+      stopAll();
       resized?.disconnect();
       editor.editorRef.current = null;
       view.destroy();

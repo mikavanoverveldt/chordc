@@ -28,6 +28,7 @@ from ..compile import RenderOptions, compile_source
 from ..config import Settings, load_config
 from ..midi import export_midi
 from ..parser import parse
+from ..preview_sync import sheet_map
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
 from ..text_export import chart_text
@@ -883,8 +884,10 @@ class EditorService:
             raise ServiceError(str(exc)) from None
         layout = api.layout_json(result)
         rows = [{"page": row["page"], "line": row["src"]["line"],
-                 "top": round(row["top"], 2), "bottom": round(row["bottom"], 2)}
+                 "top": round(row["top"], 2), "bottom": round(row["bottom"], 2),
+                 "bars": len(row["bars"])}
                 for row in layout["rows"]]
+        spots, rows = sheet_map(source, result, settings, rows)
         pdf = render_pdf_bytes(result, settings, title=lay.title,
                                artist=lay.artist)
         return {
@@ -893,6 +896,7 @@ class EditorService:
             "pdf_base64": base64.b64encode(pdf).decode("ascii"),
             "diagnostics": api.diagnostics(result),
             "rows": rows,
+            "spots": spots,
             "pages": len(result.pages),
             "pageSize": {"width": result.pages[0].width,
                          "height": result.pages[0].height}

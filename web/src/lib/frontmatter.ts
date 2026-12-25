@@ -115,6 +115,19 @@ export function parseFrontMatter(source: string): FrontMatter {
   return { present: true, fields, start, end, bodyStart };
 }
 
+/** The sheet's effective note reading: German B is B flat, H is B. */
+export const readsGerman = (effective: { options: Record<string, { value: unknown } | undefined> } | null | undefined) =>
+  effective?.options.note_reading?.value === "german";
+
+/** `[A]` alone on a line changes the key for the rows below it. */
+export const KEY_CHANGE = /^\s*\[\s*([A-H][#b]?(?:m|-)?)\s*\]\s*$/;
+
+/** The fields as the compiler reads them: comment lines may precede the block, and `Key:` counts. */
+export function chartFields(source: string): Record<string, string> {
+  const { fields } = parseFrontMatter(source.replace(/^(?:[ \t]*(?:#.*)?\r?\n)+/, ""));
+  return Object.fromEntries(Object.entries(fields).map(([name, value]) => [name.toLowerCase(), value]));
+}
+
 /** Number of leading lines (fences included) taken by the front matter block. */
 export function frontMatterLineCount(source: string): number {
   const parsed = parseFrontMatter(source);

@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { useEditor } from "../app/store";
-import type { SourceRow } from "../api/types";
+import type { SourceRow, SourceSpot } from "../api/types";
 import {
   DRAW_MARGIN,
   drawPage,
@@ -17,8 +17,10 @@ import {
   type Sheet,
 } from "../preview/sheet";
 import { attachPinch, type Point } from "../preview/pinch";
+import { locate, spotAt } from "../preview/previewSync";
 import { isTouch, useTouch } from "../lib/touch";
 import { timeAgo } from "../lib/utils";
+import { frontMatterLineCount } from "../lib/frontmatter";
 import { ChevronLeftIcon, ChevronRightIcon, FitWidthIcon, MinusIcon, PlusIcon } from "./icons";
 import {
   clampPage,
@@ -43,7 +45,7 @@ type PreviewPageProps = {
   rows: SourceRow[];
   activeLine: number;
   scrollRoot: HTMLDivElement | null;
-  onJump: (line: number) => void;
+  onJump: (line: number, spot?: SourceSpot) => void;
 };
 
 /**
@@ -65,6 +67,26 @@ function PreviewPage({
   scrollRoot,
   onJump,
 }: PreviewPageProps) {
+  // Hidden metadata cannot be selected, so its header text is not a target.
+  const { activeTab, preferences } = useEditor();
+  const hidden = preferences.hideFrontMatter ? frontMatterLineCount(activeTab?.source ?? "") : 0;
+
+  const onClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    // `detail` is 0 for the keyboard, which activates a whole row.
+    const spot = event.detail
+      ? spotAt(
+          sheet.spots.filter((item) => item.page === pageNumber - 1 && item.line > hidden),
+          (event.clientX - box.left) / scale,
+          (event.clientY - box.top) / scale,
+          (isTouch() ? 14 : 3) / scale,
+        )
+      : undefined;
+    const row = (event.target as HTMLElement).dataset.rowLine;
+    if (spot) onJump(spot.line, spot);
+    else if (row) onJump(Number(row));
+  };
+
   const holderRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawnRef = useRef<{ doc: Sheet["doc"]; width: number } | null>(null);
@@ -149,17 +171,18 @@ function PreviewPage({
       aria-label={`PDF page ${pageNumber}`}
     >
       <canvas ref={canvasRef} className="preview-canvas" aria-hidden="true" />
-      <div className="preview-overlay">
-        {rows.map((row) => (
+      <div className="preview-overlay" onClick={onClick}>
+        {rows.filter((row) => row.line > hidden).map((row) => (
           <button
             key={`${row.line}-${row.top}`}
             type="button"
-            className={`preview-row ${row.line === activeLine ? "is-active" : ""}`}
+            className={`preview-row ${
+              row.line === activeLine || row.lines?.includes(activeLine) ? "is-active" : ""
+            }`}
             style={{ top: row.top * scale, height: Math.max(8, (row.bottom - row.top) * scale) }}
             data-row-line={row.line}
             aria-label={`Jump to source line ${row.line}`}
             title={`Source line ${row.line}`}
-            onClick={() => onJump(row.line)}
           />
         ))}
       </div>
@@ -452,12 +475,17 @@ export function Preview() {
   };
 
   const jumpToSource = useCallback(
-    (line: number) => {
-      // Touch, one pane: the editor has to be mounted before it can be moved.
-      if (isTouch() && editor.singlePane === "preview") {
+    (line: number, spot?: SourceSpot) => {
+      const jump = () => {
+        if (!spot) return editor.jumpToLine(line, 1);
+        const at = locate(editor.editorRef.current?.getValue() ?? "", spot);
+        editor.jumpToLine(at.line, at.column, at.length);
+      };
+      // One pane: the editor has to be mounted before it can be moved.
+      if (editor.singlePane === "preview") {
         editor.setSinglePane("editor");
-        window.setTimeout(() => editor.jumpToLine(line, 1), 50);
-      } else editor.jumpToLine(line, 1);
+        window.setTimeout(jump, 50);
+      } else jump();
     },
     [editor],
   );

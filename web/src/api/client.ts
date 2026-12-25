@@ -1,4 +1,5 @@
 import type {
+  ChordCard,
   CompilationBody,
   CompileResult,
   DriveStatus,
@@ -180,6 +181,17 @@ export class ApiClient {
       method: "POST",
       body: { source },
       signal,
+    });
+  /** The whole source transposed, spelled for `lines` (1-based; null is all). */
+  transpose = (source: string, semitones: number, lines: number[] | null, options: Record<string, unknown>) =>
+    this.request<{ source: string }>("/api/transpose", {
+      method: "POST",
+      body: { source, semitones, lines, options },
+    });
+  chordCard = (source: string, line: number, col: number, options: Record<string, unknown>) =>
+    this.request<ChordCard>("/api/chord-card", {
+      method: "POST",
+      body: { line, col, ...compileRequestBody(source, options) },
     });
   effectiveOptions = (source: string, options: Record<string, unknown>) =>
     this.request<EffectiveOptionsResponse>("/api/effective-options", {

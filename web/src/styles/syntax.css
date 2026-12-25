@@ -94,7 +94,27 @@
 }
 .cm-diag-tooltip { max-width: 340px; padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); line-height: 1.5; }
 .cm-diag-tooltip p { margin: 0; }
+.cm-chord-card { min-width: 180px; max-width: 280px; padding: var(--sp-3); font-size: var(--fs-sm); line-height: 1.4; }
+.cm-chord-card p, .cm-chord-card figure { margin: 0; }
+/* The pointer rests on the chord it right-clicked: the menu goes on top. */
+body:has(.source-context-menu) .cm-tooltip:has(.cm-chord-card) { display: none; }
+.cm-chord-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4); }
+.cm-chord-head strong { font-size: var(--fs-md); }
+.cm-chord-notes { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: var(--sp-2) 0; padding: 0; list-style: none; }
+.cm-chord-notes li { display: flex; flex-direction: column; align-items: center; min-width: 2ch; }
+.cm-chord-notes span { font-weight: 600; }
+.cm-chord-card figure { margin-top: var(--sp-2); text-align: center; }
+.cm-chord-card figure svg { display: block; margin: 0 auto; }
 .cm-diag-tooltip strong { margin-right: var(--sp-2); }
+.cm-rename-chord { padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); line-height: 1.5; }
+.cm-rename-chord div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.cm-rename-chord :is(strong, select, input) { font-family: var(--editor-font); }
+.cm-rename-chord input { width: 8em; }
+.cm-rename-chord p { margin: var(--sp-1) 0 0; color: var(--text-muted); }
+.cm-rename-chord p:only-child { margin: 0; }
+.cm-rename-chord p.text-error { color: var(--danger); }
+.cm-rename-match { border-radius: 2px; background: var(--selected); outline: 1px solid var(--accent); }
+@media (pointer: coarse) { .cm-rename-chord :is(select, input) { font-size: 16px; } }
 .cm-host .cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul {
   min-width: 220px;
   max-height: 16em;

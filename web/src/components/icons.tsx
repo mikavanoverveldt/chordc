@@ -260,6 +260,16 @@ export function FitWidthIcon(props: IconProps) {
   );
 }
 
+export function ViewIcon(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M2.5 5.5h6M11.5 5.5h2M2.5 10.5h2M7.5 10.5h6" />
+      <circle cx="10" cy="5.5" r="1.5" />
+      <circle cx="6" cy="10.5" r="1.5" />
+    </svg>
+  );
+}
+
 export function PrintIcon(props: IconProps) {
   return (
     <svg {...baseProps(props)}>

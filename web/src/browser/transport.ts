@@ -37,6 +37,8 @@ export type WorkerLike = {
 const COMPUTE = new Set([
   "/api/compile",
   "/api/tokens",
+  "/api/transpose",
+  "/api/chord-card",
   "/api/effective-options",
   "/api/export",
   "/api/vocabulary",

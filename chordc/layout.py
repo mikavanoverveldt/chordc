@@ -1228,7 +1228,8 @@ class Layout:
                              (self.staff_left + self.text_right - tw) / 2.0)
                 region_left = tx + tw + 10.0
             self._styled_text(tx, y, text_in, inline_font, size_in, b.style,
-                              {"line": b.line, "role": "section_inline"})
+                              {"line": b.line, "role": "section_inline",
+                               "part": k})
         title_color = self._chord_color(Item(color=b.color))
         for p in self._cur.prims[first_text:]:
             p.color = title_color
@@ -1488,7 +1489,7 @@ class Layout:
         boxes = self._text_boxes(cols, font, size)
         y0 = self._y + self.m["text_off"]
         max_extra = 0.0
-        for (c, (x, width, align)) in zip(cols, boxes):
+        for part, (c, (x, width, align)) in enumerate(zip(cols, boxes)):
             if not c:
                 continue
             txt = self._transpose_text(c)
@@ -1507,7 +1508,7 @@ class Layout:
                 if k:
                     lx += indent if align == "left" else 0.0
                 self._styled_text(lx, y0 + k * line_h, line, font, s,
-                                  b.style, {"line": b.line})
+                                  b.style, {"line": b.line, "part": part})
             max_extra = max(max_extra, max(0, len(lines) - 1) * line_h)
         self._above_right = self._text_edge(start)
         self._y += self.m["text"] + max_extra
@@ -2101,7 +2102,7 @@ class Layout:
             # in large print it would cover the opening bar line: sit above
             up = 0.73 if self.zoom == 1.0 else 0.93
             self._styled_text(3.84, y - chord * up, key, "body", ks, "",
-                              {"line": row.line})
+                              {"line": row.key_line, "role": "key_label"})
             # raised in large print, it moves on up clear of a push or fermata
             self._mark(0 if self.zoom == 1.0 else 8, start)
         size = self.size["text"]
@@ -2142,7 +2143,8 @@ class Layout:
                 if not boxed:
                     x += 2.84
             start = len(self._cur.prims)
-            self._float_text(x, by, w, txt, font, s, style, boxed, row.line)
+            self._float_text(x, by, w, txt, font, s, style, boxed,
+                             row.float_left_line)
             self._mark(6, start)
         if row.float_right:
             txt = self._transpose_text(row.float_right)
@@ -2162,7 +2164,7 @@ class Layout:
             w = self._bold_width(txt, font, s)
             start = len(self._cur.prims)
             self._float_text(right - w - pad, by, w, txt, font, s, style,
-                             boxed, row.line)
+                             boxed, row.float_right_line)
             self._mark(6, start)
 
     def _float_text(self, x: float, y: float, width: float, txt: str,

@@ -119,6 +119,7 @@ export type CompletionOption = {
   type: string;
   detail?: string;
   apply?: string;
+  boost?: number;
 };
 
 export function completionOptions(

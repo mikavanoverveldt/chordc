@@ -73,7 +73,9 @@
   .viewer-bar { flex-wrap: wrap; flex-basis: auto; row-gap: var(--sp-1); padding-block: var(--sp-1); }
   .viewer-bar > * + * { margin-left: 0; }
   .viewer-lead { flex: 1 1 calc(100% - 120px); }
-  .viewer-actions { margin-left: auto; }
+  .viewer-actions { position: relative; margin-left: auto; }
+  /* The View menu hangs from the row's right edge, or a wide one would leave the screen. */
+  .viewer-actions .view-menu { position: static; }
 }
 
 /* The desk scrolls under the neighbouring-song buttons, which stay put. */

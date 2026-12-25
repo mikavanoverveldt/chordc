@@ -228,6 +228,10 @@ class ChordRow:
     delimiter: bool = False             # ``<=``/``>=`` float: a new section
     spacers: int = 0                    # trailing ``X`` empty cells
     key: Optional[str] = None           # ``[A]`` key line before this row
+    #: source lines of the floats and the key line above the row
+    float_left_line: int = 0
+    float_right_line: int = 0
+    key_line: int = 0
 
 
 @dataclass
@@ -521,7 +525,7 @@ def scan_chord_line(line: str, depth: int = 0):
             at = i + line.count("\x01", 0, i) + line.count("\x02", 0, i)
             found = MARK_RE.match(source, at)
             name, arg, text = found.groups()
-            toks.append(Tok("mark", name or "text", pos=at,
+            toks.append(Tok("mark", name or "text", pos=i,
                             n=len(found.group()), extra=arg or text or ""))
             i = m.end()
             continue
@@ -641,6 +645,11 @@ def scan_chord_line(line: str, depth: int = 0):
         word = line[i:j]
         i = j
         toks.append(Tok("word", word, pos=i - len(word)))
+    # each ``|:`` / ``:|`` was two columns wide: keep source positions right
+    marks = [k for k, c in enumerate(line) if c in "\x01\x02"]
+    if marks:
+        for tok in toks:
+            tok.pos += sum(k < tok.pos for k in marks)
     return toks, depth
 
 
@@ -959,15 +968,15 @@ def text_columns(body: str) -> tuple[list[str], list[int]]:
 
 
 def _attach_floats(row: ChordRow, floats: list) -> None:
-    """Attach pending ``(side, text, boxed, style, delimiter)`` floats."""
-    for side, txt, boxed, style, delimiter in floats:
+    """Attach pending ``(side, text, boxed, style, delimiter, line)`` floats."""
+    for side, txt, boxed, style, delimiter, line in floats:
         row.delimiter = row.delimiter or delimiter
         if side == "left" and row.float_left is None:
             row.float_left, row.float_left_boxed = txt, boxed
-            row.float_left_style = style
+            row.float_left_style, row.float_left_line = style, line
         elif side == "right" and row.float_right is None:
             row.float_right, row.float_right_boxed = txt, boxed
-            row.float_right_style = style
+            row.float_right_style, row.float_right_line = style, line
 
 
 class Parser:
@@ -1197,13 +1206,13 @@ class Parser:
                 boxed = float_m.group(3) in ("=", ":")
                 pending_floats.append((side, stripped[float_m.end():].strip(),
                                        boxed, float_m.group(2) or "",
-                                       float_m.group(3) == "="))
+                                       float_m.group(3) == "=", lineno))
                 continue
             key_line = re.fullmatch(r"\[\s*([A-H][#b]?(?:m|-)?)\s*\]",
                                     stripped)
             if key_line:
                 # ``[A]`` alone: key change for the rows that follow (NNS)
-                pending_key = key_line.group(1)
+                pending_key, key_at = key_line.group(1), lineno
                 continue
             indent = self._indent_of(raw)
             kind, name = line_kind(stripped, self.german)
@@ -1237,7 +1246,7 @@ class Parser:
                 for tk in more:
                     tk.pos += self._indent_of(raw_nxt)
                     tk.line = i + line_offset
-                toks.append(Tok("rowbreak"))
+                toks.append(Tok("rowbreak", n=i + line_offset))
                 toks.extend(more)
             rows = self._build_rows(toks, lineno)
             if rows and isinstance(rows[0], Marker):
@@ -1252,7 +1261,7 @@ class Parser:
                 rows = [TextLine(columns=[rows[0].text], line=lineno)]
             for r in rows:
                 if pending_key and isinstance(r, ChordRow) and r.bars:
-                    r.key, pending_key = pending_key, None
+                    r.key, r.key_line, pending_key = pending_key, key_at, None
                 # floats wait for the next chord row (TAB, ruler and text
                 # blocks cannot carry them)
                 if pending_floats and isinstance(r, ChordRow):
@@ -1262,7 +1271,7 @@ class Parser:
         if pending_floats:
             # floats with no chord row after them: they still render at the
             # position the next row would have (no bar lines are drawn)
-            row = ChordRow(line=len(lines))
+            row = ChordRow(line=len(lines) + line_offset)
             _attach_floats(row, pending_floats)
             self.doc.blocks.append(row)
         last = next((b for b in reversed(self._bar_history) if b.items), None)
@@ -1691,6 +1700,7 @@ class _RowBuilder:
 
     def _on_rowbreak(self, t: Tok) -> None:
         self._flush_row()
+        self.lineno = self.row.line = t.n
         self.indent = 0
         self.open_double = False
 
@@ -1849,6 +1859,8 @@ class _RowBuilder:
             nb.alternate, nb.alternate_src = src.alternate, src.alternate_src
             if take < src.length:           # the tail of a multi-bar rest
                 nb.items[0].rest = f"R{take}" if take > 1 else "r1"
+            for it in nb.items:
+                self._set_span(it, t.pos + 1, t.pos + 1 + len(f"%{n}"), nb)
             self.bars.append(nb)
             self.p._bar_history.append(nb)
             self.last_bar = nb

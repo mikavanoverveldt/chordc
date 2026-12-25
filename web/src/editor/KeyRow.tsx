@@ -56,6 +56,21 @@ export function KeyRow({ onInsertMenu }: { onInsertMenu: () => void }) {
         <button type="button" onClick={onInsertMenu}>
           Insert
         </button>
+        <button type="button" aria-label="Comment or uncomment lines" onClick={() => view()?.toggleComment()}>
+          # line
+        </button>
+        <button type="button" aria-label="Hear chord at cursor" onClick={() => view()?.hearChord()}>
+          ♪
+        </button>
+        <button type="button" aria-label="Rename chord" onClick={() => view()?.renameChord()}>
+          Rename
+        </button>
+        <button type="button" onClick={() => view()?.transpose(-1)}>
+          Transpose −1
+        </button>
+        <button type="button" onClick={() => view()?.transpose(1)}>
+          Transpose +1
+        </button>
         <button type="button" aria-label="Find and replace" onClick={() => view()?.openSearch()}>
           <SearchIcon />
         </button>

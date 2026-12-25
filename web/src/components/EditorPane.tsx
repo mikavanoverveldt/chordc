@@ -4,6 +4,7 @@ import { useEditor } from "../app/store";
 import { CodeMirrorEditor } from "../editor/CodeMirrorEditor";
 import { InsertSheet, SourceContextMenu } from "./SourceContextMenu";
 import { KeyRow } from "../editor/KeyRow";
+import { Outline } from "./Outline";
 import { useTouch } from "../lib/touch";
 import { describeDraftAge } from "../autosave/autosave";
 
@@ -94,6 +95,7 @@ export function EditorPane() {
       {tab ? (
         <>
           <DraftBanner key={tab.id} tab={tab} />
+          <Outline key={`outline-${tab.id}`} />
           <div
             className="editor-body"
             onContextMenu={(event) => {
