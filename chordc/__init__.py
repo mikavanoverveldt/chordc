@@ -11,7 +11,7 @@ The CLI (``chordc.cli``) is a thin wrapper around these.
 
 from __future__ import annotations
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 from .chord import Chord, ChordStyle, NNSStyle, parse_chord  # noqa: F401
 from .compile import RenderOptions  # noqa: F401
