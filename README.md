@@ -259,6 +259,10 @@ away, named after the title, into the folder the library or sidebar is showing
 you; an existing name gets a number. The sample stays unsaved until you save it
 (except in Google Drive).
 
+**Add keys** appears while some charts have no `key:`. It proposes one for each
+from its chords (sure, likely or unsure, with the runner-up); change any of
+them, and only the ticked charts are written. Unsure ones start unticked.
+
 Opening a song (double-click, Enter or **Open**) shows its finished sheet beside
 the other songs of the list you came from. There you can change the key for
 viewing, printing and exporting only (the chart file is never written), zoom,

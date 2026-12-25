@@ -344,7 +344,7 @@
 
   .home .home-topbar .export-menu:has(> button:disabled) { display: none; }
   /* While selecting, Export needs the room. */
-  .home .home-main:has(.home-selection-bar) .home-topbar > .icon-button { display: none; }
+  .home .home-main:has(.home-selection-bar) .home-topbar > :is(.icon-button, .home-missing-keys) { display: none; }
 
   .home .home-table-head { grid-template-columns: 40px minmax(0, 1fr) auto 40px; }
   .home .home-table-head > * { grid-row: 1; }

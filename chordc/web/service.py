@@ -27,6 +27,7 @@ from ..compile import RenderOptions, compile_source
 from ..config import Settings, load_config
 from ..duration import song_length
 from ..lyric_search import search_lines
+from ..missing_keys import guess_key
 from ..parser import parse
 from ..render_html import render_html_fragment, render_html_string
 from ..render_pdf import render_pdf_bytes
@@ -849,6 +850,7 @@ class EditorService:
         if not isinstance(capo, int):
             capo = None
         seconds, estimated = song_length(doc)
+        guess = None if key else guess_key(doc, self.base_settings.german_read())
         pages = warnings = errors = 0
         error = ""
         try:
@@ -874,6 +876,7 @@ class EditorService:
             "edited": entry.get("mtime", 0.0), "size": entry.get("size", 0),
             "folder": folder, "status": status,
             **({"error": error} if error else {}),
+            **({"guess": guess} if guess else {}),
         }, True
 
     def library(self) -> dict:

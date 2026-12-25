@@ -88,6 +88,8 @@ export interface LibraryChart {
   favourite?: boolean;
   status: "clean" | "warning" | "error";
   error?: string;
+  /** Only on a chart without a key that has chords. */
+  guess?: { key: string; confidence: "sure" | "likely" | "unsure"; other?: string };
 }
 
 export interface LibraryFolder {
