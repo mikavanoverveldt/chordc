@@ -348,6 +348,7 @@ function Shell() {
             path={path}
             set={songSet}
             shift={shifts[path] ?? 0}
+            shifts={shifts}
             onShift={(next) => setShifts((all) => ({ ...all, [path]: wrapShift(next) }))}
             onSelect={(next) => {
               const to: Route = { screen: "view", path: next, in: route.in };

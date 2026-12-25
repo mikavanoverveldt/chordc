@@ -96,6 +96,14 @@
 .viewer-side-text > :first-child { font-size: var(--fs-sm); }
 .viewer-side-text > :last-child { overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
 
+/* The set's place and next song, under the sheet. */
+.viewer-upnext { display: flex; flex: none; align-items: center; justify-content: center; gap: 0.35em; min-width: 0; min-height: var(--control); padding: 0 var(--sp-3) env(safe-area-inset-bottom); border: 0; border-top: 1px solid var(--border); border-radius: 0; background: var(--surface); color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; user-select: none; }
+button.viewer-upnext:hover { background: var(--hover); }
+button.viewer-upnext:focus-visible { outline-offset: -2px; }
+.viewer-upnext-title { overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; }
+/* The title gives way first; only a wordy tempo gets cut. */
+.viewer-upnext-details { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
+
 .viewer-problem { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); min-height: 100%; text-align: center; }
 .viewer-problem > svg { color: var(--danger); }
 .viewer-problem h2 { font-size: var(--fs-lg); }
@@ -117,6 +125,7 @@
 .viewer-overlay .viewer-list { flex: 1; min-width: 0; border-right: 0; }
 @media (pointer: coarse) {
   .viewer { position: relative; }
+  .viewer-upnext { min-height: 44px; }
   /* Pinch zooms, and the list's button, take the place of these. */
   .viewer-bar .viewer-zoom, .viewer-bar .viewer-pagebox { display: none; }
   /* Previous and next stay put, whatever the title's length or the key controls' width. */
