@@ -350,6 +350,13 @@ letters (Tier 4.2).
   split into rows of 16; interior chunks end with a continuation bar line.
   Cells are whole points wide. With seven or more cells in a row,
   left-aligned single chords are centred.
+* `bar_numbers` (`off` default, `row`, `section`) prints the number of each
+  row's first bar small in the left margin, level with the bar top (or in the
+  nearest free spot), without moving rows. Every written bar counts once:
+  split bars are one, `%%` is two, `%n` counts the bars it expands to, endings
+  are numbered straight through and repeats are not played out; `X` cells are
+  not bars. `section` restarts at 1 at every `:`, `=` or `+` title and boxed
+  float (`<=`, `>=`, `<:`, `>:`).
 * `offset_left` / `offset_right` (pt) narrow the whole chord grid; section
   boxes and text stay at the margin, floats move into the freed space.
 * Vertical rhythm: chord rows are 62.7 pt apart at M (54 at S, 46 at XS).

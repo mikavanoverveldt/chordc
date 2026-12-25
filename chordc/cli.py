@@ -73,6 +73,10 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="chord/text size preset")
     p.add_argument("--bars-per-row", type=int, default=None, metavar="N",
                    help="default number of bars per row")
+    p.add_argument("--bar-numbers", default=None,
+                   choices=["off", "row", "section"],
+                   help="number the first bar of each row; section restarts "
+                        "at every section title")
     p.add_argument("--align", default=None, choices=["left", "center", "right"],
                    help="chord alignment inside a bar")
     p.add_argument("--section-style", default=None,
@@ -145,6 +149,8 @@ def _settings_from_args(args) -> Settings:
         if args.bars_per_row < 1:
             raise ValueError("--bars-per-row must be at least 1")
         overrides["bars_per_row"] = args.bars_per_row
+    if args.bar_numbers:
+        overrides["bar_numbers"] = args.bar_numbers
     if args.align:
         overrides["align"] = args.align
     if args.section_style:

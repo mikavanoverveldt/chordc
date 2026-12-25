@@ -59,6 +59,7 @@ entries that match no section (see SPEC.md).
 | `--chord-font FONT` | `chordsheet-font` | chord symbols: `chordsheet-font`, `PatrickHand`, `Inter` (sans serif), `BonaNova` (serif) |
 | `--text-font FONT` | `PatrickHand` | all other text: `PatrickHand`, `BonaNova`, `Inter` |
 | `--bars-per-row N` | `4` | default bars per row |
+| `--bar-numbers {off,row,section}` | `off` | number the first bar of each row; `section` restarts at every section title |
 | `--align {left,center,right}` | `left` | chord alignment in a bar |
 | `--section-style STYLE` | `regular` | `regular`, `bold`, `italic` |
 | `--note-reading`, `--note-writing` | `international` | `international` or `german` |

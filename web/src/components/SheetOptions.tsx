@@ -141,6 +141,7 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
         <Switch label="Info line" checked={Boolean(value("info_line", false))} onChange={checked => editor.setOption("info_line", checked)} />),
       number("transpose", "Transpose (semitones)", 0, -48, 48, "Fit"),
       number("bars_per_row", "Bars per row", 4, 1, 16, "Fit"),
+      select("bar_numbers", "Bar numbers", [["off", "Off"], ["row", "Continuous"], ["section", "Per section"]], "off", "Fit"),
       segmented("font_size", "Chord font size", [["XS", "XS"], ["S", "S"], ["M", "M"]], "M", "Fit"),
       { id: "chart_layout", label: "Layout in chart", group: "Fit",
         hint: "Paper, size and fonts travel with the chart",
