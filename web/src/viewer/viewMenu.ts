@@ -4,6 +4,7 @@
  */
 import { STAGE_DARK, StageDark } from "./stageDark";
 import { twoPageItem } from "./twoPageSpread";
+import { HalfPageTurns } from "./HalfPageTurns";
 import type { ViewItem } from "./viewOptions";
 
 export const viewItems: ViewItem[] = [
@@ -14,6 +15,7 @@ export const viewItems: ViewItem[] = [
   // What is on the sheet
 
   // Playing along
+  { id: "halfturns", type: "toggle", label: "Half-page turns", Part: HalfPageTurns },
 
   // Moving through the set
 ];
