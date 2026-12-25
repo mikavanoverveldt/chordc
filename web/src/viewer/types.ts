@@ -6,4 +6,6 @@ export type SongSet = {
   charts: LibraryChart[];
   /** Id of the compilation this set is, if it is one. */
   compilation?: string;
+  /** That compilation's set order, which numbers the songs however they are listed. */
+  order?: string[];
 };

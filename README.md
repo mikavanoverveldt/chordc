@@ -252,7 +252,11 @@ included.
 
 A **compilation** (a set list, for example) works like a folder, except that a
 song can be in several at once. Adding a song to one or removing it never moves
-or deletes the chart. Editing a song from a compilation asks whether to edit the
+or deletes the chart. A compilation is listed in its **Set order**, which the
+sheet view's song list, next/previous and swipe follow: drag the rows, press
+Alt+Up or Alt+Down, or use **Move up** and **Move down** (select a song by
+holding it on a phone). Sorting by another column or searching pauses reordering.
+Editing a song from a compilation asks whether to edit the
 original, which changes it everywhere, or to make a copy for this compilation
 only; the copy is a new chart at the top of the library. Compilations are stored
 in `chordc-compilations.json` in the library folder. Renames and moves made in

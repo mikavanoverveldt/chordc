@@ -35,15 +35,14 @@ function folderSet(library: LibraryResponse, path: string): SongSet {
   };
 }
 
-/** The set for a reload or a direct link into a compilation, by title. */
+/** The set for a reload or a direct link into a compilation, in its set order. */
 function compilationSet(library: LibraryResponse, book: Compilation): SongSet {
-  const members = new Set(book.charts);
+  const byPath = new Map(library.charts.map((chart) => [chart.path, chart]));
   return {
     label: book.name,
     compilation: book.id,
-    charts: library.charts
-      .filter((chart) => members.has(chart.path))
-      .sort((a, b) => a.title.localeCompare(b.title)),
+    order: book.charts,
+    charts: book.charts.flatMap((path) => byPath.get(path) ?? []),
   };
 }
 
@@ -172,6 +171,7 @@ function Shell() {
           return {
             label: member?.name ?? set.label,
             compilation: set.compilation,
+            order: member?.charts,
             charts: set.charts.flatMap((c) =>
               members && !members.has(c.path) ? [] : (fresh.get(c.path) ?? []),
             ),

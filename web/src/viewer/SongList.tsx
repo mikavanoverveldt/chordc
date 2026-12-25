@@ -101,6 +101,11 @@ export function SongList({
               onClick={() => onSelect(chart.path)}
               onKeyDown={(event) => onRowKey(event, index)}
             >
+              {set.compilation && (
+                <span className="viewer-row-number">
+                  {(set.order?.indexOf(chart.path) ?? set.charts.indexOf(chart)) + 1}
+                </span>
+              )}
               <span className="viewer-row-text">
                 <span className="viewer-row-title">{songTitle(chart)}</span>
                 <span className="viewer-row-artist">{chart.artist}</span>

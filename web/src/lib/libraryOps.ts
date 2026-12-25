@@ -156,7 +156,8 @@ export function sectionLabel(
   return { all: "All charts", recent: "Recent", lyrics: "Lyrics pages" }[section.kind];
 }
 
-export type SortField = "title" | "key" | "pages" | "edited";
+/** "set" is a compilation's own running order. */
+export type SortField = "set" | "title" | "key" | "pages" | "edited";
 export type SortState = { field: SortField; direction: "asc" | "desc" };
 
 /** The library rows for a section, key filter, search query and sort. */
@@ -171,10 +172,11 @@ export function visibleCharts(
 ): LibraryChart[] {
   const needle = foldText(query.trim());
   const recentPaths = new Set(recent.map((item) => item.path));
-  const members = new Set(
-    section.kind === "compilation"
-      ? compilations.find((item) => item.id === section.id)?.charts
-      : [],
+  const members = new Map(
+    (section.kind === "compilation"
+      ? (compilations.find((item) => item.id === section.id)?.charts ?? [])
+      : []
+    ).map((path, index) => [path, index]),
   );
   const visible = charts.filter((chart) => {
     if (section.kind === "compilation" && !members.has(chart.path)) return false;
@@ -187,7 +189,8 @@ export function visibleCharts(
   });
   return visible.sort((left, right) => {
     let primary = 0;
-    if (sort.field === "title") primary = left.title.localeCompare(right.title);
+    if (sort.field === "set") primary = members.get(left.path)! - members.get(right.path)!;
+    else if (sort.field === "title") primary = left.title.localeCompare(right.title);
     else if (sort.field === "key") primary = (left.key || "~").localeCompare(right.key || "~");
     else if (sort.field === "pages") primary = (left.pages || 0) - (right.pages || 0);
     else primary = left.edited - right.edited;
