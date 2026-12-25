@@ -17,6 +17,7 @@ const CONTENTS_KEY = "chordc.setBook.contents";
 
 const ORDERS: Record<SortState["field"], [asc: string, desc: string]> = {
   set: ["set order", "set order"],
+  played: ["played longest ago first", "last played first"],
   title: ["by title", "by title, Z to A"],
   key: ["by key", "by key, last first"],
   pages: ["shortest first", "longest first"],

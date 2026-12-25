@@ -14,6 +14,7 @@ import {
 import { useBackClose } from "../lib/backClose";
 import { setSummary } from "../lib/duration";
 import { localPlace } from "../lib/host";
+import { readPlayed } from "../lib/recentlyPlayed";
 import {
   deleteLibraryFiles,
   duplicateLibraryFiles,
@@ -69,6 +70,7 @@ import {
   EmptyState,
   KeySymbol,
   LibraryLoading,
+  PlayedCell,
   RowEdit,
   SortHeader,
   relativeTime,
@@ -210,6 +212,8 @@ export function HomeScreen({
   const hasLength = charts.some((chart) => chart.seconds);
   // The whole set, whatever the search shows.
   const setTime = openBook && setSummary(charts.filter((chart) => openBook.charts.includes(chart.path)));
+  const played = useMemo(() => readPlayed(library?.folder), [library]);
+  const hasPlayed = charts.some((chart) => played[chart.path]);
   const selectedSet = useMemo(() => new Set(selectedPaths), [selectedPaths]);
   const selectedCharts = useMemo(
     () => charts.filter((chart) => selectedSet.has(chart.path)),
@@ -258,9 +262,9 @@ export function HomeScreen({
   const rows = useMemo(
     () => visibleCharts(
       matches ? charts.filter((chart) => matches[chart.path]) : charts,
-      library?.recent ?? [], section, keyFilter, needle, shownSort, books, tagFilter,
+      library?.recent ?? [], section, keyFilter, needle, shownSort, books, played, tagFilter,
     ),
-    [books, charts, keyFilter, library?.recent, matches, needle, section, shownSort, tagFilter],
+    [books, charts, keyFilter, library?.recent, matches, needle, played, section, shownSort, tagFilter],
   );
   // Songs are only moved, and breaks only shown, while the list is the whole set in its own order.
   const wholeSet =
@@ -395,7 +399,7 @@ export function HomeScreen({
       if (prev.field === field) {
         return { field, direction: prev.direction === "asc" ? "desc" : "asc" };
       }
-      return { field, direction: field === "edited" ? "desc" : "asc" };
+      return { field, direction: field === "edited" || field === "played" ? "desc" : "asc" };
     });
   };
 
@@ -1012,7 +1016,7 @@ export function HomeScreen({
 
   return (
     <div
-      className={`home ${dragPaths.length ? "is-moving" : ""} ${hasCapo ? "has-capo" : ""} ${hasLength ? "has-time" : ""}`}
+      className={`home ${dragPaths.length ? "is-moving" : ""} ${hasCapo ? "has-capo" : ""} ${hasLength ? "has-time" : ""} ${hasPlayed ? "has-played" : ""} ${hasPlayed && shownSort.field === "played" ? "is-by-played" : ""}`}
       data-testid="home-screen"
     >
       <div className="sr-only" aria-live="polite" data-testid="home-drag-live">
@@ -1316,6 +1320,7 @@ export function HomeScreen({
               {hasCapo && <span role="columnheader" className="home-col-capo">Capo</span>}
               {hasLength && <span role="columnheader" className="home-col-time">Length</span>}
               <SortHeader field="pages" label="Pages" className="home-col-pages" sort={shownSort} onSort={sortBy} />
+              {hasPlayed && <SortHeader field="played" label="Played" className="home-col-played" sort={shownSort} onSort={sortBy} />}
               <SortHeader field="edited" label="Edited" className="home-col-edited" sort={shownSort} onSort={sortBy} />
             </div>
 
@@ -1536,6 +1541,7 @@ export function HomeScreen({
                     <span role="cell" className="home-col-pages">
                       {chart.pages || ""}
                     </span>
+                    {hasPlayed && <PlayedCell played={played[chart.path]} />}
                     <span role="cell" className="home-edited home-col-edited">
                       <span className="home-edited-time">{relativeTime(chart.edited)}</span>
                       <RowEdit title={chart.title} onEdit={() => void editChart(chart.path)} />
@@ -1760,7 +1766,7 @@ export function HomeScreen({
             print={setBook.print}
             sort={bookSort}
             // Every song, whatever the search or key filter hides just now.
-            songs={visibleCharts(charts, [], { kind: "compilation", id: setBook.book.id }, "any", "", bookSort, books)}
+            songs={visibleCharts(charts, [], { kind: "compilation", id: setBook.book.id }, "any", "", bookSort, books, played)}
             onClose={() => setSetBook(null)}
           />
         )}

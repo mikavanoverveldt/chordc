@@ -250,6 +250,10 @@ distances between the chords count, so `1 4 5` also finds `4 b7 1`. `C` finds
 are played out, a slash bass matters only if you type it, and a match stays
 inside one section.
 
+A sheet on screen in the viewer for 30 seconds counts as played. The list then
+has a **Played** column ("3 weeks ago · 4×"); sort by it, and again to put the
+songs you have neglected first. The history is kept on this device only.
+
 **New chart** (the button, `Ctrl+N` or the sidebar) writes the file straight
 away, named after the title, into the folder the library or sidebar is showing
 you; an existing name gets a number. The sample stays unsaved until you save it

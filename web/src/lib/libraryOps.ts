@@ -3,6 +3,7 @@ import type { Compilation, LibraryChart } from "../api/types";
 import { applyFrontMatter, parseFrontMatter } from "./frontmatter";
 import { lyricMatch } from "./lyricSearch";
 import { hasTag } from "./tags";
+import type { Played } from "./recentlyPlayed";
 import { fileStem, foldText } from "./utils";
 
 export type LibraryFile = {
@@ -160,7 +161,7 @@ export function sectionLabel(
 }
 
 /** "set" is a compilation's own running order. */
-export type SortField = "set" | "title" | "key" | "pages" | "edited";
+export type SortField = "set" | "title" | "key" | "pages" | "edited" | "played";
 export type SortState = { field: SortField; direction: "asc" | "desc" };
 
 /** Whether the query is in what a row shows or in its file name. */
@@ -183,6 +184,7 @@ export function visibleCharts(
   query: string,
   sort: SortState,
   compilations: Compilation[] = [],
+  played: Played = {},
   tag = "",
 ): LibraryChart[] {
   const byWords = new Set<LibraryChart>();
@@ -214,7 +216,10 @@ export function visibleCharts(
     else if (sort.field === "title") primary = left.title.localeCompare(right.title);
     else if (sort.field === "key") primary = (left.key || "~").localeCompare(right.key || "~");
     else if (sort.field === "pages") primary = (left.pages || 0) - (right.pages || 0);
-    else primary = left.edited - right.edited;
+    else if (sort.field === "played") {
+      // Never played counts as longest ago, so ascending lists the neglected songs first.
+      primary = (played[left.path]?.at ?? 0) - (played[right.path]?.at ?? 0);
+    } else primary = left.edited - right.edited;
     if (primary !== 0) return sort.direction === "asc" ? primary : -primary;
     return left.title.localeCompare(right.title);
   });

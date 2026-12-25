@@ -26,6 +26,7 @@ import {
 import { SidebarButton } from "../components/SidebarButton";
 import { useBackClose } from "../lib/backClose";
 import { downloadExport, toastExported, type ExportFormat } from "../lib/export";
+import { usePlayTimer } from "../lib/recentlyPlayed";
 import { isTouch, useTouch } from "../lib/touch";
 import { attachPinch, type PinchHandlers, type Point } from "../preview/pinch";
 import { printSheet, removePrintSheet } from "./printSheet";
@@ -84,8 +85,9 @@ function keepFocusOffButtons(event: MouseEvent) {
 
 export function SongViewer(props: SongViewerProps) {
   const { path, set, shift, onShift, onSelect, onBack, onEdit } = props;
-  const { toast } = useEditor();
+  const { toast, tree } = useEditor();
   const song = useSong(path, shift);
+  usePlayTimer(tree?.folder, path, song.status === "ready");
   const narrow = useMedia(NARROW);
   const short = useMedia(SHORT);
   const touch = useTouch();

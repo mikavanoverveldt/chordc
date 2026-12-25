@@ -70,13 +70,14 @@
 .home-card { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .home-table-head, .home-row {
   display: grid;
-  grid-template-columns: 16px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px var(--time-col,) 48px 96px;
+  grid-template-columns: 16px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px var(--time-col,) 48px var(--played,) 96px;
   align-items: center;
   gap: var(--sp-4);
   padding: 0 var(--sp-2);
 }
-.has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px 48px var(--time-col,) 48px 96px; }
+.has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px 48px var(--time-col,) 48px var(--played,) 96px; }
 .has-time { --time-col: 56px; }
+.has-played { --played: 128px; }
 .home-col-time { color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
 .home-set-time { margin: 0; padding: 0 var(--sp-4) var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); }
 .home-table-head { flex: none; height: var(--control); margin: 0 var(--sp-2); overflow: hidden; scrollbar-gutter: stable; color: var(--text-muted); font-size: var(--fs-sm); }
@@ -86,7 +87,9 @@
 .home-sort-arrow.is-asc { transform: rotate(180deg); }
 .home-set-heads { display: flex; gap: var(--sp-4); white-space: nowrap; }
 .home-col-capo, .home-col-pages { text-align: right; }
-.home-col-edited { text-align: right; }
+.home-col-edited, .home-col-played { text-align: right; }
+.home-row .home-col-played { overflow: hidden; color: var(--text-muted); font-size: var(--fs-sm); white-space: nowrap; }
+.home-played-count::before { content: " · "; white-space: pre; }
 .home-table { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 0 var(--sp-2) 64px; }
 .home-row { height: 36px; border-radius: var(--radius); cursor: default; user-select: none; }
 .home-break { display: flex; align-items: center; gap: var(--sp-2); min-height: 36px; margin-top: var(--sp-2); padding: 0 var(--sp-2); border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: var(--fs-sm); font-weight: 600; user-select: none; }
@@ -218,8 +221,17 @@
 .home-drag-count { min-width: 20px; padding: 0 var(--sp-1); border-radius: var(--radius); background: var(--text); color: var(--surface); font-size: var(--fs-sm); font-weight: 600; text-align: center; }
 
 @media (max-width: 1100px) {
-  .home-table-head, .home-row, .has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 2.2fr) minmax(0, 1.4fr) 48px var(--time-col,) 96px; }
+  .home-table-head, .home-row, .has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 2.2fr) minmax(0, 1.4fr) 48px var(--time-col,) var(--played,) 96px; }
   .home-col-capo, .home-col-pages { display: none; }
+}
+/* Little room for two times: the rows share one column, which shows Played while sorted by it. */
+@media (max-width: 900px) {
+  .has-played { --played: 56px; }
+  .has-played .home-row :is(.home-col-edited, .home-col-played) { grid-column: -3 / -1; grid-row-start: 1; }
+  .has-played .home-row .home-col-played { visibility: hidden; }
+  .is-by-played .home-row .home-col-played { visibility: visible; }
+  .is-by-played .home-row .home-edited-time { visibility: hidden; }
+  .is-by-played .home-row:is(:hover, :focus-visible, :has(:focus-visible)) .home-col-played { visibility: hidden; }
 }
 /* Narrow: the rail becomes a header whose folders wrap, and artists sit under titles. */
 /* Narrow: the search box takes its own line, and tags go under titles. */
@@ -256,7 +268,7 @@
   .home-topbar .button-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .home-topbar .button-caret { display: none; }
   .home-table-head { margin: 0; padding: 0 var(--sp-4); }
-  .home-table-head, .home-row, .has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 1fr) 40px 72px; gap: var(--sp-2); }
+  .home-table-head, .home-row, .has-capo :is(.home-table-head, .home-row) { grid-template-columns: 16px minmax(0, 1fr) 40px var(--played,) 72px; gap: var(--sp-2); }
   .home-table-head .home-col-artist { display: none; }
   .home-row { height: 48px; grid-template-rows: auto auto; align-content: center; row-gap: 0; }
   .home-row > * { grid-row: 1 / 3; }
@@ -265,7 +277,6 @@
   .home-title-cell:has(+ .home-artist:not(:empty)) .home-star { translate: 0 8px; }
   .home-row .home-artist { grid-area: 2 / 2; font-size: var(--fs-sm); line-height: 1.3; }
   .home-row .home-col-key { grid-column: 3; }
-  .home-row .home-col-edited { grid-column: 4; }
   /* No room for another column: the length goes under the key. */
   .home.has-time { --time-col: ; }
   .home-table-head .home-col-time { display: none; }
@@ -284,16 +295,19 @@
   .home .home-row { height: auto; min-height: 48px; padding-block: var(--sp-1); }
   .home .home-row:hover:not(.is-selected) { background: transparent; }
   .home .home-title { display: -webkit-box; overflow-wrap: anywhere; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .home .home-table-head, .home .home-row { grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px var(--time-col,) 96px; }
+  .home .home-table-head, .home .home-row { grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px var(--time-col,) var(--played,) 96px; }
   .home .home-check-cell { align-self: stretch; min-height: var(--control); }
   .home .home-check-cell input { width: 20px; height: 20px; }
   .home .home-tag { line-height: 22px; }
   .home .home-sort-button { min-width: 40px; min-height: var(--control); }
   .home .home-break-more { min-width: var(--control); min-height: var(--control); }
-  .home :is(.home-col-pages, .home-col-edited) .home-sort-button { justify-content: flex-end; }
+  .home :is(.home-col-pages, .home-col-edited, .home-col-played) .home-sort-button { justify-content: flex-end; }
   .home .home-edit { display: none; }
   .home .home-star { width: 40px; height: 40px; margin-block: -10px; }
   .home .home-row .home-edited-time { visibility: visible; }
+  /* No Edit button by finger, so nothing takes the time's place. */
+  @media (max-width: 900px) { .home.is-by-played .home-row .home-edited-time { visibility: hidden; } }
+  .home.is-by-played .home-row .home-col-played { visibility: visible; }
 
   .home .home-search input[type="search"], .home .home-select select { font-size: 16px; }
 
@@ -315,8 +329,8 @@
   .home .home-move-menu { left: var(--sp-2); max-width: calc(100% - 16px); max-height: min(260px, 50dvh); }
 }
 @media (pointer: coarse) and (min-width: 1101px) {
-  .home.has-capo :is(.home-table-head, .home-row) { grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px 48px var(--time-col,) 48px 96px; }
-  .home:not(.has-capo) :is(.home-table-head, .home-row) { grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px var(--time-col,) 48px 96px; }
+  .home.has-capo :is(.home-table-head, .home-row) { grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px 48px var(--time-col,) 48px var(--played,) 96px; }
+  .home:not(.has-capo) :is(.home-table-head, .home-row) { grid-template-columns: 40px minmax(0, 2.4fr) minmax(0, 1.6fr) 48px var(--time-col,) 48px var(--played,) 96px; }
 }
 
 /* Upright phone: one bar of actions, one row of sections, more room for titles. */
@@ -337,7 +351,16 @@
   .home .home-table-head .home-col-edited { grid-column: 3; }
   .home .home-table-head .home-col-key { grid-column: 4; }
   .home .home-row { grid-template-columns: 40px minmax(0, 1fr) 40px; }
-  .home .home-row .home-col-edited { display: none; }
+  .home .home-row .home-col-edited, .home .home-row .home-col-played { display: none; }
+  .home.has-played .home-table-head { grid-template-columns: 40px minmax(0, 1fr) auto auto 40px; }
+  .home.has-played .home-table-head .home-col-played { grid-column: 3; }
+  .home.has-played .home-table-head .home-col-edited { grid-column: 4; }
+  .home.has-played .home-table-head .home-col-key { grid-column: 5; }
+  .home.is-by-played .home-row { grid-template-columns: 40px minmax(0, 1fr) 96px 40px; }
+  .home.is-by-played .home-row .home-col-played { display: block; grid-column: 3; grid-row: 1 / 3; }
+  .home .home-row .home-played-count { display: block; }
+  .home .home-row .home-played-count::before { content: none; }
+  .home.is-by-played .home-row :is(.home-col-key, .home-col-time) { grid-column: 4; }
 }
 
 /* Phone on its side: the whole rail scrolls instead of a sliver of sections. */

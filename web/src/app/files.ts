@@ -3,6 +3,7 @@ import { useCallback, useRef } from "react";
 import { api } from "../api/client";
 import type { TreeResponse } from "../api/types";
 import { fileStem, uniqueName } from "../lib/utils";
+import { movePlayed } from "../lib/recentlyPlayed";
 import type { PreferencesState } from "./preferences";
 import { NEW_CHART, isDirty, makeTab, type TabsState } from "./tabs";
 import { errorMessage, type ShowToast } from "./toasts";
@@ -213,6 +214,7 @@ export function useFiles(
         return move ? move.to + value.slice(move.from.length) : value;
       };
       remapOverrides(mapped);
+      movePlayed(tree?.folder, mapped);
       setTabs((prev) =>
         prev.map((tab) => {
           if (!tab.path) return tab;
@@ -224,7 +226,7 @@ export function useFiles(
         }),
       );
     },
-    [remapOverrides, setTabs],
+    [remapOverrides, setTabs, tree?.folder],
   );
 
   /**
