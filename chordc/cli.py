@@ -107,6 +107,8 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="do not draw chord diagrams")
     p.add_argument("--one-page", action="store_true",
                    help="retry with smaller presets until the chart fits one page")
+    p.add_argument("--color-chords", action="store_true",
+                   help="give each distinct chord its own colour")
     p.add_argument("--capo-shapes", action="store_true",
                    help="show chords as capo-relative shapes (front-matter capo)")
     p.add_argument("--config", default=None, metavar="FILE",
@@ -152,6 +154,8 @@ def _settings_from_args(args) -> Settings:
         overrides["dim_style"] = args.dim_style
     if args.hdim_style:
         overrides["hdim_style"] = args.hdim_style
+    if args.color_chords:
+        overrides["color_chords"] = True
     if args.chord_font:
         overrides["chord_font"] = args.chord_font
     if args.text_font:

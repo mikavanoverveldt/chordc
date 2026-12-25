@@ -21,6 +21,7 @@ from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
     SUS, POWER, NONE, PART_CLASS, glyph_parts, transpose_note, parse_chord
 from .config import Settings
 from . import symbols
+from .chord_colors import chord_color
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
 from .fonts import place_parts, sanitize_text, supports_char
@@ -169,6 +170,7 @@ class Layout:
                     line=first.line if first else 0, col=1,
                     message="Nashville numbers need a key; assuming C "
                             "(set 'key:' or add a [key] line)"))
+        self._chord_colors: dict = {}   # color_chords: chord -> index
         self.pages: list[Page] = []
         self.rows: list[RowInfo] = []
         self._cur: Optional[Page] = None
@@ -2150,6 +2152,8 @@ class Layout:
         if d is not None:
             mark = len(self._cur.prims)
             self._inline_diagram(d, diagram_x, y, diagram_gap)
+            if self.s.color_chords:
+                self._color_shape(mark, col)
             self._mark(7, mark)
         self._tag_prims(start, src)
 
@@ -2509,16 +2513,33 @@ class Layout:
             for j, (name, d) in enumerate(chunk):
                 x = self.staff_left + 17.16 + j * pitch
                 half = self._text_width(name, DIAGRAM_FONT, title) / 2.0
+                col = self.s.font_color
+                if self.s.color_chords:
+                    # the title is literal, so is the chord it is coloured as
+                    ch = parse_chord(name.rstrip("'"), self.s.german_read())
+                    if ch is not None and not ch.nc:
+                        col = chord_color(self._chord_colors, ch,
+                                          self.s.canvas_color)
                 self._cur.prims.append(Prim(
                     "text", max(x + 17.5, PAGE_INSET + half), top - 9.6,
                     text=name, font=DIAGRAM_FONT, size=title,
-                    color=self.s.font_color, align="center",
+                    color=col, align="center",
                     meta={"role": "diagram_title", "line": b.line}))
+                mark = len(self._cur.prims)
                 self._diagram_prims(d, x, top - gap * 0.9, gap)
+                if col != self.s.font_color:
+                    self._color_shape(mark, col)
             self._y += row_h
 
     def _diagram_prims(self, d, x: float, y: float, gap: float) -> None:
         diagram_prims(self._cur.prims, d, x, y, gap)
+
+    def _color_shape(self, start: int, col: str) -> None:
+        """Give the dots and barres drawn since ``start`` their chord's
+        colour; the grid stays neutral."""
+        for p in self._cur.prims[start:]:
+            if p.kind in ("circle", "rect"):
+                p.color = col
 
     # ------------------------------------------------------------------
     def chord_of(self, it: Item) -> Optional[Chord]:
@@ -2558,7 +2579,12 @@ class Layout:
 
     def _chord_color(self, it: Item) -> str:
         col = it.color
-        if not col or not self.s.color_palette:
+        if (not col or not self.s.color_palette
+                or (col == "0" and it.color_permanent)):
+            # no pN mark (or ``P0``): the chord's own colour, if asked for
+            if self.s.color_chords and it.chord and not it.chord.nc:
+                return chord_color(self._chord_colors, self.chord_of(it),
+                                   self.s.canvas_color)
             return self.s.font_color
         if col == "0":
             return self.s.font_color

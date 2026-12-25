@@ -65,6 +65,7 @@ the title.
 | `--nns` | off | Nashville numbers relative to the song key |
 | `--lyrics FILE` | off | append a markdown lyrics page (`-` for stdin) |
 | `--one-page` | off | retry S/XS until the chart fits one page |
+| `--color-chords` | off | give each distinct chord its own colour |
 | `--capo-shapes` | off | transpose chords down by the front-matter `capo` |
 | `--no-footer` | off | do not draw the footer line |
 | `--page-numbers {1,1/3,off}` | `1/3` | footer page number: `N`, `page N of M`, or none |
@@ -158,6 +159,8 @@ the text and `--warnings-json` emits an array whose items also carry `file`.
 `P0` resets to the default foreground. `N` is a palette index (`1`–`9`, see
 `SPEC.md`). A hex value (`P1 #f53497`) or a CSS colour name (`P1 yellowgreen`)
 may follow the marker. `color_palette: false` in the config disables colours.
+`--color-chords` (Sheet options: Color per chord) colours every distinct
+chord by itself, diagrams included; `pN` marks still win.
 
 ## Nashville numbers
 

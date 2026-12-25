@@ -386,6 +386,11 @@ title text (not the box). Custom: `P1 #f53497`,
 `1 #bf0d0d  2 #4f8d08  3 #2b4d8d  4 #ff5e00  5 #5acb65
  6 #4169e1  7 #fec405  8 #c4ea70  9 #82bfe0`.
 
+With `color_chords` (`--color-chords`, off by default) every distinct chord
+without a `pN` mark gets its own colour, in order of first appearance, also on
+its diagram dots and `//` titles. A#/Bb count as one chord, a slash bass makes
+another; 12 colours, then they repeat.
+
 ### 5.5 Chord diagrams
 * A `//` line **draws a row of diagrams** at that point in the chart, left to
   right, up to five per row (a longer line wraps). Each entry is either a
