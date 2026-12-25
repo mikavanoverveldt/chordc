@@ -192,6 +192,12 @@ def _post(host, path: str, read_json: ReadJson) -> Response:
         return json_response({"ok": True, "source": transpose_lines(
             host.app._check_source(data.get("source")), semitones, lines,
             settings.german_read())})
+    if path == "/api/chord-card":
+        from ..chord_hover import chord_card
+        data = read_json()
+        return json_response(chord_card(
+            data.get("source", ""), data.get("line"), data.get("col"),
+            host.app._options(data.get("options")), host.app.base_settings))
     if path == "/api/effective-options":
         data = read_json()
         return json_response(effective_options(

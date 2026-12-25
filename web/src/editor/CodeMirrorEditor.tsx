@@ -55,6 +55,7 @@ import {
 import { chordRename, openChordRename } from "./renameChord";
 import { chartChords, keyAt, rankChords } from "./smartChords";
 import { api } from "../api/client";
+import { chordHover } from "./chordHover";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { commentToggle, toggleComment } from "./toggleComment";
 import { isTouch } from "../lib/touch";
@@ -478,6 +479,7 @@ export function CodeMirrorEditor() {
         diagnosticField,
         diagnosticTooltip,
         chordRename,
+        chordHover(() => callbacksRef.current.compileOptions),
         EditorView.lineWrapping,
         // Before defaultKeymap, which binds Mod-/ too.
         commentToggle,
