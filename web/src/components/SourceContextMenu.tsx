@@ -128,6 +128,8 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
     requestAnimationFrame(() => submenuRef.current?.querySelector("button")?.focus());
   };
 
+  const scope = editor.editorRef.current?.hasSelectedLines() ? "selection" : "chart";
+
   const insert = (text: string) => {
     editor.insertText(text);
     editor.editorRef.current?.focus();
@@ -144,7 +146,8 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
       onContextMenu={(event) => event.preventDefault()}
       onKeyDown={(event) => {
         const inside = submenuRef.current?.contains(event.target as Node);
-        if (!inside && event.key === "ArrowRight") openWithKeys();
+        const onInsert = (event.target as Element).matches('[aria-haspopup="menu"]');
+        if (onInsert && event.key === "ArrowRight") openWithKeys();
         else if (inside && event.key === "ArrowLeft") {
           setInsertOpen(false);
           insertButton()?.focus();
@@ -187,6 +190,27 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
       >
         Rename chord <kbd>F2</kbd>
       </button>
+      <div className="more-menu-divider" role="separator" />
+      {([["up", 1, "\u2191"], ["down", -1, "\u2193"]] as const).map(([way, semitones, arrow]) => (
+        <button
+          key={way}
+          type="button"
+          role="menuitem"
+          className="more-menu-item"
+          title={`${way === "up" ? "Raise" : "Lower"} the chords by a semitone`}
+          onMouseEnter={() => setInsertOpen(false)}
+          onClick={() => {
+            editor.editorRef.current?.transpose(semitones);
+            editor.editorRef.current?.focus();
+            onClose();
+          }}
+        >
+          Transpose {scope} {way}
+          <span className="menu-hint" aria-hidden="true">
+            Ctrl+Alt+{arrow}
+          </span>
+        </button>
+      ))}
     </div>
   );
 }

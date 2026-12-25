@@ -181,6 +181,12 @@ export class ApiClient {
       body: { source },
       signal,
     });
+  /** The whole source transposed, spelled for `lines` (1-based; null is all). */
+  transpose = (source: string, semitones: number, lines: number[] | null, options: Record<string, unknown>) =>
+    this.request<{ source: string }>("/api/transpose", {
+      method: "POST",
+      body: { source, semitones, lines, options },
+    });
   effectiveOptions = (source: string, options: Record<string, unknown>) =>
     this.request<EffectiveOptionsResponse>("/api/effective-options", {
       method: "POST",

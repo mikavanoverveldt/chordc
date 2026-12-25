@@ -286,7 +286,9 @@ windows switch to remembered Source/Preview tabs. The editor supports
 section/front-matter folding and `Ctrl+Shift+[` / `]` to fold or unfold
 everything. `F2` on a chord (or **Rename chord** in the right-click menu and the
 phone key row) replaces exactly that chord on every chord line, or only inside
-the selection, as one undo step.
+the selection, as one undo step. `Ctrl+Alt+Up` / `Down` (or a right click)
+moves the chords of the selected lines by a semitone; with nothing selected,
+the whole chart and its `key:`.
 
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
