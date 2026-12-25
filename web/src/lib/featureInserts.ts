@@ -71,6 +71,7 @@ export const INSERT_GROUPS: InsertGroup[] = [
       { id: "rest-whole", feature: "C-12", label: "Whole rest", text: "r1 ", description: "Rest occupying a bar" },
       { id: "rest-half", feature: "C-12", label: "Half rest", text: "r2 ", description: "Half rest" },
       { id: "rest-quarter", feature: "C-12", label: "Quarter rest", text: "r4 ", description: "Quarter rest" },
+      { id: "rest-multi", feature: "C-12", label: "Multi-bar rest", text: "R8 ", description: "Eight bars of rest in one cell" },
       { id: "crescendo", feature: "C-28", label: "Crescendo", text: "!< ", description: "Hairpin from the next chord to !end, a dynamic or the section end" },
       { id: "diminuendo", feature: "C-28", label: "Diminuendo", text: "!> ", description: "Closing hairpin from the next chord" },
       { id: "hairpin-end", feature: "C-28", label: "End hairpin", text: "!end ", description: "Stop the hairpin before the next chord" },

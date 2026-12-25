@@ -137,6 +137,11 @@ class Item:
     col_end: int = 0
     marks: list[Mark] = field(default_factory=list)   # ``!name``
 
+    @property
+    def multirest(self) -> int:
+        """Bar count of a multi-bar rest (``R8``), else 0."""
+        return int(self.rest[1:]) if (self.rest or "")[:1] == "R" else 0
+
     def is_empty(self) -> bool:
         return (self.chord is None and self.rest is None and self.simile is None
                 and not self.slash and not self.diamond and not self.fermata)
@@ -177,6 +182,11 @@ class Bar:
     #: 1-based source span covered by this bar's tokens
     col_start: int = 0
     col_end: int = 0
+
+    @property
+    def length(self) -> int:
+        """How many bars of music this cell stands for."""
+        return (self.items[0].multirest or 1) if self.items else 1
 
     @property
     def main(self) -> Item:
@@ -662,6 +672,8 @@ def classify_word(word: str) -> Tok:
         return Tok("diamond", w)
     if w.lower() == "fermata":
         return Tok("fermata", w)
+    if re.fullmatch(r"R(?:[2-9]|[1-9]\d{1,2})", w):
+        return Tok("multirest", w)          # capital R only: ``r8`` is a rest
     if re.fullmatch(r"r(?:16|[1248])\.?", w, re.I):
         return Tok("rest", w.lower())
     m = re.fullmatch(r"TAB(\d*)", w, re.I)
@@ -1592,7 +1604,7 @@ class _RowBuilder:
             is_chord = parse_chord(t.value) is not None
         except (ValueError, AttributeError):
             is_chord = False
-        if is_chord:
+        if is_chord or classify_word(t.value).kind == "multirest":
             return False
         self._set_color(t.value, self.pending_color[1])
         return True
@@ -1721,6 +1733,14 @@ class _RowBuilder:
                        t.pos + len(t.value) + 1, False)
         self.cur = None
 
+    def _on_multirest(self, t: Tok) -> None:
+        # always a bar of its own: ``_`` glue on either side does not join it
+        self.join_open = False
+        self._add_item(Item(rest=t.value, raw=t.value), t.pos + 1,
+                       t.pos + len(t.value) + 1, False)
+        self._take_color(self.last_item)
+        self.cur = self.last_bar = None
+
     def _on_simile(self, t: Tok) -> None:
         if not self.p._bar_history:
             self.p.warn("simile mark with no preceding bar to repeat",
@@ -1743,18 +1763,25 @@ class _RowBuilder:
         if n <= 0:
             self.p.warn("invalid reprint count 0", self.lineno, t.pos + 1)
             return
-        srcs = self.p._bar_history[-n:]
-        if len(srcs) < n:
-            self.p.warn(f"reprint of {n} bars but only {len(srcs)} exist",
+        srcs, left = [], n                  # (bar, how many of its bars)
+        for bar in reversed(self.p._bar_history):
+            if left <= 0:
+                break
+            srcs.insert(0, (bar, min(bar.length, left)))
+            left -= bar.length
+        if left > 0:
+            self.p.warn(f"reprint of {n} bars but only {n - left} exist",
                         self.lineno, t.pos + 1)
         # Expand exactly the bars that exist; a short history never leaves
         # empty placeholder bars behind (SPEC 1.1).
-        for src in srcs:
+        for src, take in srcs:
             nb = Bar(line=self.lineno)
             nb.items = [copy.deepcopy(it) for it in src.items]
             if nb.items:
                 self._take_marks(nb.items[0])
             nb.alternate, nb.alternate_src = src.alternate, src.alternate_src
+            if take < src.length:           # the tail of a multi-bar rest
+                nb.items[0].rest = f"R{take}" if take > 1 else "r1"
             self.bars.append(nb)
             self.p._bar_history.append(nb)
             self.last_bar = nb

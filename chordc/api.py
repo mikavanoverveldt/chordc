@@ -1283,6 +1283,7 @@ _EVENT_TYPES = {"push": "marker", "diamond": "marker", "rest": "rest",
 
 #: span type for each word kind of ``parser.classify_word``
 _WORD_TYPES = {"nav": "nav", "nav_sym": "nav", "rest": "rest", "tabrow": "tab",
+               "multirest": "rest",
                "ruler": "ruler", "dots": "diagram", "diamond": "marker",
                "fermata": "marker"}
 

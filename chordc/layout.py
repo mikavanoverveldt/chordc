@@ -21,7 +21,7 @@ from typing import Optional
 from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
     SUS, POWER, NONE, PART_CLASS, glyph_parts, transpose_note, parse_chord
 from .config import Settings
-from . import alternate_changes, symbols
+from . import alternate_changes, multirest, symbols
 from .marks import DRAW, MarkRow, Spot
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
@@ -1444,6 +1444,8 @@ class Layout:
             if it.chord is not None and it.chord.nc:
                 widths.append(self._text_width("N.C.", "chord",
                                                 self.size["nc"]))
+            elif it.multirest:
+                widths.append(0.0)         # it fills the cell, see _bar_layout
             elif it.rest:
                 # a dot follows a space: 13.498 pt more at M
                 widths.append((_RESTS[it.rest.rstrip(".")] + (
@@ -1762,6 +1764,9 @@ class Layout:
             if len(items) == 1 and items[0].simile is not None:
                 item_xs = [xs[c] if items[0].simile_wide else xs[c] + (
                     widths[c] - _SIMILE_W[False] * self.k) / 2.0]
+            elif items[0].multirest:
+                item_xs = [xs[c] + multirest.margin(self, bar, widths[c],
+                                                    c == 0)]
             bar_layout.append((c, xs[c], widths[c], scale, item_xs))
             for it, tx in zip(items, item_xs):
                 if it.annotation:
@@ -2173,6 +2178,10 @@ class Layout:
                               self._row_baseline, it)
             self._tag_prims(start, src)
             return
+        if it.multirest:
+            self._draw_multirest(it, tx, 2 * bar_x0 + bar_w - tx, y)
+            self._tag_prims(start, src)
+            return
         if it.rest and not text:
             self._draw_rest(tx, y, it, self.k * scale)
             self._tag_prims(start, src)
@@ -2266,6 +2275,21 @@ class Layout:
                                         height=2.55 * k, color=col,
                                         fill=True, line_width=0,
                                         meta={"role": "simile_dot"}))
+
+    def _draw_multirest(self, it: Item, x0: float, x1: float,
+                        y: float) -> None:
+        col = self._chord_color(it)
+        meta = {"role": "multirest", "rest": it.rest,
+                "row": len(self.rows) - 1, "line": self._cur_line}
+        for px, py, w, h in multirest.shapes(x0, x1, y, self.k):
+            self._cur.prims.append(Prim("rect", px, py, width=w, height=h,
+                                        color=col, fill=True, line_width=0,
+                                        meta=dict(meta)))
+        number, size = str(it.multirest), 19.0 * self.k
+        self._cur.prims.append(Prim(
+            "text", (x0 + x1 - self._text_width(number, "chord", size)) / 2.0,
+            y - 16.0 * self.k, text=number, font="chord", size=size,
+            color=col, meta=dict(meta)))
 
     def _draw_rest(self, x: float, y: float, it: Item, k: float) -> None:
         """An engraved rest whose ink starts at the beat."""

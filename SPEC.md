@@ -94,6 +94,10 @@ The editor's highlighting and source transposition follow the same rule.
   with chords (`r2._D`), and are never transposed. Each is a vector glyph
   starting at its beat (`role: "rest"`, `meta.rest` = its kind): engraved
   shapes that keep their size; a bar of only rests spreads them out.
+* `R8` (capital `R`, 2 to 999, a whole cell) = multi-bar rest: one cell with a
+  thick H-bar and the number above it, counting as that many bars (`%n`
+  included; a partly reprinted one is shortened). `_` never joins it. Lowercase
+  `r8` stays an eighth rest; `R1` and `R4_r4` are ordinary rests.
 * `diamond` or `<>` = hollow diamond above the previous chord, left aligned.
 * `fermata` = fermata above the previous chord, left aligned.
 * `<` / `<<` **immediately before** a chord = push (8th / 16th): a small note
