@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from functools import lru_cache
 
 from reportlab.lib.colors import toColor
 
@@ -26,6 +27,7 @@ def chord_color(seen: dict, ch: Chord, canvas: str) -> str:
     return _lighten(color) if _is_dark(canvas) else color
 
 
+@lru_cache(maxsize=32)        # toColor evaluates the string: once is enough
 def _is_dark(canvas: str) -> bool:
     # read it as the PDF renderer does, so "black" and "#000" count too
     try:

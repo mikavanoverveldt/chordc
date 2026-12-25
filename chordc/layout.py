@@ -404,7 +404,8 @@ class Layout:
             self._cont_after_break = cont_after_break
             return self._fit_pages()
 
-        if not fit(True) and self.s.turn_cues:
+        if (not fit(True) and self.s.turn_cues
+                and any(isinstance(b, PageBreak) for b in self.doc.blocks)):
             # rather no "(cont.)" after a "+" than a page more because of it
             count = len(self.pages)
             fit(False)
@@ -931,7 +932,9 @@ class Layout:
             text, size = self._shrink(
                 self.credits, "footer", self.size["footer"] * 0.8,
                 self.content_right - self.staff_left, TEXT_FLOOR)
-            p.prims.append(Prim("text", self.staff_left, self.page_h - 20.5,
+            # one footer line up (20.5 pt from the bottom at M)
+            y = self.footer_y - 1.115 * self.size["footer"]
+            p.prims.append(Prim("text", self.staff_left, y,
                                 text=text, font="footer", size=size,
                                 color=s.font_color,
                                 meta={"role": "credits"}))

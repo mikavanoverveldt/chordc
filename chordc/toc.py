@@ -58,7 +58,7 @@ def contents_pages(lay: Layout, settings: Settings,
 
     pages = []
     for number, chunk in enumerate(chunks):
-        page = Page(width=width, height=height)
+        page = Page(width=width, height=height, settings=settings)
 
         def text(x, y, value, font="body", pt=size, room=0.0, align="left",
                  role="toc"):

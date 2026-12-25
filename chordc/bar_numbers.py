@@ -41,9 +41,12 @@ def draw_bar_number(layout, bar, x: float, y: float) -> None:
     size = 10.0 * k
     width = layout._text_width(text, "section_italic", size)
     left, right = layout._open_reach(bar)
-    taken = [b for p in layout._cur.prims
-             if p.kind in ("text", "path") and (b := prim_bbox(p, layout.s))]
     top = layout._barline_geom(y)[0]
+    # measuring text is slow: skip what is too far away to be in the way
+    taken = [b for p in layout._cur.prims
+             if (p.kind == "path" or p.kind == "text"
+                 and top - 40.0 * k < p.y < top + 100.0 * k)
+             and (b := prim_bbox(p, layout.s))]
     for edge in (max(x - left - 1.5, PAGE_INSET + width),
                  x + right + 1.5 + width):
         for dy in (3.0, 9.0, 15.0, 21.0, 27.0, -3.0):

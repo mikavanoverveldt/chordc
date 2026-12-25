@@ -270,7 +270,9 @@ def compile_sources(sources: list[str], settings: Settings,
         warnings.extend(result.warnings)
     if opts.toc and len(sources) > 1:
         from .toc import contents_pages
-        contents = contents_pages(first_lay, settings, entries)
+        # the book's own settings: one chart's saved layout is not the book's
+        contents = contents_pages(Layout(Document(), settings), settings,
+                                  entries)
         for row in rows:
             row.page += len(contents)
         pages[:0] = contents

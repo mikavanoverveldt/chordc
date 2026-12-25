@@ -56,7 +56,7 @@ def add_cues(lay, pages) -> None:
     from .layout import Prim
 
     font = "section_bold"
-    size = lay.size["text"]
+    size = min(lay.size["text"], 16.0)   # large print: stay under the chart
     for page, following in zip(pages, pages[1:]):
         footer = {p.meta.get("role"): p for p in page.prims
                   if str(p.meta.get("role")).startswith("footer_")}
@@ -71,6 +71,18 @@ def add_cues(lay, pages) -> None:
         if lay._text_width(text, font, size) > room:
             text = lay._truncate(text, font, size, room)
         cue_left = lay.content_right - lay._text_width(text, font, size)
+
+        # a long credits line above the footer ends before the cue too
+        for prim in page.prims:
+            if prim.meta.get("role") == "credits":
+                room = cue_left - 10 - prim.x
+                head, found, number = prim.text.rpartition(" · CCLI")
+                tail = found + number if found else ""
+                head = head if found else number
+                line, pt = lay._shrink(
+                    head, prim.font, prim.size,
+                    room - lay._text_width(tail, prim.font, prim.size), 0.8)
+                prim.text, prim.size = line + tail, pt
 
         url = footer.get("footer_url")
         if url:
