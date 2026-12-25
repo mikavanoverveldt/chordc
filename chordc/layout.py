@@ -21,6 +21,7 @@ from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
     SUS, POWER, NONE, PART_CLASS, glyph_parts, transpose_note, parse_chord
 from .config import Settings
 from . import songmap, symbols
+from .credits import HEIGHT as CREDITS_HEIGHT, credits_text
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
 from .fonts import place_parts, sanitize_text, supports_char
@@ -145,6 +146,9 @@ class Layout:
         self.kicker = kicker or getattr(doc, "kicker", "")
         self.url = url or doc.url
         self.date = date or doc.date
+        self.credits = credits_text(doc.copyright, doc.ccli,
+                                    settings.show_copyright) \
+            if settings.footer else ""
         self.tempo = tempo or getattr(doc, "tempo", "") or ""
         self.time_signature = (time_signature
                                or getattr(doc, "time_signature", "") or "")
@@ -276,7 +280,8 @@ class Layout:
 
     @property
     def bottom_limit(self) -> float:
-        return self.page_h - BOTTOM_MARGIN
+        first = self.credits and len(self.pages) <= 1
+        return self.page_h - BOTTOM_MARGIN - (CREDITS_HEIGHT if first else 0)
 
     # -- source spans ---------------------------------------------------
     @staticmethod
@@ -830,6 +835,14 @@ class Layout:
                             x2=self.rule_right, y2=46.9375,
                             line_width=0.5, color=s.font_color,
                             meta={"role": "header_rule"}))
+        if self.credits and len(self.pages) == 1:
+            text, size = self._shrink(
+                self.credits, "footer", self.size["footer"] * 0.8,
+                self.content_right - self.staff_left, TEXT_FLOOR)
+            p.prims.append(Prim("text", self.staff_left, self.page_h - 20.5,
+                                text=text, font="footer", size=size,
+                                color=s.font_color,
+                                meta={"role": "credits"}))
         if s.footer:
             n = 1  # fixed up after the whole document is laid out
             fy = self.footer_y

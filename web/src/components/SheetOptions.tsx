@@ -122,6 +122,9 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       colour("canvas_color", "Canvas color", "#ffffff", "Colour"),
       colour("font_color", "Ink color", "#000000", "Colour"),
       meta("url", "Credits"), meta("date", "Credits"),
+      meta("copyright", "Credits"), meta("ccli", "Credits"),
+      row("show_copyright", "Always print copyright", "Credits",
+        <Switch label="Always print copyright" checked={Boolean(value("show_copyright", false))} onChange={checked => editor.setOption("show_copyright", checked)} />),
     ] },
     { id: "transpose", label: "Transpose", rows: [
       chordInput("key", "Target key"),

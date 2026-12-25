@@ -300,6 +300,8 @@ class Document:
     capo: Optional[int] = None
     url: str = ""
     date: str = ""
+    copyright: str = ""
+    ccli: str = ""
     lyrics: str = ""
     map: str = ""                       # song map: ``auto`` or an order
     map_line: int = 0
@@ -315,7 +317,7 @@ class Document:
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
                "time", "tempo", "url", "date", "lyrics", "subtitle",
-               "copyright", "map"}
+               "copyright", "ccli", "map"}
 
 
 def split_front_matter(text: str):
@@ -1008,6 +1010,8 @@ class Parser:
         self.doc.tempo = meta.get("tempo") or None
         self.doc.url = meta.get("url", "")
         self.doc.date = meta.get("date", "")
+        self.doc.copyright = meta.get("copyright", "")
+        self.doc.ccli = meta.get("ccli", "")
         self.doc.lyrics = meta.get("lyrics", "")
         self.doc.map = meta.get("map", "")
         self.doc.map_line = locations.get("map", (0, 0))[0]

@@ -305,6 +305,11 @@ letters (Tier 4.2).
   comma separated for names with spaces) draws one boxed chip per entry; an
   entry matching no title (full name, start of it, or initials: `V`, `V2`,
   `PC`) is still drawn and warns.
+* Credits: `ccli:` adds a small line above the footer on each chart's first
+  page, `© 2024 Name · CCLI Song # 1234567`, from `copyright:` and `ccli:`.
+  `copyright:` alone is not drawn unless `show_copyright` is on. A leading
+  year or `(c)` gets `©`; a `ccli` that is not a number is written after
+  `CCLI`. A long line shrinks, then truncates. `footer: false` hides it too.
 * Footer: URL/source, page number, `last edited` date. `page_numbers` selects
   `1/3` (`page N of M`, default), `1` (`N`) or `off`. `footer: false`
   hides the whole footer. Lyrics and book pages count in the total. The edited

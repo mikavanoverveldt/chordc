@@ -86,6 +86,7 @@ class Settings:
     orientation: str = "portrait"
     footer: bool = True
     footer_url: str = ""
+    show_copyright: bool = False            # print copyright without a ccli
     page_numbers: str = "1/3"               # 1 | 1/3 | off
     canvas_color: str = "#ffffff"
     font_color: str = "#000000"

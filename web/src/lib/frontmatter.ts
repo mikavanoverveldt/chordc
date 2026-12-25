@@ -198,6 +198,8 @@ export const FRONT_MATTER_FIELDS = [
   { key: "map", label: "Song map", type: "text", placeholder: "auto, or I V C V C" },
   { key: "url", label: "URL", type: "text" },
   { key: "date", label: "Date", type: "text", placeholder: "YYYY-MM-DD" },
+  { key: "copyright", label: "Copyright", type: "text", placeholder: "2024 Name" },
+  { key: "ccli", label: "CCLI song number", type: "text" },
 ] as const;
 
 export type FrontMatterField = (typeof FRONT_MATTER_FIELDS)[number];
