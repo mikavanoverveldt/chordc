@@ -359,7 +359,7 @@ class Desktop:
                 self.server.local_folder = app.folder
                 chosen = {"folder": str(app.folder)} if remember else {}
                 write_state(self.directory, storage="local", **chosen)
-            self.window.load_url(f"http://{HOST}:{self.server.server_port}/")
+            self.window.load_url(f"http://{HOST}:{self.server.server_port}/#/home")
         except (OSError, ValueError) as exc:
             _message(f"Could not open that folder:\n{exc}")
         finally:

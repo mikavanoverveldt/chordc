@@ -320,8 +320,8 @@ async function switchTo(storage: "local" | "drive"): Promise<void> {
   try {
     if (!(await readyToReload())) return;
     localStorage.setItem(STORAGE_KEY, storage);
-    // The open chart belongs to the library being left.
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    // The open chart belongs to the library being left; arrive at the other one's home.
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/home`);
     leaving = true;
     window.location.reload();
   } finally {

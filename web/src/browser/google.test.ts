@@ -212,6 +212,7 @@ describe("switching storage", () => {
     await switchOver(browser.use_drive);
     expect(localStorage.getItem("chordc.storage")).toBe("drive");
     expect(confirm).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe("#/home");
   });
 
   it("waits for work still being stored without asking", async () => {
