@@ -23,6 +23,7 @@ from pathlib import Path, PureWindowsPath
 from typing import Any, Optional
 
 from .. import api
+from ..chart_layout import LAYOUT_KEYS
 from ..compile import RenderOptions, compile_source
 from ..config import Settings, load_config
 from ..midi import export_midi
@@ -50,7 +51,8 @@ _VOCABULARY = {
     "qualities": ["", "m", "7", "maj7", "m7", "6", "m6", "sus2", "sus4",
                   "add9", "dim", "dim7", "m7b5", "aug", "5", "9", "11", "13"],
     "frontMatterKeys": ["title", "artist", "kicker", "key", "capo", "tempo", "time",
-                        "feel", "url", "date", "copyright", "ccli", "lyrics", "map"],
+                        "feel", "url", "date", "copyright", "ccli", "lyrics", "map",
+                        *LAYOUT_KEYS],
     "navigation": sorted({"fine", "d.c.", "dc", "d.s.", "ds", "$", "o",
                           "segno", "coda", "to coda", "al coda", "al fine",
                           "d.c. al fine", "d.c. al coda", "d.s. al coda"}),

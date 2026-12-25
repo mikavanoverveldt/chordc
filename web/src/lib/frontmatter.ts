@@ -89,7 +89,8 @@ function separator(current: string): string {
 export function parseFrontMatter(source: string): FrontMatter {
   const lines = source.split("\n");
   let start = 0;
-  while (start < lines.length && !bare(lines[start]).trim()) start += 1;
+  // Blank and "#" comment lines may precede the fence, as in the compiler.
+  while (start < lines.length && /^\s*(#|$)/.test(bare(lines[start]))) start += 1;
   if (start >= lines.length || bare(lines[start]).trim() !== "---") {
     return { present: false, fields: {}, start: -1, end: -1, bodyStart: 0 };
   }
@@ -105,7 +106,9 @@ export function parseFrontMatter(source: string): FrontMatter {
   const fields: Record<string, string> = {};
   for (let index = start + 1; index < end; index += 1) {
     const match = KEY_RE.exec(bare(lines[index]));
-    if (match && !(match[2] in fields)) fields[match[2]] = displayValue(match[4]);
+    // The compiler ignores the case of keys ("Paper:"), so the editor does too.
+    const key = match?.[2].toLowerCase();
+    if (match && key && !(key in fields)) fields[key] = displayValue(match[4]);
   }
   let bodyStart = 0;
   for (let index = 0; index <= end; index += 1) bodyStart += lines[index].length + 1;
@@ -153,7 +156,7 @@ export function applyFrontMatter(source: string, updates: FrontMatterValues): st
     let current = parseFrontMatter(lines.join("\n"));
     for (let index = current.end - 1; index > current.start; index -= 1) {
       const match = KEY_RE.exec(bare(lines[index]));
-      if (match && match[2] === key) {
+      if (match && match[2].toLowerCase() === key) {
         lines.splice(index, 1);
         current = parseFrontMatter(lines.join("\n"));
       }
@@ -166,7 +169,7 @@ export function applyFrontMatter(source: string, updates: FrontMatterValues): st
     let found = false;
     for (let index = current.start + 1; index < current.end; index += 1) {
       const match = KEY_RE.exec(bare(lines[index]));
-      if (!match || match[2] !== key) continue;
+      if (!match || match[2].toLowerCase() !== key) continue;
       found = true;
       if (displayValue(match[4]) !== value) {
         const { comment } = splitValue(match[4]);

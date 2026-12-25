@@ -7,6 +7,7 @@ import type {
   OptionValues,
   TokenLine,
 } from "../api/types";
+import { LAYOUT_KEYS } from "../lib/chartLayout";
 import { parseFrontMatter } from "../lib/frontmatter";
 import { debounce } from "../lib/utils";
 import type { Preferences } from "../preferences/schema";
@@ -16,7 +17,7 @@ import type { ShowToast } from "./toasts";
 import type { CompileStatus, Tab } from "./types";
 
 /** Options whose value is owned by a front-matter field when present. */
-const FRONT_MATTER_OPTIONS = ["title", "artist", "kicker", "key", "url", "date", "lyrics"];
+const FRONT_MATTER_OPTIONS = ["title", "artist", "kicker", "key", "url", "date", "lyrics", ...LAYOUT_KEYS];
 
 const NO_OVERRIDES: OptionValues = {};
 

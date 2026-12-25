@@ -52,6 +52,8 @@ class RenderOptions:
     lyrics: Optional[str] = None
     #: contents page before a book of several charts (SPEC 5.6)
     toc: bool = False
+    #: layout settings the caller set explicitly; the chart cannot replace them
+    pinned: tuple = ()
 
     def merged(self, **overrides) -> "RenderOptions":
         known = {f for f in self.__dataclass_fields__}
@@ -149,6 +151,8 @@ def compile_document(doc: Document, settings: Settings,
     doc = replace(doc, **{name: getattr(opts, name)
                           for name in ("title", "artist", "kicker", "url")
                           if getattr(opts, name) is not None})
+    settings = settings.merged({k: v for k, v in doc.layout.items()
+                                if k not in opts.pinned})
     transpose = opts.transpose
     if opts.key:
         base = opts.source_key or doc.key

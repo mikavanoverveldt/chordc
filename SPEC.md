@@ -292,6 +292,11 @@ letters (Tier 4.2).
   the `paper` / `orientation` config keys. All six paper × orientation
   combinations have layout snapshots and a PDF MediaBox check (Tier 4.4).
 * White background; black (or configured) foreground.
+* A chart may carry its layout in the front matter: `paper`, `orientation`,
+  `font_size`, `bars_per_row` (1–16), `align`, `chord_font`, `text_font` and
+  `section_style`, with the values of the settings of the same name (case is
+  ignored). They beat the config file and editor defaults; CLI flags, API
+  options and Sheet options still win. An invalid value warns and is ignored.
 * Header: title left, artist right, small caps, one shared size (20 pt at every
   preset); both shrink, then truncate with `…`, to fit one line.
   A front-matter `kicker` renders small above the title, and a front-matter

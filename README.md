@@ -35,7 +35,10 @@ Explicit CLI flags win over the chart's front matter, which wins over the
 config file (`chordc.yaml`, `.chordc.yaml`, `--config FILE`), which wins over
 the built-in defaults. Front matter fills `title`, `artist`, `kicker`, `key`,
 `capo`, `tempo`, `time`, `feel`, `url`, `date`, `copyright`, `ccli` and inline `lyrics`;
-only `#` comment lines may precede it. A `tempo` value renders a quarter note and `=120` above
+only `#` comment lines may precede it. It may also carry the chart's layout
+(`paper`, `orientation`, `font_size`, `bars_per_row`, `align`, `chord_font`,
+`text_font`, `section_style`), so it prints the same everywhere. A `tempo` value
+renders a quarter note and `=120` above
 the artist; `kicker` renders small above
 the title.
 `map: auto` prints the running order with bar counts under the header;
@@ -316,6 +319,8 @@ everything.
 
 **Sheet options** in the top bar edits the chart's metadata (front matter)
 and its compile options: page, transposition, chord notation and fonts.
+**Save in chart** writes the layout into the front matter; while it is there,
+changing those options edits the chart.
 Source line numbers start after the metadata block; **Settings → Layout →
 Hide metadata** hides that block from the source entirely.
 `Ctrl+,` opens **Settings** (theme, fonts, autosave and compile delay); the
