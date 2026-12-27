@@ -112,8 +112,28 @@ it("enables the cover and odd page starts on the same page and remembers them", 
   expect(screen.getByRole("checkbox", { name: "Start each song on an odd page" })).toBeChecked();
 });
 
+it("shows the compilation features in a row of buttons and keeps them in the menu", async () => {
+  expect(screen.queryByTestId("home-setbar")).toBeNull();
+  fireEvent.click(screen.getByTitle("Friday"));
+  expect(screen.getByRole("toolbar", { name: "Actions for Friday" })).toBeInTheDocument();
+  fireEvent.click(screen.getByTestId("home-set-export-set"));
+  expect(screen.getByTestId("set-book-dialog")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByTestId("set-book-dialog")).toBeNull();
+  openMenu("Friday");
+  expect(screen.getByRole("menuitem", { name: "Export as one PDF" })).toBeInTheDocument();
+  expect(screen.getByRole("menuitem", { name: "Print set" })).toBeInTheDocument();
+  expect(screen.getByRole("menuitem", { name: "Print set list" })).toBeInTheDocument();
+  expect(screen.getByRole("menuitem", { name: "Add break at end…" })).toBeInTheDocument();
+});
+
 it("offers nothing to export from an empty compilation", () => {
   openMenu("Empty");
   expect(screen.getByRole("menuitem", { name: "Export as one PDF" })).toBeDisabled();
   expect(screen.getByRole("menuitem", { name: "Print set" })).toBeDisabled();
+  fireEvent.click(screen.getByTitle("Empty"));
+  expect(screen.getByTestId("home-set-export-set")).toBeDisabled();
+  expect(screen.getByTestId("home-set-print-set")).toBeDisabled();
+  expect(screen.getByTestId("home-set-setlist")).toBeDisabled();
+  expect(screen.getByTestId("home-set-break")).toBeDisabled();
 });

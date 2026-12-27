@@ -415,7 +415,9 @@ wizard remembers three switches: a simple clean cover page with the set name
 and song count; a contents page with each song's number, title, key and page,
 clickable in the PDF (in set order it shows the breaks as headings); and
 starting each song on an odd page, adding a blank page between songs where
-needed.
+needed. When a compilation is open, **Export as one PDF**, **Print set**,
+**Print set list** and **Add break at end…** also sit in a row of buttons above
+its chart list; the menu keeps them too.
 
 The library shows each song's length, and a compilation the total and how many
 songs are untimed. It is the front matter `duration: 3:45` (`m:ss` or

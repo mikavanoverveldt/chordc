@@ -679,6 +679,33 @@ export function HomeScreen({
     }
   };
 
+  const bookActions = (book: Compilation): ContextMenuItem[] => [
+    {
+      id: "export-set",
+      label: "Export as one PDF",
+      disabled: book.charts.length === 0,
+      run: () => setSetBook({ book, print: false }),
+    },
+    {
+      id: "print-set",
+      label: "Print set",
+      disabled: book.charts.length === 0,
+      run: () => setSetBook({ book, print: true }),
+    },
+    {
+      id: "setlist",
+      label: "Print set list",
+      disabled: !book.charts.length,
+      run: () => void printSetList(book, toast),
+    },
+    {
+      id: "break",
+      label: "Add break at end…",
+      disabled: !book.charts.length,
+      run: () => void setBreaks.add(book, null),
+    },
+  ];
+
   const renameFolder = (path: string) =>
     editor.renameEntry(path, async (renamed) => {
       await refreshLibrary();
@@ -1341,6 +1368,28 @@ export function HomeScreen({
           />
         </header>
 
+        {openBook && (
+          <div
+            className="home-setbar"
+            role="toolbar"
+            aria-label={`Actions for ${openBook.name}`}
+            data-testid="home-setbar"
+          >
+            {bookActions(openBook).map((action) => (
+              <button
+                key={action.id}
+                type="button"
+                className="button"
+                disabled={action.disabled}
+                onClick={action.run}
+                data-testid={`home-set-${action.id}`}
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="home-content">
           <section className="home-card" aria-label="Charts">
             {setTime && <p className="home-set-time" data-testid="home-set-time">{setTime}</p>}
@@ -1780,25 +1829,8 @@ export function HomeScreen({
             y={bookMenu.y}
             label={`Actions for ${bookMenu.book.name}`}
             items={[
-              ...[false, true].map((print) => ({
-                id: print ? "print-set" : "export-set",
-                label: print ? "Print set" : "Export as one PDF",
-                disabled: bookMenu.book.charts.length === 0,
-                run: () => setSetBook({ book: bookMenu.book, print }),
-              })),
-              {
-                id: "setlist",
-                label: "Print set list",
-                disabled: !bookMenu.book.charts.length,
-                run: () => void printSetList(bookMenu.book, toast),
-              },
+              ...bookActions(bookMenu.book),
               { id: "rename", label: "Rename", run: () => void renameBook(bookMenu.book) },
-              {
-                id: "break",
-                label: "Add break at end…",
-                disabled: !bookMenu.book.charts.length,
-                run: () => void setBreaks.add(bookMenu.book, null),
-              },
               { id: "delete", label: "Delete", run: () => void deleteBook(bookMenu.book) },
             ]}
             onClose={() => setBookMenu(null)}
