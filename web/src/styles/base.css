@@ -4,7 +4,7 @@
 
 :root {
   color-scheme: light;
-  --font: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace;
+  --font: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --editor-font: ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
   --editor-font-size: 14px;
 

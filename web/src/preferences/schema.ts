@@ -47,6 +47,8 @@ export const APP_FONTS = [
   { id: "system", label: "System UI", stack: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' },
   { id: "serif", label: "Serif", stack: 'Georgia, "Times New Roman", Times, serif' },
   { id: "mono", label: "Monospace", stack: 'ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace' },
+  { id: "dm-sans", label: "DM Sans", stack: '"DM Sans Variable", ui-sans-serif, system-ui, sans-serif' },
+  { id: "manrope", label: "Manrope", stack: '"Manrope Variable", ui-sans-serif, system-ui, sans-serif' },
 ] as const;
 
 export const EDITOR_FONTS = [
@@ -70,7 +72,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   autosave: "draft",
   autosaveDelayMs: 1500,
   splitRatio: 0.5,
-  appFont: "mono",
+  appFont: "dm-sans",
   editorFont: "mono",
   editorFontSize: 14,
   reduceMotion: false,

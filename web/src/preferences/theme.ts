@@ -11,7 +11,7 @@ export function applyTheme(preferences: Preferences, systemDark: boolean): void 
   root.dataset.reduceMotion = preferences.reduceMotion ? "true" : "false";
   root.style.setProperty(
     "--font",
-    APP_FONTS.find((font) => font.id === preferences.appFont)?.stack ?? APP_FONTS[2].stack,
+    APP_FONTS.find((font) => font.id === preferences.appFont)?.stack ?? APP_FONTS[3].stack,
   );
   root.style.setProperty(
     "--editor-font",
