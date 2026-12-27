@@ -104,6 +104,31 @@ def test_render_helpers_are_file_system_free():
     assert render_pdf_bytes(result, Settings()).startswith(b"%PDF")
 
 
+def test_pdf_metadata_uses_forscore_key_and_no_other_tags():
+    source = ("---\ntitle: Song\nartist: Me\nkey: G\ncapo: 2\n"
+              "tempo: 120\ntime: 4/4\n---\nC")
+    for options, expected in (
+            (RenderOptions(), "keysf:1, keymi:0"),
+            (RenderOptions(transpose=2), "keysf:3, keymi:0"),
+            (RenderOptions(capo_shapes=True), "keysf:1, keymi:0")):
+        _lay, result = compile_source(source, Settings(), options)
+        pdf = render_pdf_bytes(result, Settings(),
+                               title=result.metadata["title"],
+                               artist=result.metadata["artist"])
+        assert f"/Keywords ({expected})".encode() in pdf
+        assert b"/Subject" not in pdf
+    minor = compile_source("---\nkey: Bb minor\n---\nBbm\n",
+                           Settings())[1]
+    assert b"/Keywords (keysf:-5, keymi:1)" in render_pdf_bytes(
+        minor, Settings())
+    shapes = compile_source("---\nkey: Bb minor\ncapo: 2\n---\nBbm\n",
+                            Settings(), RenderOptions(capo_shapes=True))[1]
+    assert b"/Keywords (keysf:-5, keymi:1)" in render_pdf_bytes(
+        shapes, Settings())
+    plain = compile_source("C G\n", Settings())[1]
+    assert b"/Keywords" not in render_pdf_bytes(plain, Settings())
+
+
 def test_render_pdf_still_writes_files(tmp_path: Path):
     result = compile_source("C G", Settings())[1]
     out = tmp_path / "out.pdf"
