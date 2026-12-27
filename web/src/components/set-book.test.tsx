@@ -53,26 +53,31 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 const openMenu = (book: string) => fireEvent.contextMenu(screen.getByTitle(book));
+const openExport = (label = "Export as one PDF") =>
+  fireEvent.click(screen.getByRole("menuitem", { name: label }));
 
 it("sends every song in list order, with its own options, without the search filter", async () => {
   // The search hides a song from the list, not from the set.
   fireEvent.change(screen.getByTestId("home-search"), { target: { value: "Old" } });
   openMenu("Friday");
-  fireEvent.click(screen.getByRole("menuitem", { name: "Export as one PDF" }));
+  openExport();
+  expect(screen.getByRole("checkbox", { name: "Cover page" })).not.toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Contents page" })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Start each song on an odd page" })).not.toBeChecked();
   fireEvent.click(screen.getByRole("button", { name: "Export PDF" }));
   await pass();
-  const [charts, , contents, title] = exportSet().mock.calls[0];
+  const [charts, , contents, title, , cover, odd] = exportSet().mock.calls[0];
   expect(charts.map((chart) => chart.name)).toEqual(["Old", "New"]); // the set order
   expect(charts[1]).toMatchObject({ source: "new.txt C\n", options: { transpose: 2 } });
   expect(charts[0].options.transpose).toBeUndefined();
-  expect([contents, title]).toEqual([true, "Friday"]);
+  expect([contents, title, cover, odd]).toEqual([true, "Friday", false, false]);
   expect(utils.downloadBlob).toHaveBeenCalledWith(expect.anything(), "Friday.pdf");
   expect(screen.queryByTestId("set-book-dialog")).toBeNull();
 });
 
 it("sends the set breaks as contents headings", async () => {
   openMenu("Friday");
-  fireEvent.click(screen.getByRole("menuitem", { name: "Export as one PDF" }));
+  openExport();
   fireEvent.click(screen.getByRole("button", { name: "Export PDF" }));
   await pass();
   expect(exportSet().mock.calls[0][4]).toEqual([{ at: 1, name: "Set 2" }, { at: 2, name: "Encore" }]);
@@ -80,14 +85,31 @@ it("sends the set breaks as contents headings", async () => {
 
 it("remembers that the contents page was switched off", async () => {
   openMenu("Friday");
-  fireEvent.click(screen.getByRole("menuitem", { name: "Export as one PDF" }));
+  openExport();
   fireEvent.click(screen.getByRole("checkbox", { name: "Contents page" }));
   fireEvent.click(screen.getByRole("button", { name: "Export PDF" }));
   await pass();
   expect(exportSet().mock.calls[0][2]).toBe(false);
   openMenu("Friday");
-  fireEvent.click(screen.getByRole("menuitem", { name: "Print set" }));
+  openExport("Print set");
   expect(screen.getByRole("checkbox", { name: "Contents page" })).not.toBeChecked();
+});
+
+it("enables the cover and odd page starts on the same page and remembers them", async () => {
+  openMenu("Friday");
+  openExport();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Cover page" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Contents page" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Start each song on an odd page" }));
+  fireEvent.click(screen.getByRole("button", { name: "Export PDF" }));
+  await pass();
+  const call = exportSet().mock.calls[0];
+  expect([call[2], call[5], call[6]]).toEqual([false, true, true]);
+  openMenu("Friday");
+  openExport("Print set");
+  expect(screen.getByRole("checkbox", { name: "Cover page" })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Contents page" })).not.toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Start each song on an odd page" })).toBeChecked();
 });
 
 it("offers nothing to export from an empty compilation", () => {

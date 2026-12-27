@@ -608,11 +608,14 @@ another; 12 colours, then they repeat.
   clickable line per chart with title (else file name), artist, key as printed
   and first page, numbered like the footers. Long lists continue on further
   contents pages.
-* A set exported from the editor: an optional contents page (number, title,
-  key as written on the sheet, page; each row links to its song; in set order
-  the set's breaks are headings between the rows), then every
-  song from a new page. Contents pages count in the page numbers. The PDF
-  outline lists the songs, their sections beneath.
+* A set exported from the editor: optional cover page (set name, short rule
+  and song count, no footer), optional contents page (number, title, key as
+  written on the sheet, page; each row links to its song; in set order the
+  set's breaks are headings between the rows), and every song from a new
+  page; optional odd-page starts insert a blank white page (no footer) when a
+  song would otherwise start on an even page. The cover, contents and blank
+  pages count in the page numbers. The PDF outline lists the songs, their
+  sections beneath.
 
 ---
 

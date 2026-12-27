@@ -1060,9 +1060,11 @@ class EditorService:
             "format must be pdf, html, txt, chat, midi, midi-click or warnings")
 
     def export_set(self, charts: Any, options: Any, contents: Any,
-                   title: Any, breaks: Any = None) -> tuple[bytes, str, str]:
+                   title: Any, breaks: Any = None, cover: Any = False,
+                   odd: Any = False) -> tuple[bytes, str, str]:
         """``charts`` are ``{name, source, options}`` in playing order;
-        ``breaks`` are ``{at, name}``, a heading before chart number ``at``."""
+        ``breaks`` are ``{at, name}``, a heading before chart number ``at``.
+        ``cover`` adds a title page; ``odd`` starts each song on an odd page."""
         if not (isinstance(charts, list) and charts
                 and all(isinstance(chart, dict) for chart in charts)):
             raise ServiceError("there are no songs to export")
@@ -1086,7 +1088,8 @@ class EditorService:
             result = compile_set(
                 songs, settings, title, contents is not False,
                 sorted(((item["at"], item["name"].strip()) for item in breaks),
-                       key=lambda item: item[0]))
+                       key=lambda item: item[0]),
+                cover=bool(cover), odd=bool(odd))
         except ValueError as exc:
             raise ServiceError(str(exc)) from None
         data = render_pdf_bytes(result, settings, title=title)

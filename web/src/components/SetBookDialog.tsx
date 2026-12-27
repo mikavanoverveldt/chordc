@@ -1,4 +1,4 @@
-/** A compilation as one PDF, saved or printed: every song, with or without a contents page. */
+/** A compilation as one PDF, saved or printed, with all its options on one page. */
 import { useEffect, useRef, useState } from "react";
 import * as pdfjs from "pdfjs-dist";
 import { api } from "../api/client";
@@ -13,7 +13,23 @@ import { printSheet } from "../viewer/printSheet";
 import { Modal } from "./Modal";
 import { Switch } from "./SettingsWindow";
 
-const CONTENTS_KEY = "chordc.setBook.contents";
+type Feature = "cover" | "contents" | "odd";
+
+const FEATURES: Feature[] = ["cover", "contents", "odd"];
+const STORAGE_KEYS: Record<Feature, string> = {
+  cover: "chordc.setBook.cover",
+  contents: "chordc.setBook.contents",
+  odd: "chordc.setBook.odd",
+};
+const DEFAULTS: Record<Feature, boolean> = { cover: false, contents: true, odd: false };
+const TEXTS: Record<Feature, { label: string; detail: string }> = {
+  cover: { label: "Cover page", detail: "A simple clean title page with the set name" },
+  contents: { label: "Contents page", detail: "Number, title, key and page of each song" },
+  odd: {
+    label: "Start each song on an odd page",
+    detail: "Adds a blank page when needed so every song starts on a right-hand page",
+  },
+};
 
 const ORDERS: Record<SortState["field"], [asc: string, desc: string]> = {
   set: ["set order", "set order"],
@@ -24,11 +40,12 @@ const ORDERS: Record<SortState["field"], [asc: string, desc: string]> = {
   edited: ["oldest edit first", "last edited first"],
 };
 
-const storedContents = () => {
+const storedFeature = (feature: Feature) => {
   try {
-    return window.localStorage.getItem(CONTENTS_KEY) !== "0";
+    const value = window.localStorage.getItem(STORAGE_KEYS[feature]);
+    return value === null ? DEFAULTS[feature] : value !== "0";
   } catch {
-    return true;
+    return DEFAULTS[feature]; // private mode: remembered for this time only
   }
 };
 
@@ -50,7 +67,11 @@ export function SetBookDialog({
   onClose: () => void;
 }) {
   const { tabs, preferences, toast } = useEditor();
-  const [contents, setContents] = useState(storedContents);
+  const [features, setFeatures] = useState<Record<Feature, boolean>>(() => ({
+    cover: storedFeature("cover"),
+    contents: storedFeature("contents"),
+    odd: storedFeature("odd"),
+  }));
   const [busy, setBusy] = useState(false);
   /** Closing the dialog calls the export off. */
   const open = useRef(true);
@@ -61,10 +82,10 @@ export function SetBookDialog({
     };
   }, []);
 
-  const choose = (next: boolean) => {
-    setContents(next);
+  const choose = (feature: Feature, next: boolean) => {
+    setFeatures((previous) => ({ ...previous, [feature]: next }));
     try {
-      window.localStorage.setItem(CONTENTS_KEY, next ? "1" : "0");
+      window.localStorage.setItem(STORAGE_KEYS[feature], next ? "1" : "0");
     } catch {
       /* private mode: remembered for this time only */
     }
@@ -92,7 +113,15 @@ export function SetBookDialog({
         const at = songs.findIndex((song) => song.path === before);
         return { at: at < 0 ? songs.length : at, name };
       });
-      const { blob } = await api.exportSet(charts, preferences.chartDefaults, contents, name, headings);
+      const { blob } = await api.exportSet(
+        charts,
+        preferences.chartDefaults,
+        features.contents,
+        name,
+        headings,
+        features.cover,
+        features.odd,
+      );
       if (!open.current) return;
       if (print) {
         const task = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
@@ -126,13 +155,19 @@ export function SetBookDialog({
         <strong>{name}</strong>: {songs.length} song{songs.length === 1 ? "" : "s"}, each on a new
         page, in the order the list shows ({ORDERS[sort.field][sort.direction === "asc" ? 0 : 1]}).
       </p>
-      <div className="set-book-option">
-        <span>
-          Contents page
-          <small>Number, title, key and page of each song</small>
-        </span>
-        <Switch label="Contents page" checked={contents} onChange={choose} />
-      </div>
+      {FEATURES.map((feature) => (
+        <div className="set-book-option" key={feature}>
+          <span>
+            {TEXTS[feature].label}
+            <small>{TEXTS[feature].detail}</small>
+          </span>
+          <Switch
+            label={TEXTS[feature].label}
+            checked={features[feature]}
+            onChange={(next) => choose(feature, next)}
+          />
+        </div>
+      ))}
       <div className="modal-actions">
         <button type="button" className="button" onClick={onClose}>
           Cancel
