@@ -58,6 +58,7 @@ import { api } from "../api/client";
 import { chordHover } from "./chordHover";
 import { foldAt, foldableRanges, foldsContaining, isSectionLine } from "./folds";
 import { commentToggle, toggleComment } from "./toggleComment";
+import { formatSourceCommand } from "./formatSource";
 import { isTouch } from "../lib/touch";
 import { frontMatterLineCount, readsGerman } from "../lib/frontmatter";
 import { selectedLines, transposeKeys, transposeSelection } from "./transposeSelection";
@@ -638,6 +639,10 @@ export function CodeMirrorEditor() {
       },
       toggleComment() {
         toggleComment(view);
+      },
+      formatSource() {
+        formatSourceCommand(view);
+        view.focus();
       },
       hearChord() {
         void hearChord(view, view.state.selection.main.head, hearOptions());

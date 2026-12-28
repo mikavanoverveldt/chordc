@@ -23,6 +23,7 @@ export interface EditorHandle {
   /** False when `transpose` would move the whole chart. */
   hasSelectedLines(): boolean;
   toggleComment(): void;
+  formatSource(): void;
   /** Strums the chord at the cursor, if it is on one. */
   hearChord(): void;
   run(command: Command): void;
