@@ -33,6 +33,14 @@ export function FolderIcon(props: IconProps) {
   );
 }
 
+export function StarIcon({ filled, ...props }: IconProps & { filled?: boolean }) {
+  return (
+    <svg {...baseProps(props)} fill={filled ? "currentColor" : "none"}>
+      <path d="m8 2.5 1.7 3.45 3.8.55-2.75 2.7.65 3.8L8 11.2 4.6 13l.65-3.8L2.5 6.5l3.8-.55z" />
+    </svg>
+  );
+}
+
 export function BookIcon(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -260,6 +268,16 @@ export function FitWidthIcon(props: IconProps) {
   );
 }
 
+export function ViewIcon(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M2.5 5.5h6M11.5 5.5h2M2.5 10.5h2M7.5 10.5h6" />
+      <circle cx="10" cy="5.5" r="1.5" />
+      <circle cx="6" cy="10.5" r="1.5" />
+    </svg>
+  );
+}
+
 export function PrintIcon(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -290,6 +308,15 @@ export function FileName({ name }: { name: string }) {
       {stem}
       {stem !== name && <span className="sr-only">{name.slice(stem.length)}</span>}
     </span>
+  );
+}
+
+export function LockIcon(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M3.5 8.5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1z" />
+      <path d="M5.5 7.5v-2a2.5 2.5 0 0 1 5 0v2" />
+    </svg>
   );
 }
 

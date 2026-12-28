@@ -17,6 +17,7 @@ significant, but leading whitespace is preserved for literal lines.
 | `#`    | comment line — ignored entirely |
 | `-`    | text line (annotation). Also `-` alone = vertical spacer |
 | `;`    | literal text line — spaces preserved, no 3-column mode |
+| `~`    | lyric line with chords above the words (§1.5) |
 | `:`    | section title (boxed, no bar-line delimiter) |
 | `=`    | section title **and** section delimiter (double bar line before/after) |
 | `+`    | page break. `+ Chorus` = page break + `= Chorus` |
@@ -27,6 +28,7 @@ significant, but leading whitespace is preserved for literal lines.
 | `<:` / `>:` | boxed floating title (like `<=` / `>=`, but no delimiter) |
 | `<<<` … `>>>` | free-text block: lines kept verbatim (spaces too), indented ~8pt, normal text size; an unclosed `<<<` runs to end of file |
 | `X`    | alone on a line: empty space of chord-row height |
+| `@`    | reprint an earlier section: `@Chorus` (§1.6) |
 | `//def` | chord-diagram definition line (see §5.5) |
 | anything else | a **chord line**, unless a pasted heading or lyric (§1.0) |
 
@@ -35,6 +37,10 @@ significant, but leading whitespace is preserved for literal lines.
 and after a float marker (`<b= `, `>bu- `). They set the font of that line;
 `b=`/`b:` also draws a thicker box. Such lines are never chord lines.
 Line endings `\r\n` and `\r\r\n` both count as one line break.
+
+A leading `---` front matter block holds `key: value` lines. `tags: wedding,
+swing` is a comma-separated list of library labels (case-insensitive; `[a, b]`,
+quotes and `#a` accepted); it is never printed.
 
 ### 1.0 Pasted songs
 An unprefixed line outside an open repeat group is checked before it is read
@@ -61,6 +67,11 @@ The editor's highlighting and source transposition follow the same rule.
   all produce the same split bar. A standalone `_` with no chord on either
   side is ignored (never a warning). `Dm7 _ G7` is the preferred written form
   in the examples because it stays readable.
+* `{...}` = alternate changes for the bar before it (`Cmaj7 {Em7_A7}`),
+  printed small in parentheses above that bar, shrunk to fit it. Chords only,
+  separated by `_` or spaces; they transpose and follow the notation options
+  and NNS. Before the first bar of a line it goes above that bar; on a line of
+  its own, above the last bar so far. Voltas and other marks sit above it.
 * `X` as a whole cell is an **indent** marker: one empty grid cell before the
   next bar, so `X B C D` lines up under columns 2-4. `XXCD` = `X X C D`.
   Trailing `X` cells are right-hand spacers (the row has more, narrower cells).
@@ -89,6 +100,10 @@ The editor's highlighting and source transposition follow the same rule.
   with chords (`r2._D`), and are never transposed. Each is a vector glyph
   starting at its beat (`role: "rest"`, `meta.rest` = its kind): engraved
   shapes that keep their size; a bar of only rests spreads them out.
+* `R8` (capital `R`, 2 to 999, a whole cell) = multi-bar rest: one cell with a
+  thick H-bar and the number above it, counting as that many bars (`%n`
+  included; a partly reprinted one is shortened). `_` never joins it. Lowercase
+  `r8` stays an eighth rest; `R1` and `R4_r4` are ordinary rests.
 * `diamond` or `<>` = hollow diamond above the previous chord, left aligned.
 * `fermata` = fermata above the previous chord, left aligned.
 * `<` / `<<` **immediately before** a chord = push (8th / 16th): a small note
@@ -104,10 +119,54 @@ The editor's highlighting and source transposition follow the same rule.
 * `||` at the end of a row draws a double bar after its last bar. A dropped
   token never leaves `_` glue that joins the following cells.
 * `TAB`, `TAB1`..`TAB7` as a whole cell = a row of 1–7 TAB staff lines.
+* A line starting `STRUM` = a strum pattern, one eighth note per token: `D`
+  down, `U` up, `x` mute, `-` no strum, `>` before or after a stroke = accent
+  (`STRUM >D - D U - U x U`). Arrows are drawn with the count beneath
+  (`1 & 2 &`; `1 2 3` in x:8), restarting each bar of the meter (a change on
+  the row right below counts); more than 32 eighths wrap. A `#` comment may
+  follow. At least half of the words must be strokes, else the line is read as
+  usual.
 * `RULER` / `SOLID` / `DASHED` / `DOTTED` (+ optional width digit 1–9) = a
   ruler line of that style and width.
+* `!name`, `!name"argument"`, `!"text"` (the name `text`), `!<` and `!>` are
+  marks. A mark belongs to the next chord on its line, else it trails the last
+  one (also before `)` or the next ending, except dynamics, `!<`, `!>` and
+  `!span`, which wait for the next chord). It is not a cell or a chord (never transposed or counted, `_` glue
+  holds, `Dm7_!name G7`) and `%n` copies it with its bar. A line of only marks waits for the
+  next chord. An unknown name warns and prints nothing.
+* `!pp` `!p` `!mp` `!mf` `!f` `!ff` `!sfz` = dynamics: bold italic under the
+  chord they belong to (the start of its bar when it opens the bar). After a
+  line's last chord they go to the next line's first bar; after the last chord
+  of the chart they stay on it.
+* `!accent` (`>`), `!marcato` (`^`), `!stacc` (dot), `!stop` (caesura `//`) and
+  `!choke` (`+`) are marks that belong to the chord *before* them on the line
+  (with none, the next one), and print centred above it, stacked if several,
+  under any `{...}` alternates. First and second ending brackets go over every
+  mark of their bars. In a split bar `Dm7_!stop G7` marks the `Dm7` and `Dm7_G7 !stop` the `G7`.
+* `!fill`, `!build`, `!break`, `!hits` and `!"drums out"` print a small bold
+  boxed cue above the bar, at its chord (a trailing one at the bar's end). Named
+  cues are capitals and take a detail (`!break"2 bars"`); `[C]` in cue text is
+  transposed. Cues that would touch stack upwards.
+* `!span"label"` … `!endspan` draws a labelled bracket with end hooks over
+  whole bars: from the bar of the next chord to the bar of the chord before
+  `!endspan`. A further `!span` ends the open one. Where it runs on to another
+  row the end is open and the label repeats as `(label)`. A missing
+  `!endspan` brackets the rest of that line; it and a stray `!endspan` warn.
+* `!rhythm"8 8 4 r4 4"` after a chord (or before it at the start of a line)
+  draws that bar's hits under it: values `1 2 4 8 16`, `r` rest, `.` dot, `~`
+  tie (leading or trailing `~`: across the bar line). Slash noteheads with
+  stems, diamonds for `1` and `2`; eighths and sixteenths are beamed by beat
+  (dotted beats in `6/8`, `9/8`, `12/8`). Several in one split bar join up. It
+  warns when the values do not fill the time signature in force (per bar, else
+  front-matter `time`, else 4/4); a lone `r1` fills any bar.
 * `NC` and `N.C.` are the same no-chord marker: the cell renders the marker
   but no chord and no diagram. `*` is different — it is invisible.
+* `!<` / `!>` = crescendo / diminuendo: a hairpin under the bars, from the next
+  chord (after a line's last chord: from the next line). It stops just before
+  `!end`, a dynamic (`!ppp`..`!fff`, `!fp`, `!sfz`) or the next hairpin (after a
+  line's last chord: at that chord's bar line), else at the end of its section.
+  A dynamic on the opening chord is where it starts. Over a row break it stays
+  partly open and resumes on the next row.
 
 ### 1.2 Floats (floating row labels)
 A leading `<` or `>` followed by whitespace begins a floating label for the
@@ -160,6 +219,48 @@ fill column 2 (centred on the staff) and column 3 (right-aligned):
 `= annotations  example  tip` draws the box, a centred "example" and a
 right-aligned "tip". A fourth column is merged into the third. This applies to
 `:`, `=` and `+ Title`, and a `[D]` marker inside the text still transposes.
+
+With `rehearsal_letters` on, each of those titles (not floats, not empty
+titles) gets a boxed letter before it: A, B, C … Z, AA. The same title (any
+case) over the same chords in the same bars (or, without bars, the same chords
+over its words) reuses its letter, as does a repeated title with no chords
+under it.
+
+### 1.5 Chords above the words
+`~ [Am]Morning [G]comes a[C]round` prints every `[chord]` above the syllable
+that follows it, smaller than grid chords, with the words in the text font.
+
+* Chords transpose and follow capo shapes, key, spelling, German names,
+  chord style, Nashville numbers and the lasting `P1`–`P9` colour. A preceding
+  `[A]` key line applies.
+* A chord that would run into the one before moves its syllable right; a word
+  split that way gets a hyphen (none where one is written).
+* A long line wraps at spaces with a hanging indent, and inside a word (with a
+  hyphen) only when the word is wider than a line. Its chords stay with their
+  syllables and the wrapped line stays on one page when it can.
+* `[*softly]` prints a note in italics; any other non-chord in brackets prints
+  the same way and warns. An unclosed `[` is printed and warns.
+* `~` and `STRUM` lines may stand between the rows of an open repeat.
+* Leading spaces are kept, `#` and `"` are ordinary characters. A line without
+  chords takes no chord height; an empty source line separates verses; `~`
+  alone is a spacer.
+
+### 1.6 Reprinting a section
+`@Name [+N] [chords]` prints the nearest section above with that name again:
+its title and its rows.
+
+* A section is what a `:`, `=` or `+` title (or a pasted heading) or a
+  `<=` / `>=` float starts, up to the next one or the next `@` line. Names
+  ignore case, spacing and `[ ]` brackets. Reprints are never a source.
+* `+N` / `-N` modulates the copy N semitones (chords, `~` and `{...}` chords,
+  `[D]` markers, `[key]` lines). Nashville numbers stay relative to the key in force, so write the new
+  `[key]` above the `@` line to keep the same numbers.
+* `chords` leaves out the section's text lines; a section made only of `~`
+  lines keeps their chords and drops the words.
+* The copy has no segno, coda, D.C./D.S., `fine`, `//` diagram rows or page
+  breaks. Clicking it in the preview goes to the `@` line.
+* An unknown name warns (with a suggestion) and prints only the name as a
+  section title.
 
 ---
 
@@ -272,6 +373,12 @@ letters (Tier 4.2).
   marks it as transposable (e.g. `= Verse in [D]`). This works in text lines,
   titles, floats and annotations; the brackets are not printed. `[#]` prints
   ♯ and `[b]` prints ♭.
+* `--simplify triads|sevenths` — beginner chords, applied to the printed chords
+  and their diagrams (`//` rows too, one shape per resulting name); the source
+  and the key are untouched. `triads` keeps major, minor, dim, aug, sus and
+  power chords and drops the slash bass (`Cmaj9` → `C`, `Bm7b5` → `Bdim`,
+  `G/B` → `G`, a lone `/B` is left empty). `sevenths` keeps the seventh and
+  the bass (`C13` → `C7`, `Cmaj9` → `Cmaj7`, `C6` → `C`).
 * `--nns` — render chords as Nashville numbers relative to the
   song key. Style variants: Arabic vs Roman numerals, minor as `m` / `-` /
   lowercase roman.
@@ -279,6 +386,9 @@ letters (Tier 4.2).
   The quality after the degree is drawn as a superscript after a small gap
   (`5 ⁷`, `2m ⁷`).  Without a key (front matter, `--key`, or a `[key]` line
   before the first row) NNS assumes C and warns.
+* Front matter `start: E4` (C4 is middle C; no octave means 4) is the note the
+  viewer sounds when the key name is pressed. It is a concert pitch: transposing
+  moves it, capo shapes do not. Nothing is printed.
 * A line holding only a key in brackets (`[A]`, `[F#m]`) is a key change, not
   a chord row: NNS re-bases from the next row on, and `[A]` is printed small
   in the left margin of that row.
@@ -292,11 +402,38 @@ letters (Tier 4.2).
   the `paper` / `orientation` config keys. All six paper × orientation
   combinations have layout snapshots and a PDF MediaBox check (Tier 4.4).
 * White background; black (or configured) foreground.
-* Header: title left, artist right, small caps, one shared size (20 pt at every
-  preset); both shrink, then truncate with `…`, to fit one line.
+* A chart may carry its layout in the front matter: `paper`, `orientation`,
+  `font_size`, `bars_per_row` (1â€“16), `align`, `chord_font`, `text_font` and
+  `section_style`, with the values of the settings of the same name (case is
+  ignored). They beat the config file and editor defaults; CLI flags, API
+  options and Sheet options still win. An invalid value warns and is ignored.
+* Header: title left, artist right, small caps, one shared size (20 pt at M, S
+  and XS, 24 at L, 28 at XL); both shrink, then truncate with `â€¦`, to fit one
+  line.
   A front-matter `kicker` renders small above the title, and a front-matter
   `tempo` renders above the artist (a number as a quarter note and `=120`,
   other text as written); an absent field means no kicker. Thin rule underneath.
+* Song map: front matter `map:` draws the running order under the header on
+  the first page. `map: auto` lists the section titles (and `<=`/`>=` floats)
+  with the bars written in each, and the bars played when repeats or endings
+  make that differ, `Intro 4 - Verse 8 (16 played) - Chorus 8 x2` (`x2`: the
+  section comes twice); equal neighbours merge. Any other value (`map: I V C x2 B`, or
+  comma separated for names with spaces) draws one boxed chip per entry; an
+  entry matching no title (full name, start of it, or initials: `V`, `V2`,
+  `PC`) is still drawn and warns.
+* Credits: `ccli:` adds a small line above the footer on each chart's first
+  page, `© 2024 Name · CCLI Song # 1234567`, from `copyright:` and `ccli:`.
+  `copyright:` alone is not drawn unless `show_copyright` is on. A leading
+  year or `(c)` gets `©`; a `ccli` that is not a number is written after
+  `CCLI`. A long line shrinks, then truncates. `footer: false` hides it too.
+* `info_line: true` (`--info-line`) prints `Key G · 4/4 · Shuffle · Capo 2`
+  under the rule on every chart page, from front-matter `key`, `time`, `feel`
+  and `capo`; absent fields are left out. The key is the sounding key and follows
+  transposition. The footer then omits `Capo N`.
+* Front-matter `duration: 3:45` (`m:ss` or `h:mm:ss`; anything else warns) is
+  the song's length, shown in the library, not on the sheet. Without it the
+  length is the bars as played (repeats, endings, D.C./D.S.) at a numeric
+  `tempo`, marked `~`; a song with neither, or no bars, is untimed.
 * Footer: URL/source, page number, `last edited` date. `page_numbers` selects
   `1/3` (`page N of M`, default), `1` (`N`) or `off`. `footer: false`
   hides the whole footer. Lyrics and book pages count in the total. The edited
@@ -304,10 +441,21 @@ letters (Tier 4.2).
   source file's modification time, then omitted. It is **never** "today", so
   recompiling an unchanged file is byte-identical. Examples pin `date:` so a
   full regeneration produces no diff.
+* `turn_cues` (off by default): every page of a chart but the last prints
+  `turn: Bridge` bottom right, naming the section the next page opens with
+  (`turn` when it has none). A section that runs over a page break repeats its
+  title there as `Chorus (cont.)`; after a `+` it is left out if it would cost
+  a page. The date makes way for the cue.
 * Chord font: `chordsheet-font` by default, size depends on `font_size`
-  setting (M / S / XS). `chord_font` may instead be `PatrickHand`, `Inter`
-  or `BonaNova`; `text_font` (one of those three, default `PatrickHand`) sets
+  setting (XL / L / M / S / XS: 46, 40, 34, 29, 24 pt). `L` and `XL` are
+  large print: chords, text, titles, diagrams and row pitch all grow, and
+  `one_page` steps down through the presets. `chord_font` may instead be
+  `PatrickHand`, `Inter` or `BonaNova`; `text_font` (one of those three, default `PatrickHand`) sets
   all other text, including the lyrics page.
+* Fill the page (`--fill-page`, off by default): a chart that takes one page
+  shares its spare height between the gaps above its sections and chord rows,
+  a section gap taking the larger share. Gaps grow by at most 0.8 (section)
+  and 0.35 (row) of the row pitch; text lines above a chord row move with it.
 
 ### 5.2 Grid
 * `bars_per_row` (default 4, "nob"). Every bar in a row has the same width:
@@ -328,10 +476,18 @@ letters (Tier 4.2).
   split into rows of 16; interior chunks end with a continuation bar line.
   Cells are whole points wide. With seven or more cells in a row,
   left-aligned single chords are centred.
+* `bar_numbers` (`off` default, `row`, `section`) prints the number of each
+  row's first bar small in the left margin, level with the bar top (or in the
+  nearest free spot), without moving rows. Every written bar counts once:
+  split bars are one, `%%` is two, `%n` counts the bars it expands to, endings
+  are numbered straight through and repeats are not played out; `R8` is eight
+  and `X` cells are not bars. `section` restarts at 1 at every `:`, `=` or `+` title and boxed
+  float (`<=`, `>=`, `<:`, `>:`).
 * `offset_left` / `offset_right` (pt) narrow the whole chord grid; section
   boxes and text stay at the margin, floats move into the freed space.
-* Vertical rhythm: chord rows are 62.7 pt apart at M (54 at S, 46 at XS).
-  A row with push, volta, repeat-count, annotation, fermata or `fine` gets more
+* Vertical rhythm: chord rows are 62.7 pt apart at M (54 at S, 46 at XS, 74
+  at L, 85 at XL). A row with push, volta, repeat-count, annotation, fermata
+  or `fine` gets more
   room above it, less directly after a title or text; lanes overlap rather than
   stack, inline diagrams add their height, and a mark never reaches the row
   above. Text lines have a fixed pitch; an empty source line between two text
@@ -342,6 +498,9 @@ letters (Tier 4.2).
   tighter row pitch for the whole document, down to about 40 pt at M, the
   widest at which everything fits. If even that does not fit, the pitch stays
   at its default and pages break where the next block does not fit.
+* With `keep_sections`, a section (title or boxed / delimiting float, up to the
+  next one or a `+` break) that would split but fits on one page starts on the
+  next page. A longer one still splits, never leaving its title behind alone.
 * Chords are **left aligned** by default; centre and right are settings.
 * Bar lines are drawn as thin vertical strokes. A double bar is always two
   thin strokes (thin + thin); section doubles sit closer than `||` ones.
@@ -386,13 +545,18 @@ title text (not the box). Custom: `P1 #f53497`,
 `1 #bf0d0d  2 #4f8d08  3 #2b4d8d  4 #ff5e00  5 #5acb65
  6 #4169e1  7 #fec405  8 #c4ea70  9 #82bfe0`.
 
+With `color_chords` (`--color-chords`, off by default) every distinct chord
+without a `pN` mark gets its own colour, in order of first appearance, also on
+its diagram dots, `//` titles and `{...}` alternates. A#/Bb count as one chord, a slash bass makes
+another; 12 colours, then they repeat.
+
 ### 5.5 Chord diagrams
 * A `//` line **draws a row of diagrams** at that point in the chart, left to
   right, up to five per row (a longer line wraps). Each entry is either a
   definition `NAME frets[fingering]` or a bare chord name, which is drawn from
   the dictionary: `// C G D`, `// C C' x35553x12341`.
-* Frets are one character per string: `0`–`9`, `a`–`f`/`A`–`F` for frets
-  10–15, `x`/`X` = muted. The optional fingering has one character per string:
+* Frets are one character per string (4 or 5 for a bass neck): `0`–`9`,
+  `a`–`f`/`A`–`F` for frets 10–15, `x`/`X` = muted. The optional fingering has one character per string:
   `0` (none), `1`–`4`, `t`/`T` = thumb, `x`/`X` = muted (printed as `X`).
 * Slash count sets visibility and scope: `//` draws and defines for the whole
   chart, `///` defines for the whole chart without drawing, `////` draws and
@@ -403,7 +567,8 @@ title text (not the box). Custom: `P1 #f53497`,
   separately defined diagram; the chart shows the chord without the marks.
 * `..` before a line ⇒ show diagrams for that line; `.` after a chord ⇒ show
   that chord's diagram. A chord with no definition and no dictionary entry
-  shows no diagram (never a different chord).
+  shows no diagram (never a different chord). Only the viewer's tapped-chord
+  popover falls back to a simpler shape, and names it.
 * Drawing: portrait grid (fret spacing 1.5x string spacing, constant string
   spacing), strings thinner from the bass, 3-5 fret rows from the nut when
   every fret is <= 4, else from `min(lowest fretted, highest - 2)`; a nut only
@@ -415,6 +580,12 @@ title text (not the box). Custom: `P1 #f53497`,
   grows by at least 40 pt. They may overhang a narrow slot.
 * `//` rows: five per row at a 114 x 85 pt pitch (deep shapes get a taller
   row), titled with the literal name centred above the grid.
+* The `chord_legend` option (off by default) draws a strip under the header of
+  each chart's first page: one named diagram per distinct chord in the bars and
+  above the words (not the `{...}` alternates), in order of first appearance,
+  found as for inline diagrams (so after transposition and capo shapes). It wraps as needed; a chord with no shape is
+  left out and named in a warning, and nothing is drawn when diagrams are off.
+  Nashville labels follow `[key]` lines, as in the bars.
 * Without a diagram mark, `C7'` .. `C7'''` draw 1-3 small asterisks above the
   chord.
 * Dictionaries: guitar, ukulele, mandolin, DADGAD guitar (generated shapes
@@ -422,14 +593,29 @@ title text (not the box). Custom: `P1 #f53497`,
   common qualities (major, `m`, `7`, `m7`, `maj7`, `6`, `m6`, `sus2`, `sus4`,
   `m7b5`). Curated shapes win where they are valid; a deterministic low-position
   search fills gaps and replaces voicings that contain non-chord tones.
+* `bass` (EADG) and `bass5` (BEADG) draw the chord tones as a one-octave
+  arpeggio, dots marked `R`, `3`, `5`, `7` (`6`, or `2`/`4` for sus; extensions
+  left out). A slash note is lowest, marked `/` if not a chord tone. 4 or 5
+  character definitions are marked the same way; other lengths are ignored.
 * A diagram displays fingering numbers when the definition (or guitar
   dictionary entry) provides a fingering string (Tier 4.5).
 
 ### 5.6 Lyrics page & compilation
 * Lyrics page: markdown subset (`#`..`####`, `*italic*`, `**bold**`,
   `***both***`, `---` rule, `>` blockquote, `+` page break). Font auto-scaled.
-* Compilation: several charts + optional lyrics + TOC (alignment, numbering,
-  separators, zebra stripes) in one PDF.
+* Compilation: several charts + optional lyrics + TOC in one PDF.
+* Contents page (`--toc`, two or more charts): in front of the book, one
+  clickable line per chart with title (else file name), artist, key as printed
+  and first page, numbered like the footers. Long lists continue on further
+  contents pages.
+* A set exported from the editor: optional cover page (set name, short rule
+  and song count, no footer), optional contents page (number, title, key as
+  written on the sheet, page; each row links to its song; in set order the
+  set's breaks are headings between the rows), and every song from a new
+  page; optional odd-page starts insert a blank white page (no footer) when a
+  song would otherwise start on an even page. The cover, contents and blank
+  pages count in the page numbers. The PDF outline lists the songs, their
+  sections beneath.
 
 ---
 

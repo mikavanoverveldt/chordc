@@ -3,7 +3,6 @@
 .loading-content p, .fatal-body p { margin: 0; }
 .loading-content { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; }
 .wordmark { font-size: var(--fs-xl); font-weight: 600; }
-.loading-slow { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); max-width: 320px; margin-top: var(--sp-4); }
 .fatal-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); width: min(440px, 100%); }
 .fatal-body h1 { font-size: var(--fs-xl); }
 .fatal-body pre { align-self: stretch; max-height: 30dvh; overflow: auto; margin: 0; padding: var(--sp-3); border-radius: var(--radius); background: var(--fill); font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -11,6 +11,7 @@ import {
 import { useEditor } from "../app/store";
 import { errorMessage } from "../app/toasts";
 import { ExportMenu } from "../components/ExportMenu";
+import { FavouriteButton, setFavourites } from "../components/FavouriteButton";
 import {
   AlertIcon,
   ChevronLeftIcon,
@@ -24,20 +25,34 @@ import {
 } from "../components/icons";
 import { SidebarButton } from "../components/SidebarButton";
 import { useBackClose } from "../lib/backClose";
+import { copyAsText } from "../lib/textExport";
 import { downloadExport, toastExported, type ExportFormat } from "../lib/export";
+import { usePlayTimer } from "../lib/recentlyPlayed";
 import { isTouch, useTouch } from "../lib/touch";
 import { attachPinch, type PinchHandlers, type Point } from "../preview/pinch";
+import { usePedalNextSong } from "./pedalNextSong";
+import { PitchPipe } from "./PitchPipe";
+import { useChordShapes } from "./ChordShapes";
+import { jumped } from "./HalfPageTurns";
 import { printSheet, removePrintSheet } from "./printSheet";
+import { SectionChips } from "./SectionChips";
 import { SheetPage, usePdf } from "./SheetPage";
 import { prettyKey, SongList, songTitle } from "./SongList";
+import { SPREAD_GAP, spreadWidth, twoPageItem } from "./twoPageSpread";
 import type { SongSet } from "./types";
+import { UpNext } from "./UpNext";
 import { useReadingGestures, useWakeLock } from "./touchReading";
 import { useSong } from "./useSong";
+import { ViewButton } from "./ViewButton";
+import { viewItems } from "./viewMenu";
+import { OPEN_OVERLAY, runViewShortcut, useViewOption, type ViewContext } from "./viewOptions";
 
 export type SongViewerProps = {
   path: string;
   set: SongSet;
   shift: number;
+  /** Every song's shift, for the Up next line and to ready the neighbours in their own key. */
+  shifts?: Record<string, number>;
   onShift: (next: number) => void;
   onSelect: (path: string) => void;
   onBack: () => void;
@@ -83,8 +98,14 @@ function keepFocusOffButtons(event: MouseEvent) {
 
 export function SongViewer(props: SongViewerProps) {
   const { path, set, shift, onShift, onSelect, onBack, onEdit } = props;
-  const { toast } = useEditor();
-  const song = useSong(path, shift);
+  const { toast, tree } = useEditor();
+  const index = set.charts.findIndex((chart) => chart.path === path);
+  const chart = set.charts[index];
+  const previous = set.charts[index - 1];
+  const next = set.charts[index + 1];
+  const around = [next, previous].flatMap((other) => (other ? [other.path] : []));
+  const song = useSong(path, shift, viewItems, { around, shifts: props.shifts });
+  usePlayTimer(tree?.folder, path, song.status === "ready");
   const narrow = useMedia(NARROW);
   const short = useMedia(SHORT);
   const touch = useTouch();
@@ -118,28 +139,55 @@ export function SongViewer(props: SongViewerProps) {
   }
   if (song.status === "error") held.current = null;
   const { doc, from, error: drawError } = usePdf(held.current?.pdf ?? null);
+  // The chips change together with the pages they point into.
+  const sections = useRef(song.compile?.sections);
+  if (!doc) sections.current = undefined;
+  else if (from === song.pdf) sections.current = song.compile?.sections;
   const error = song.error ?? drawError;
   const natural = held.current ?? { width: 612, height: 792 };
 
-  const index = set.charts.findIndex((chart) => chart.path === path);
-  const chart = set.charts[index];
-  const previous = set.charts[index - 1];
-  const next = set.charts[index + 1];
+  // Stars changed here; the set is only brought up to date on a change of song.
+  const [starred, setStarred] = useState<Record<string, boolean>>({});
+  useEffect(() => setStarred({}), [set]);
+  const star = async (on: boolean) => {
+    setStarred((all) => ({ ...all, [path]: on }));
+    try {
+      await setFavourites([path], on);
+    } catch (failure) {
+      setStarred((all) => ({ ...all, [path]: !on }));
+      toast("Could not change favourites: " + errorMessage(failure), "error");
+    }
+  };
 
-  const fit = listHidden
-    ? Math.min(WIDE_MAX, desk.width)
-    : Math.min(desk.width, (desk.height * natural.width) / natural.height);
+  const pageCount = doc?.numPages ?? 0;
+  const [twoPages] = useViewOption(twoPageItem.id, false);
+  const paired = twoPages ? spreadWidth(desk, natural, pageCount) : null;
+  const spread = paired !== null;
+  const fit =
+    paired ??
+    (listHidden
+      ? Math.min(WIDE_MAX, desk.width)
+      : Math.min(desk.width, (desk.height * natural.width) / natural.height));
   const pageWidth = Math.max(160, Math.floor(zoom === null ? fit : natural.width * zoom));
   const pageHeight = Math.round((pageWidth * natural.height) / natural.width);
   const scale = pageWidth / natural.width;
-  const pageCount = doc?.numPages ?? 0;
-  const sides = listHidden && (desk.width - pageWidth) / 2 + (touch ? 4 : DESK_PAD) >= SIDE_ROOM;
+  const sheetWidth = spread ? 2 * pageWidth + SPREAD_GAP : pageWidth;
+  const sides = listHidden && (desk.width - sheetWidth) / 2 + (touch ? 4 : DESK_PAD) >= SIDE_ROOM;
+
+  // Only over a drawn page that these positions were measured on.
+  const chords = useChordShapes(
+    song.pdf && from === song.pdf ? song.compile?.chords : undefined,
+    natural,
+    `${path} ${pageWidth}`,
+  );
 
   const nns = Boolean(song.compileOptions.nns);
   const nnsTitle = nns ? "Nashville numbers do not change with the key" : undefined;
   const shownKey = song.key || (shift ? "" : chart?.key ?? "");
   const signed = shift > 0 ? `+${shift}` : `−${-shift}`;
   const printable = song.current && !!doc && from === song.pdf && !drawError;
+  const view: ViewContext = { ...props, song, scroller, toast };
+  const shownItems = viewItems.filter((item) => !item.when || item.when(view));
 
   useEffect(() => {
     const node = scroller.current;
@@ -158,6 +206,7 @@ export function SongViewer(props: SongViewerProps) {
     position.current = 0;
     anchor.current = null;
     setPage(1);
+    setOverlay(false);
     // On a phone each song starts fitted; zoomed in, it would open off to the side.
     if (isTouch()) setZoom(null);
     if (scroller.current) scroller.current.scrollTop = 0;
@@ -178,6 +227,12 @@ export function SongViewer(props: SongViewerProps) {
     } else node.scrollTop = position.current * node.scrollHeight;
   }, [pageHeight]);
 
+  // Going into or out of pairs keeps the page being read, at the top of its row.
+  useLayoutEffect(() => {
+    goToPage(spread ? page - ((page - 1) % 2) : page);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spread]);
+
   /** Where each page starts, as a scroll position. */
   const pageTops = () => {
     const pages = Array.from(scroller.current?.querySelectorAll<HTMLElement>(".sheet-page") ?? []);
@@ -190,12 +245,15 @@ export function SongViewer(props: SongViewerProps) {
     position.current = node.scrollTop / (node.scrollHeight || 1);
     const atEnd = node.scrollTop > 0 && node.scrollTop + node.clientHeight >= node.scrollHeight - 2;
     const seen = pageTops().filter((top) => top <= node.scrollTop + node.clientHeight / 3).length;
-    setPage(atEnd ? pageCount : Math.max(1, seen));
+    const number = atEnd ? pageCount : Math.max(1, seen);
+    // A pair goes by its left page.
+    setPage(spread ? number - ((number - 1) % 2) : number);
   };
 
   const goToPage = (number: number) => {
     const top = pageTops()[number - 1];
     if (top === undefined || !scroller.current) return;
+    jumped();
     scroller.current.scrollTop = top;
     setPage(number);
   };
@@ -212,6 +270,15 @@ export function SongViewer(props: SongViewerProps) {
     node.scrollTop =
       edge !== undefined && Math.abs(edge - from) <= height ? edge : from + direction * height * 0.85;
   };
+
+  const pedal = usePedalNextSong({
+    path,
+    previous,
+    next,
+    ready: !!song.error || (!!song.pdf && (!!drawError || from === song.pdf)),
+    scroller,
+    onSelect,
+  });
 
   const toggleList = useCallback(() => {
     if (compact) {
@@ -330,6 +397,11 @@ export function SongViewer(props: SongViewerProps) {
   };
 
   const exportAs = async (format: ExportFormat) => {
+    if (format === "chat") {
+      const name = chart?.name ?? path;
+      const copied = { source: song.source, name, compileOptions: song.compileOptions };
+      return copyAsText([async () => copied], toast);
+    }
     try {
       const { filename } = await downloadExport({
         format,
@@ -347,7 +419,7 @@ export function SongViewer(props: SongViewerProps) {
     const target = event.target as HTMLElement;
     if (event.defaultPrevented || event.altKey) return;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-    if (document.querySelector('[role="menu"], [role="dialog"], dialog[open]')) {
+    if (document.querySelector(OPEN_OVERLAY)) {
       // The browser has its own Ctrl+B; keep it off here too.
       if ((event.ctrlKey || event.metaKey) && key === "b") event.preventDefault();
       return;
@@ -367,12 +439,13 @@ export function SongViewer(props: SongViewerProps) {
     // Space on a button reached by keyboard presses that button.
     if (key === " " && target.closest?.("button")) return;
     if (["PageDown", "ArrowRight", "ArrowDown"].includes(key) || (key === " " && !event.shiftKey)) {
-      turn(1);
-    } else if (["PageUp", "ArrowLeft", "ArrowUp", " "].includes(key)) turn(-1);
-    else if (key === "+" || key === "=") stepZoom(0.15);
+      if (!pedal.press(1, event.repeat)) turn(1);
+    } else if (["PageUp", "ArrowLeft", "ArrowUp", " "].includes(key)) {
+      if (!pedal.press(-1, event.repeat)) turn(-1);
+    } else if (key === "+" || key === "=") stepZoom(0.15);
     else if (key === "-") stepZoom(-0.15);
     else if (key === "0") setZoom(null);
-    else return;
+    else if (event.repeat || !runViewShortcut(shownItems, key, view)) return;
     event.preventDefault();
   };
   const keys = useRef(onKey);
@@ -477,13 +550,15 @@ export function SongViewer(props: SongViewerProps) {
               <MinusIcon />
             </button>
             <span className="viewer-key-value" aria-live="polite">
-              {shownKey ? (
-                <>
-                  <span className="viewer-key-word">Key</span> <strong>{prettyKey(shownKey)}</strong>
-                </>
-              ) : (
-                <strong>{shift ? signed : <span className="viewer-key-none">Key</span>}</strong>
-              )}
+              <PitchPipe key={path} metadata={song.compile?.metadata} shownKey={shownKey}>
+                {shownKey ? (
+                  <>
+                    <span className="viewer-key-word">Key</span> <strong>{prettyKey(shownKey)}</strong>
+                  </>
+                ) : (
+                  <strong>{shift ? signed : <span className="viewer-key-none">Key</span>}</strong>
+                )}
+              </PitchPipe>
             </span>
             <button
               type="button"
@@ -532,16 +607,25 @@ export function SongViewer(props: SongViewerProps) {
             <button
               type="button"
               className="icon-button"
-              aria-label={listHidden ? "Fit width" : "Fit page"}
-              title={listHidden ? "Fit width (0)" : "Fit page (0)"}
+              aria-label={listHidden && !spread ? "Fit width" : "Fit page"}
+              title={listHidden && !spread ? "Fit width (0)" : "Fit page (0)"}
               aria-pressed={zoom === null}
               onClick={() => setZoom(null)}
             >
-              {listHidden ? <FitWidthIcon /> : <FitPageIcon />}
+              {listHidden && !spread ? <FitWidthIcon /> : <FitPageIcon />}
             </button>
           </div>
 
           <div className="viewer-actions">
+            <ViewButton items={shownItems} view={view} />
+            {chart && (
+              <FavouriteButton
+                className="icon-button"
+                title={songTitle(chart)}
+                on={starred[path] ?? !!chart.favourite}
+                onToggle={(on) => void star(on)}
+              />
+            )}
             <button
               type="button"
               className="button viewer-print"
@@ -566,6 +650,8 @@ export function SongViewer(props: SongViewerProps) {
           </div>
         </header>
 
+        {!error && <SectionChips sections={sections.current} scroller={scroller} scale={scale} />}
+
         <div className="viewer-desk">
           <div
             ref={scroller}
@@ -587,10 +673,20 @@ export function SongViewer(props: SongViewerProps) {
                 </button>
               </div>
             ) : (
-              <div className={`viewer-pages ${song.pdf ? "" : "is-waiting"}`}>
+              <div
+                className={`viewer-pages ${spread ? "is-spread" : ""} ${song.pdf ? "" : "is-waiting"}`}
+                // Fitted, each pair gets a screenful, so a turn shows the next two and nothing else.
+                style={
+                  spread
+                    ? { gap: SPREAD_GAP, gridAutoRows: zoom === null ? `minmax(${desk.height}px, max-content)` : undefined }
+                    : undefined
+                }
+              >
                 {doc ? (
                   Array.from({ length: pageCount }, (_, number) => (
-                    <SheetPage key={number} doc={doc} pageNumber={number + 1} width={pageWidth} height={pageHeight} />
+                    <SheetPage key={number} doc={doc} pageNumber={number + 1} width={pageWidth} height={pageHeight}>
+                      {chords.spots(number)}
+                    </SheetPage>
                   ))
                 ) : (
                   <>
@@ -605,9 +701,15 @@ export function SongViewer(props: SongViewerProps) {
               </div>
             )}
           </div>
+          <div className="viewer-turned" aria-live="polite">
+            {pedal.hint && <span>{pedal.hint}</span>}
+          </div>
           {sides && neighbour(previous, "Previous", "viewer-side is-previous")}
           {sides && neighbour(next, "Next", "viewer-side is-next")}
+          {shownItems.map(({ id, Part }) => Part && <Part key={id} {...view} />)}
+          {chords.popover}
         </div>
+        <UpNext set={set} path={path} shifts={props.shifts} ready={song.current} load={song.load} onSelect={onSelect} />
       </main>
     </div>
   );

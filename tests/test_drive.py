@@ -784,7 +784,7 @@ def test_desktop_switches_storage(editor, monkeypatch):
     assert editor.connect()[0] == 200
     shell.switch(None)
     assert server.app.storage == "drive" and desktop.opens_drive(data)
-    assert shell.window.urls[-1] == editor.base + "/"
+    assert shell.window.urls[-1] == editor.base + "/#/home"
     loads = len(shell.window.urls)
     shell.switch(None)
     assert len(shell.window.urls) == loads

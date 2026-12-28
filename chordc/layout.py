@@ -15,21 +15,36 @@ import math
 import re
 import unicodedata
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 from typing import Optional
 
+from .bass_diagrams import row_diagram
 from .chord import Chord, ChordStyle, NNSStyle, MAJOR, MINOR, DIM, HDIM, AUG, \
     SUS, POWER, NONE, PART_CLASS, glyph_parts, transpose_note, parse_chord
 from .config import Settings
-from . import symbols
+from . import alternate_changes, inline_lyrics, multirest, songmap, strum, \
+    symbols
+from .inline_lyrics import LyricLine
+from .marks import DRAW, MarkRow, Spot
+from .bar_numbers import bar_numbers, draw_bar_number
+from .chord_colors import chord_color
+from .chord_legend import draw_chord_legend
+from .credits import HEIGHT as CREDITS_HEIGHT, credits_text
+from .fill_page import fill_page
+from .simplify import simplify_chord
 from .diagrams import (DIAGRAM_FONT, _defined, _plot, diagram_extent,
                        diagram_prims, get_diagram, parse_frets)
 from .fonts import place_parts, sanitize_text, supports_char
+from .info_line import info_line_text
+from .keep_sections import keep_section
+from .page_cue import continued, row_section
 from .spacing import (BOTTOM_MARGIN, LANES, PAGE_INSET, ROW_MIN, ROW_STEP,
                       LINE_H, TEXT_BOTTOM_MARGIN, metrics as spacing_metrics,
                       tab_height)
 from .parser import (Bar, ChordRow, DiagramDef, DiagramLine, Document, Item,
                      Marker, PageBreak, Ruler, SectionTitle, TabRow, TextLine,
                      Warning)
+from .rehearsal import rehearsal_letters
 
 # --------------------------------------------------------------------------
 # Primitives
@@ -65,6 +80,10 @@ class Page:
     width: float
     height: float
     prims: list[Prim] = field(default_factory=list)
+    #: what the page was measured with; a chart may choose its own fonts
+    settings: Optional[Settings] = field(default=None, compare=False)
+    #: title of the section this page opens with (for turn cues)
+    head: str = ""
 
 
 @dataclass
@@ -87,6 +106,8 @@ class RowInfo:
     src: dict = field(default_factory=dict)
     #: one source span per entry of ``bars`` (parallel list)
     bar_sources: list = field(default_factory=list)
+    #: bars of music, an ``R8`` counting as eight
+    length: int = 0
 
 
 @dataclass
@@ -125,8 +146,14 @@ class Layout:
                  url: str = "", date: str = "", show_diagrams: bool = True,
                  tempo: str = "", time_signature: str = "",
                  capo: Optional[int] = None, spelling: str = "auto",
-                 capo_shapes: bool = False):
+                 capo_shapes: bool = False, source_key: str = "",
+                 fill_page: bool = False, simplify: str = ""):
+        self.simplify = simplify
         self.doc = doc
+        self.fill_page = fill_page
+        #: extra room above blocks and split rows (see :mod:`.fill_page`)
+        self.gaps: dict = {}
+        self.row_gap = 0.0
         self.s = settings
         self.size = settings.size()
         self.m = spacing_metrics(settings.font_size)
@@ -145,6 +172,9 @@ class Layout:
         self.kicker = kicker or getattr(doc, "kicker", "")
         self.url = url or doc.url
         self.date = date or doc.date
+        self.credits = credits_text(doc.copyright, doc.ccli,
+                                    settings.show_copyright) \
+            if settings.footer else ""
         self.tempo = tempo or getattr(doc, "tempo", "") or ""
         self.time_signature = (time_signature
                                or getattr(doc, "time_signature", "") or "")
@@ -153,7 +183,8 @@ class Layout:
         if self.capo_shapes:
             # sounding chords -> shapes the player fingers with the capo on
             self.transpose -= self.capo
-        self.show_diagrams = show_diagrams and settings.show_diagrams
+        self.show_diagrams = (show_diagrams and settings.show_diagrams
+                              and settings.diagram_dict != "none")
         self.chord_style = ChordStyle(maj7_style=settings.maj7_style,
                                       minor_style=settings.minor_style,
                                       dim_style=settings.dim_style,
@@ -163,38 +194,57 @@ class Layout:
         self.warnings: list = []
         if nns and not (key or doc.key):
             first = next((b for b in doc.blocks
-                          if isinstance(b, ChordRow) and b.bars), None)
+                          if isinstance(b, LyricLine)
+                          or isinstance(b, ChordRow) and b.bars), None)
             if first is None or not first.key:
                 self.warnings.append(Warning(
                     line=first.line if first else 0, col=1,
                     message="Nashville numbers need a key; assuming C "
                             "(set 'key:' or add a [key] line)"))
+        self.bar_numbers = bar_numbers(doc.blocks, settings.bar_numbers)
+        self._chord_colors: dict = {}   # color_chords: chord -> index
         self.pages: list[Page] = []
         self.rows: list[RowInfo] = []
+        #: ``(prim, chord, line, width)`` per chord symbol (``chordshapes``)
+        self.chord_spots: list = []
         self._cur: Optional[Page] = None
         self._y = 0.0
         #: whether the current page has any real content yet (used to drop
         #: redundant page breaks that would otherwise produce blank pages)
         self._page_has_content = False
         self._cur_line = 0
+        #: the section being laid out and the index of the current block
+        self._section: Optional[SectionTitle] = None
+        self._idx = 0
+        #: whether a "+" also repeats the running section's title
+        self._cont_after_break = True
         self._footer_prims: list[Prim] = []
         #: whether the row currently being drawn asked for diagrams
         self._row_diagrams = False
         #: scale of the reference chord size; used for the measured offsets
         k = self.size["chord"] / 34.0
         self.k = k
+        #: large print grows chord diagrams too; S and XS keep their size
+        self.zoom = max(1.0, k)
         #: what the next block follows: None (page top), "row", "title",
         #: "text" or "other"; titles and text also leave their right edge
         self._above: Optional[str] = None
         self._above_right = 0.0
         #: ``(x0, x1)`` of every piece of the title or text above
         self._above_spans: list = []
+        self._above_ink: list = []
         #: right edge of the title box above (0 after a text line)
         self._above_box = 0.0
         self._above_volta = False
         self._overflow = False
         #: ``(rank, prims)`` of the marks around the row being drawn
         self._marks: list = []
+        #: text under the header rule ("" when off) and the room it takes
+        self.info = (info_line_text(self, source_key or key or doc.key or "")
+                     if settings.info_line else "")
+        self.info_h = self.size["annotation"] * 1.35 if self.info else 0.0
+        self._letters = (rehearsal_letters(doc.blocks)
+                         if settings.rehearsal_letters else {})
 
     def _row_key_pc(self, key: str) -> int:
         """Displayed tonic of a ``[A]`` key line (it transposes too)."""
@@ -276,7 +326,8 @@ class Layout:
 
     @property
     def bottom_limit(self) -> float:
-        return self.page_h - BOTTOM_MARGIN
+        first = self.credits and len(self.pages) <= 1
+        return self.page_h - BOTTOM_MARGIN - (CREDITS_HEIGHT if first else 0)
 
     # -- source spans ---------------------------------------------------
     @staticmethod
@@ -331,13 +382,50 @@ class Layout:
         if not self._fits(need) and need <= self._content_height():
             self._new_page()
             self._overflow = True
+            self._continue_section(self._idx, need)
             return True
         return False
+
+    def _continue_section(self, start: int, need: float = 0.0) -> None:
+        """Repeat a running section's title on the page just started."""
+        if not (self.s.turn_cues and self._section):
+            return
+        title = continued(self._section, self.doc.blocks[start:])
+        # never at the price of what had to fit on this page
+        if title and need + self.m["sect"] + self.m["lead"] \
+                <= self._content_height():
+            self._cur.head = self._transpose_text(title.text)
+            line = self._cur_line
+            self._draw_section(title, "section_cont", self._section)
+            self._cur_line = line
+
+    def _enter_section(self, section: SectionTitle) -> None:
+        self._section = section if section.text else None
+        if not self._page_has_content:
+            self._cur.head = self._transpose_text(section.text)
 
     def run(self) -> LayoutResult:
         self._mark_volta_continuations(self.doc.blocks)
         self._mark_section_delimiters(self.doc.blocks)
-        self._fit_pages()
+        start = self.m["row"], self.key_pc, list(self.warnings)
+
+        def fit(cont_after_break: bool) -> bool:
+            self.m["row"], self.key_pc = start[:2]
+            self.warnings = list(start[2])
+            self._cont_after_break = cont_after_break
+            return self._fit_pages()
+
+        if (not fit(True) and self.s.turn_cues
+                and any(isinstance(b, PageBreak) for b in self.doc.blocks)):
+            # rather no "(cont.)" after a "+" than a page more because of it
+            count = len(self.pages)
+            fit(False)
+            if len(self.pages) >= count:
+                fit(True)
+        if self.fill_page:
+            fill_page(self, start[2], start[1])
+        if self.s.color_chords:
+            alternate_changes.colour(self.pages, self.s)
         total = len(self.pages)
         for k, prim in enumerate(self._footer_prims):
             prim.text = page_number_text(k + 1, total, self.s.page_numbers)
@@ -357,10 +445,12 @@ class Layout:
         return LayoutResult(pages=self.pages, warnings=self.warnings,
                             rows=self.rows, metadata=metadata)
 
-    def _fit_pages(self) -> None:
+    def _fit_pages(self) -> bool:
         """Flow the chart.  When it spills over a page (between explicit
         ``+`` breaks), use the widest row pitch at which nothing does; if
-        even the tightest does not help, keep the default pitch."""
+        even the tightest does not help, keep the default pitch.
+
+        Returns whether nothing spilled."""
         natural = self.m["row"]
         key_pc, warnings = self.key_pc, list(self.warnings)
         done: dict = {}
@@ -380,7 +470,7 @@ class Layout:
             return fits
 
         if flow(natural):
-            return
+            return True
         pitches = []
         pitch = natural - ROW_STEP
         while pitch > ROW_MIN * self.k - 0.01:
@@ -388,7 +478,7 @@ class Layout:
             pitch -= ROW_STEP
         if not pitches or not flow(pitches[-1]):
             flow(natural)
-            return
+            return False
         lo, hi = 0, len(pitches) - 1         # pitches[hi] is known to fit
         while lo < hi:
             mid = (lo + hi) // 2
@@ -396,18 +486,31 @@ class Layout:
                 hi = mid
             else:
                 lo = mid + 1
-        flow(pitches[lo])
+        return flow(pitches[lo])
 
-    def _flow(self) -> None:
-        self._new_page()
-        blocks = self.doc.blocks
+    def _flow(self, blocks=None) -> None:
+        if blocks is None:
+            self._section = None
+            self._new_page()
+            self.meter = self.time_signature    # follows per-bar changes
+            songmap.draw(self)
+            if self.s.chord_legend and self.show_diagrams:
+                draw_chord_legend(self)
+            blocks = self.doc.blocks
         groups = self._repeat_groups(blocks)
         for idx, b in enumerate(blocks):
+            self._idx = idx
+            # (filling means one page, so nothing can split)
+            if self.s.keep_sections and not self.gaps:
+                keep_section(self, blocks, idx)
+            self._y += self.gaps.get(idx, 0.0)
             if isinstance(b, PageBreak):
                 # a break at the top of an empty page (first line, or two
                 # consecutive breaks) is redundant: never emit blank pages
                 if self._page_has_content:
                     self._new_page()
+                    if self._cont_after_break:
+                        self._continue_section(idx + 1)
             elif isinstance(b, ChordRow):
                 if b.key:
                     self.key_pc = self._row_key_pc(b.key)
@@ -415,31 +518,45 @@ class Layout:
                     self._break_before(
                         self._height_of(blocks, idx, groups[idx]))
                 chunks = self._row_chunks(b)
-                for chunk in chunks:
+                self.meter = next((bar.timesig for bar in reversed(b.bars)
+                                   if bar.timesig), self.meter)
+                for n, chunk in enumerate(chunks):
+                    if n:
+                        self._y += self.row_gap
                     # only the ink has to fit, not the room below it
                     self._break_before(
                         self._row_est_height(chunk) - self._row_tail())
+                    opened = chunk is chunks[0] and row_section(b)
+                    if opened:
+                        self._enter_section(opened)
                     self._draw_row(chunk)
             if isinstance(b, SectionTitle):
                 # keep the heading with its first content blocks; never leave
                 # a section title (or a single following line) orphaned
                 self._break_before(self._section_keep_height(blocks, idx))
+                self._enter_section(b)
                 self._draw_section(b)
             elif isinstance(b, TextLine):
                 if b.blank:
                     # an empty source line only spaces two text lines
                     if not b.gap or (idx + 1 < len(blocks) and isinstance(
-                            blocks[idx + 1], TextLine)):
+                            blocks[idx + 1], (TextLine, LyricLine))):
                         self._y += self._row_h(b)
                     continue
                 self._break_before(self._text_est_height(b)
                                    + TEXT_BOTTOM_MARGIN - BOTTOM_MARGIN)
                 self._draw_text(b)
+            elif isinstance(b, LyricLine):
+                inline_lyrics.draw(self, b)
             elif isinstance(b, TabRow):
                 self._break_before(tab_height(self.m, b.lines))
                 self._draw_tab(b)
                 self._y += tab_height(self.m, b.lines)
                 self._above = "other"
+            elif isinstance(b, strum.Strum):
+                strum.draw(self, b, strum.meter_after(blocks[idx + 1:],
+                                                     self.meter))
+                self._above = "strum"       # counts right down to its foot
             elif isinstance(b, Ruler):
                 self._break_before(self.m["ruler"])
                 self._draw_ruler(b)
@@ -503,7 +620,7 @@ class Layout:
         return self._y + h <= self.bottom_limit
 
     def _content_height(self) -> float:
-        return self.bottom_limit - self.m["content_top"]
+        return self.bottom_limit - self.m["content_top"] - self.info_h
 
     def _block_height(self, b) -> float:
         if isinstance(b, ChordRow) and b.bars:
@@ -512,8 +629,12 @@ class Layout:
             return self.m["sect"]
         if isinstance(b, TextLine):
             return self._text_est_height(b)
+        if isinstance(b, LyricLine):
+            return inline_lyrics.height(self, b)
         if isinstance(b, TabRow):
             return tab_height(self.m, b.lines)
+        if isinstance(b, strum.Strum):
+            return strum.height(self.k, b, self.meter)
         if isinstance(b, Ruler):
             return self.m["ruler"]
         return 0.0
@@ -679,18 +800,20 @@ class Layout:
     def _diagram_lift(self, row_shift: float) -> float:
         """How far inline diagrams move up to clear the row's volta,
         annotation or mark lane."""
-        return row_shift + self.m["row_off"] - 25.0 if row_shift else 0.0
+        return (row_shift + self.m["row_off"] - 25.0 * self.zoom
+                if row_shift else 0.0)
 
     def _diagram_raise(self, d, row_shift: float) -> float:
         """Distance of ``d`` above the usual place: the lane, plus any fret
         rows past the fourth so the grid never reaches the chord."""
-        rows = _plot(parse_frets(d.frets))[1]
+        rows = _plot(d.positions())[1]
         return self._diagram_lift(row_shift) \
-            + max(0, rows - 4) * 1.5 * self.INLINE_GAP
+            + max(0, rows - 4) * 1.5 * self.INLINE_GAP * self.zoom
 
     def _diagram_shift(self, d, row_shift: float) -> float:
         """Extra row height for inline diagrams: 40 pt on a plain row."""
-        return max(40.0, 73.0 + self._diagram_raise(d, row_shift)
+        return max(40.0 * self.zoom,
+                   73.0 * self.zoom + self._diagram_raise(d, row_shift)
                    - self.m["row_off"] - row_shift)
 
     def _item_diagram(self, it: Item, row_diagrams: Optional[bool] = None,
@@ -810,13 +933,14 @@ class Layout:
 
     # ------------------------------------------------------------------
     def _new_page(self) -> None:
-        p = Page(width=self.page_w, height=self.page_h)
+        p = Page(width=self.page_w, height=self.page_h, settings=self.s)
         self.pages.append(p)
         self._cur = p
         self._y = self.m["content_top"]
         self._page_has_content = False
         self._above = None
         self._draw_chrome(p)
+        self._y += self.info_h
 
     def _draw_chrome(self, p: Page) -> None:
         s = self.s
@@ -825,15 +949,36 @@ class Layout:
         self._draw_headline(p)
         self._draw_kicker(p)
         self._draw_tempo_kicker(p)
-        p.prims.append(Prim("line", self.margin, 46.9375,
-                            x2=self.rule_right, y2=46.9375,
+        rule = self.m["content_top"] - 3.0625   # under a taller headline
+        p.prims.append(Prim("line", self.margin, rule,
+                            x2=self.rule_right, y2=rule,
                             line_width=0.5, color=s.font_color,
                             meta={"role": "header_rule"}))
+        if self.credits and len(self.pages) == 1:
+            text, size = self._shrink(
+                self.credits, "footer", self.size["footer"] * 0.8,
+                self.content_right - self.staff_left, TEXT_FLOOR)
+            # one footer line up (20.5 pt from the bottom at M)
+            y = self.footer_y - 1.115 * self.size["footer"]
+            p.prims.append(Prim("text", self.staff_left, y,
+                                text=text, font="footer", size=size,
+                                color=s.font_color,
+                                meta={"role": "credits"}))
+        said = False                      # the info line shows it all
+        if self.info:
+            text, size = self._shrink(
+                self.info, "body", self.size["annotation"],
+                self.content_right - self.staff_left, TEXT_FLOOR)
+            p.prims.append(Prim(
+                "text", self.staff_left, rule + self.size["annotation"] * 1.15,
+                text=text, font="body", size=size, color=s.font_color,
+                meta={"role": "info_line"}))
+            said = text == self.info      # not if the end was cut off
         if s.footer:
             n = 1  # fixed up after the whole document is laid out
             fy = self.footer_y
             left = self.url or s.footer_url
-            capo = f"Capo {self.capo}" if self.capo else ""
+            capo = f"Capo {self.capo}" if self.capo and not said else ""
             if left:    # keep clear of the page number (or the date)
                 size = self.size["footer"]
                 if s.page_numbers != "off":
@@ -889,11 +1034,12 @@ class Layout:
         tw = self._headline_width(title, base)
         aw = self._headline_width(artist, base)
         size = base * min(1.0, avail / max(1.0, tw + aw))
-        if size < base * HEAD_FLOOR:
+        floor = min(base, 20.0) * HEAD_FLOOR  # large print truncates no sooner
+        if size < floor:
             # both truncate; the artist keeps at least 36% if it needs it
-            size = base * HEAD_FLOOR
-            share = min(aw * HEAD_FLOOR,
-                        max(avail * 0.36, avail - tw * HEAD_FLOOR))
+            size = floor
+            share = min(aw * size / base,
+                        max(avail * 0.36, avail - tw * size / base))
             artist = self._shrink(artist, "headline", size, share, 1.0)[0]
             title = self._shrink(title, "headline", size, avail - share,
                                  1.0)[0]
@@ -1008,7 +1154,8 @@ class Layout:
     # ------------------------------------------------------------------
     # Blocks
     # ------------------------------------------------------------------
-    def _draw_section(self, b: SectionTitle) -> None:
+    def _draw_section(self, b: SectionTitle, role: str = "section",
+                      of: Optional[SectionTitle] = None) -> None:
         self._page_has_content = True
         self._cur_line = b.line
         text = self._transpose_text(b.text)
@@ -1021,11 +1168,19 @@ class Layout:
         elif style == "italic":
             font = "section_italic"
         font = self._style_font(b.style, font)
+        bold = font == "section_bold"
+        # a rehearsal letter has its own box, left of the title's
+        letter = self._letters.get(id(of or b), "")  # "(cont.)" keeps it
+        letter_w = pre = 0.0
+        if letter:
+            letter_w = max(size * (1.35 if bold else 1.32), self._text_width(
+                letter, "section_bold", size) + 8.0)
+            pre = letter_w + 4.0
         # boxes and columns are sized by the bold width, whatever the style
         wide = max(("section_bold", font),
                    key=lambda f: self._text_width(text, f, size))
         text, size = self._shrink(text, wide, size,
-                                  self.staff_width - 14.0, TEXT_FLOOR)
+                                  self.staff_width - 14.0 - pre, TEXT_FLOOR)
         bw = self._bold_width(text, font, size)
         tw = self._text_width(text, font, size)
         # the box sits in its column (SPEC 1.3): left, centre or right
@@ -1035,16 +1190,24 @@ class Layout:
         elif b.box == 1:
             w = bw + 4.0
             box_left = self.staff_left + 265.8 / 533.28 * (
-                self.text_right - self.staff_left) - w / 2.0
+                self.text_right - self.staff_left) - (pre + w) / 2.0
         else:
             w = bw + 4.0
-            box_left = self.text_right + 1.16 - w
+            box_left = self.text_right + 1.16 - w - pre
         top = self._y + self.m["sect_box_top"]
-        y = self._title_box(box_left, top, w, size, font == "section_bold",
-                            {})
+        start = len(self._cur.prims)
+        if letter:
+            meta = {"line": b.line, "role": "rehearsal_letter"}
+            y = self._title_box(box_left, top, letter_w, size, bold, meta)
+            self._styled_text(
+                box_left + (letter_w - self._text_width(
+                    letter, "section_bold", size)) / 2.0,
+                y, letter, "section_bold", size, "", dict(meta))
+            box_left += pre
+        y = self._title_box(box_left, top, w, size, bold, {})
         first_text = len(self._cur.prims)
         self._styled_text(box_left + (w - tw) / 2.0, y, text, font, size,
-                          b.style, {"line": b.line, "role": "section"})
+                          b.style, {"line": b.line, "role": role})
         # inline text uses the text columns, the title taking its own
         inline_font = self._style_font(b.style, "body")
         inline_size = self.size["section"]
@@ -1053,7 +1216,7 @@ class Layout:
         widths = [self._bold_width(c, inline_font, inline_size) if c else 0.0
                   for c in cols]
         widths += [0.0] * (b.box + 1 - len(widths))
-        widths[b.box] = bw
+        widths[b.box] = pre + bw
         xs = self._column_xs(widths)
         region_left = box_left + w + 10.0
         for k, inline in enumerate(cols):
@@ -1073,13 +1236,14 @@ class Layout:
                              (self.staff_left + self.text_right - tw) / 2.0)
                 region_left = tx + tw + 10.0
             self._styled_text(tx, y, text_in, inline_font, size_in, b.style,
-                              {"line": b.line, "role": "section_inline"})
+                              {"line": b.line, "role": "section_inline",
+                               "part": k})
         title_color = self._chord_color(Item(color=b.color))
         for p in self._cur.prims[first_text:]:
             p.color = title_color
         self._above = "title"
         self._above_box = box_left + w
-        self._above_right = self._text_edge(first_text - 1)
+        self._above_right = self._text_edge(start)
         self._y += self.m["sect"]
 
     def _text_edge(self, start: int) -> float:
@@ -1089,6 +1253,10 @@ class Layout:
             (p.x, p.x + (p.width if p.kind == "rect" else
                          self._text_width(p.text, p.font, p.size)))
             for p in self._cur.prims[start:]]
+        from .testing import prim_bbox
+        self._above_ink = [prim_bbox(p, self.s)
+                           for p in self._cur.prims[start:]
+                           if p.kind == "text" and p.text]
         return max((x1 for _x0, x1 in self._above_spans), default=0.0)
 
     def _bold_width(self, text: str, font: str, size: float) -> float:
@@ -1333,7 +1501,7 @@ class Layout:
         boxes = self._text_boxes(cols, font, size)
         y0 = self._y + self.m["text_off"]
         max_extra = 0.0
-        for (c, (x, width, align)) in zip(cols, boxes):
+        for part, (c, (x, width, align)) in enumerate(zip(cols, boxes)):
             if not c:
                 continue
             txt = self._transpose_text(c)
@@ -1352,7 +1520,7 @@ class Layout:
                 if k:
                     lx += indent if align == "left" else 0.0
                 self._styled_text(lx, y0 + k * line_h, line, font, s,
-                                  b.style, {"line": b.line})
+                                  b.style, {"line": b.line, "part": part})
             max_extra = max(max_extra, max(0, len(lines) - 1) * line_h)
         self._above_right = self._text_edge(start)
         self._y += self.m["text"] + max_extra
@@ -1442,6 +1610,8 @@ class Layout:
             if it.chord is not None and it.chord.nc:
                 widths.append(self._text_width("N.C.", "chord",
                                                 self.size["nc"]))
+            elif it.multirest:
+                widths.append(0.0)         # it fills the cell, see _bar_layout
             elif it.rest:
                 # a dot follows a space: 13.498 pt more at M
                 widths.append((_RESTS[it.rest.rstrip(".")] + (
@@ -1532,7 +1702,7 @@ class Layout:
         items = bar.items or [Item()]
         widths = self._bar_item_widths(bar)
         total = sum(widths)
-        pads = [2.0 if it.chord is not None and it.chord.bass else 0.0
+        pads = [2.0 if it.chord is not None and self.chord_of(it).bass else 0.0
                 for it in items]
         if len(items) > 1:
             lead, spacers = 1, len(items) + 1
@@ -1592,6 +1762,80 @@ class Layout:
                   for _ in slots]
         return widths, [self.grid_left + c * w for c, w in enumerate(widths)]
 
+    @cached_property
+    def _mark_log(self) -> tuple[list, dict]:
+        """Every ``!mark`` of the chart, and how many precede each bar."""
+        marks: list = []
+        start: dict = {}
+        for block in self.doc.blocks:
+            for bar in getattr(block, "bars", []):
+                start[id(bar)] = len(marks)
+                marks += [m for it in bar.items for m in it.marks]
+        return marks, start
+
+    def _draw_marks(self, slots: list, bar_layout: list, info: RowInfo,
+                    y: float) -> float:
+        """Call the draw function of every ``!mark`` met so far; returns the
+        extra row height for what went below the bars."""
+        log, start = self._mark_log
+        if not log or not bar_layout:
+            return 0.0
+        spots = [Spot(m, tx, tx + width * scale, x0, x0 + w)
+                 for c, x0, w, scale, item_xs in bar_layout
+                 for it, tx, width in zip(slots[c].items, item_xs,
+                                          self._bar_item_widths(slots[c]))
+                 for m in it.marks]
+        first = start[id(slots[bar_layout[0][0]])]
+        before, later = log[:first], log[first + len(spots):]
+        used = {DRAW.get(m.name) for m in before + [s.mark for s in spots]}
+        size = self.size["chord"]
+        foot = self._barline_geom(y)[0] + self._barline_geom(y)[1]
+        meta = {"role": "mark", "line": self._cur_line,
+                "row": len(self.rows) - 1}
+        placed: list = []               # ink boxes of the lane below
+        # in DRAW order, so that every row stacks them the same way
+        for draw in dict.fromkeys(DRAW.values()):
+            if draw not in used:
+                continue
+            lanes: dict = {"above": [], "below": [], "on": []}
+
+            def add(kind, x, y, lane="above", **fields):
+                prim = Prim(kind, x, y,
+                            **{"color": self.s.font_color, **fields})
+                if kind == "text" and not prim.text:
+                    return              # ``!box`` without an argument
+                prim.meta = {**meta, **prim.meta}
+                lanes[lane].append(prim)
+                self._cur.prims.append(prim)
+
+            draw(MarkRow(add, spots, before, later, info.bars, info.left,
+                         info.right, self._barline_geom(y)[0],
+                         y + 0.25 * size, self.k, self,
+                         [slots[c] for c, *_ in bar_layout]))
+            # above: stacked with the other marks of the row by _settle;
+            # prims with a meta "stack" move with that stack only
+            stacks: dict = {}
+            for prim in lanes["above"]:
+                stacks.setdefault(prim.meta.get("stack"), []).append(prim)
+            # a mark on its own chord stays on it: under the alternates (0.5)
+            self._marks += [(4 if at is None else 0.4, g)
+                            for at, g in stacks.items()]
+            self._marks.append((0, lanes["on"]))
+            boxes = [self._ink(p) for p in lanes["below"]]
+            drop = max([0.0] + [b[3] + 2.0 * self.k - a[1]
+                                for a in boxes for b in placed
+                                if a[0] < b[2] and b[0] < a[2]])
+            self._move(lanes["below"], drop)
+            boxes = [(a, b + drop, c, d + drop) for a, b, c, d in boxes]
+            if boxes and "rhythm" in lanes["below"][0].meta:
+                # one strip across the row: dynamics and hairpins go under it,
+                # level with each other, not between its notes
+                boxes = [(info.left, min(b[1] for b in boxes),
+                          info.right, max(b[3] for b in boxes))]
+            placed += boxes
+        deep = max((box[3] for box in placed), default=foot) - foot
+        return deep + 3.0 * self.k if deep > 0 else 0.0
+
     def _draw_row(self, row: ChordRow) -> None:
         if row.bars or row.float_left or row.float_right:
             self._page_has_content = True
@@ -1632,7 +1876,7 @@ class Layout:
             # chords hang from the same top
             chord_y = y + base * (0.009 - 1.05 * (1.0 - scale))
             # diagrams sharing a bar narrow so that they stay apart
-            gap = self.INLINE_GAP
+            gap = self.INLINE_GAP * self.zoom
             strings = max((len(parse_frets(d.frets)) for d in
                            map(self._item_diagram, items) if d), default=0)
             if strings > 1 and len(items) > 1:
@@ -1648,6 +1892,10 @@ class Layout:
                 self._draw_marker(bar.end_marker, "end", x0, y, w)
             if bar.timesig:
                 self._draw_timesig(bar, x0, y, outside=c == 0)
+            if bar.alternate:
+                # level across the row: shrunk chords hang from this same top
+                alternate_changes.draw(self, bar, x0, w, item_xs[0],
+                                       y + base * 0.009)
             if bar.tie_over:
                 # centred on the bar line, sitting on its top end
                 self._draw_tie(x0 + w - 8.15 * self.k,
@@ -1662,11 +1910,14 @@ class Layout:
         info.volta_spans = self._draw_voltas(slots, xs, widths, y)
         self._draw_repeat_labels(row, slots, xs, widths, y)
         self._draw_floats(row, slots, y, info.left, info.right)
+        below = self._draw_marks(slots, bar_layout, info, y)
         over = self._settle(y, row_shift + diagram_shift)
         if over:
             self._move(self._cur.prims[first_prim:], over)
             shift += over
-        self._y += self.m["row"] + shift
+        if occ and self.bar_numbers:
+            draw_bar_number(self, slots[occ[0]], info.left, y + over)
+        self._y += self.m["row"] + shift + below
         info.bottom = self._y
         self._above = "row"
         self._above_volta = any(bar.volta for bar in row.bars)
@@ -1689,6 +1940,9 @@ class Layout:
             if len(items) == 1 and items[0].simile is not None:
                 item_xs = [xs[c] if items[0].simile_wide else xs[c] + (
                     widths[c] - _SIMILE_W[False] * self.k) / 2.0]
+            elif items[0].multirest:
+                item_xs = [xs[c] + multirest.margin(self, bar, widths[c],
+                                                    c == 0)]
             bar_layout.append((c, xs[c], widths[c], scale, item_xs))
             for it, tx in zip(items, item_xs):
                 if it.annotation:
@@ -1741,6 +1995,7 @@ class Layout:
             info.bars = [(xs[c], xs[c] + widths[c]) for c in occ]
             info.bar_sources = [self._bar_span(slots[c], row.line)
                                 for c in occ]
+            info.length = sum(slots[c].length for c in occ)
             info.left = info.edges[0]
             self._barline(xs[occ[0]], y, row, slots, occ[0], info)
             for c in occ[1:]:
@@ -1776,7 +2031,11 @@ class Layout:
     def _ink(self, p: Prim) -> tuple:
         """``(x0, y0, x1, y1)`` of a mark's ink (tighter than its font box)."""
         from .testing import prim_bbox
-        if p.kind != "text":
+        if p.meta.get("role") == "mark":
+            # check_layout's box, with air: what it meets is measured by ink
+            x0, y0, x1, y1 = prim_bbox(p, self.s)
+            return (x0, y0 - 3.0 * self.k, x1, y1)
+        if p.kind != "text" or p.parts:
             return prim_bbox(p, self.s)
         w = self._text_width(p.text, p.font, p.size)
         x = p.x - w * {"left": 0.0, "center": 0.5, "right": 1.0}[p.align]
@@ -1789,8 +2048,10 @@ class Layout:
             p.y += dy
             if p.kind == "line":
                 p.y2 += dy
-            if p.points:
+            if p.kind == "path":
                 p.points = [[(x, y + dy) for x, y in c] for c in p.points]
+            elif p.points:              # poly, polyline
+                p.points = [(x, y + dy) for x, y in p.points]
             if "cy" in p.meta:
                 p.meta["cy"] += dy
 
@@ -1803,12 +2064,17 @@ class Layout:
         the ``room`` already added above it.
         """
         placed: list = []
+        columns: list = []      # marks and alternates, down to the chords
         for rank, prims in sorted(self._marks, key=lambda m: m[0]):
             boxes = [self._ink(p) for p in prims]
             lift = 0.0
             while rank:
                 # touching by less than 0.5 pt is not a collision
-                need = [a[3] - lift - b[1] for a in boxes for b in placed
+                # an ending brackets the marks of its bars: its lines go
+                # over them all, never into a gap under one
+                need = [a[3] - lift - b[1] for p, a in zip(prims, boxes)
+                        for b in (placed + columns if p.meta.get("role")
+                                  in ("volta", "volta_tick") else placed)
                         if a[0] < b[2] - 0.5 and b[0] < a[2] - 0.5
                         and a[1] - lift < b[3] - 0.5
                         and b[1] < a[3] - lift - 0.5]
@@ -1818,14 +2084,35 @@ class Layout:
             if lift:
                 self._move(prims, -lift)
             placed += [(a, b - lift, c, d - lift) for a, b, c, d in boxes]
+            columns += [(a, b - lift - 1.0, c, float("inf"))
+                        for p, (a, b, c, _d) in zip(prims, boxes)
+                        if p.meta.get("role") in ("mark", "alternate")]
         below = self._above in ("title", "text")
         top = self._barline_geom(y)[0] - self._gap() - room
+        # a strum pattern counts right down to its foot; a ruler is a line
+        # there too, which only the newer marks can reach
+        if self._above == "strum" or self._above == "other" and any(
+                p.meta.get("role") in ("mark", "alternate")
+                for _rank, prims in self._marks for p in prims):
+            top = self._row_top
         over = max([0.0] + [
             top - y0 for x0, y0, x1, _y1 in placed if not below or any(
                 x0 < right + 4.0 * self.k and left - 4.0 * self.k < x1
                 for left, right in self._above_spans)])
         # pushed further than the lanes foresaw: leave a little air too
-        return over + 2.0 * self.k if over else 0.0
+        shift = over + 2.0 * self.k if over else 0.0
+        if below:
+            # descenders reach further down than the gap allows for: a text
+            # still met after that shift pushes the row on
+            from .testing import _overlap, prim_bbox
+            hit = max([0.0] + [
+                a[3] - b[1] - shift for _rank, prims in self._marks
+                for p in prims if p.kind == "text" and p.text
+                for b in [prim_bbox(p, self.s)]
+                for a in self._above_ink
+                if _overlap(a, (b[0], b[1] + shift, b[2], b[3] + shift), 1.0)])
+            shift += hit + 2.0 * self.k if hit else 0.0
+        return shift
 
     def _draw_floats(self, row: ChordRow, slots: list, y: float,
                      left_edge: float,
@@ -1841,13 +2128,18 @@ class Layout:
         chord = self.size["chord"]
         if row.key and not getattr(row, "_visual_tail", False):
             # a ``[A]`` key line: label in the left margin, by the bar top
+            # large print draws it above the bars, not just in the margin
+            width = left_edge - 5.84 if self.zoom == 1.0 else 4.0 * chord
             key, ks = self._shrink(
                 "[" + self._transpose_text("[" + row.key + "]") + "]", "body",
-                self.size["text"] + 2.0, max(1.0, left_edge - 5.84), 0.5)
+                self.size["text"] + 2.0, max(1.0, width), 0.5)
             start = len(self._cur.prims)
-            self._styled_text(3.84, y - chord * 0.73, key, "body", ks, "",
-                              {"line": row.line})
-            self._mark(0, start)
+            # in large print it would cover the opening bar line: sit above
+            up = 0.73 if self.zoom == 1.0 else 0.93
+            self._styled_text(3.84, y - chord * up, key, "body", ks, "",
+                              {"line": row.key_line, "role": "key_label"})
+            # raised in large print, it moves on up clear of a push or fermata
+            self._mark(0 if self.zoom == 1.0 else 8, start)
         size = self.size["text"]
         base = y - chord * 0.36 + size * 0.35
         if row.float_left:
@@ -1886,7 +2178,8 @@ class Layout:
                 if not boxed:
                     x += 2.84
             start = len(self._cur.prims)
-            self._float_text(x, by, w, txt, font, s, style, boxed, row.line)
+            self._float_text(x, by, w, txt, font, s, style, boxed,
+                             row.float_left_line)
             self._mark(6, start)
         if row.float_right:
             txt = self._transpose_text(row.float_right)
@@ -1906,7 +2199,7 @@ class Layout:
             w = self._bold_width(txt, font, s)
             start = len(self._cur.prims)
             self._float_text(right - w - pad, by, w, txt, font, s, style,
-                             boxed, row.line)
+                             boxed, row.float_right_line)
             self._mark(6, start)
 
     def _float_text(self, x: float, y: float, width: float, txt: str,
@@ -2094,6 +2387,10 @@ class Layout:
                               self._row_baseline, it)
             self._tag_prims(start, src)
             return
+        if it.multirest:
+            self._draw_multirest(it, tx, 2 * bar_x0 + bar_w - tx, y)
+            self._tag_prims(start, src)
+            return
         if it.rest and not text:
             self._draw_rest(tx, y, it, self.k * scale)
             self._tag_prims(start, src)
@@ -2126,8 +2423,10 @@ class Layout:
                                             font="chord", size=chordsize,
                                             color=col, meta=meta,
                                             parts=parts))
+                self.chord_spots.append((self._cur.prims[-1], self.chord_of(it),
+                                         self._cur_line, cw))
                 if self._item_diagram(it) is None:
-                    self._voicing_marks(it.chord, tx, y - chordsize * 0.97,
+                    self._voicing_marks(self.chord_of(it), tx, y - chordsize * 0.97,
                                         col)
         if it.bracket_close:
             self._cur.prims.append(Prim("text", tx + cw + self._text_width(
@@ -2150,6 +2449,8 @@ class Layout:
         if d is not None:
             mark = len(self._cur.prims)
             self._inline_diagram(d, diagram_x, y, diagram_gap)
+            if self.s.color_chords:
+                self._color_shape(mark, col)
             self._mark(7, mark)
         self._tag_prims(start, src)
 
@@ -2187,6 +2488,21 @@ class Layout:
                                         height=2.55 * k, color=col,
                                         fill=True, line_width=0,
                                         meta={"role": "simile_dot"}))
+
+    def _draw_multirest(self, it: Item, x0: float, x1: float,
+                        y: float) -> None:
+        col = self._chord_color(it)
+        meta = {"role": "multirest", "rest": it.rest,
+                "row": len(self.rows) - 1, "line": self._cur_line}
+        for px, py, w, h in multirest.shapes(x0, x1, y, self.k):
+            self._cur.prims.append(Prim("rect", px, py, width=w, height=h,
+                                        color=col, fill=True, line_width=0,
+                                        meta=dict(meta)))
+        number, size = str(it.multirest), 19.0 * self.k
+        self._cur.prims.append(Prim(
+            "text", (x0 + x1 - self._text_width(number, "chord", size)) / 2.0,
+            y - 16.0 * self.k, text=number, font="chord", size=size,
+            color=col, meta=dict(meta)))
 
     def _draw_rest(self, x: float, y: float, it: Item, k: float) -> None:
         """An engraved rest whose ink starts at the beat."""
@@ -2371,7 +2687,7 @@ class Layout:
         }[sym]
         name, code = (("segno", symbols.SEGNO) if sym.startswith("segno")
                       else ("coda", symbols.CODA))
-        box = (x + dx * k, top + dy * k, w * k, h * k)
+        box = (max(PAGE_INSET, x + dx * k), top + dy * k, w * k, h * k)
         self._symbol(symbols.glyph(code), *box, col,
                      {"role": name, "cx": box[0] + box[2] / 2,
                       "cy": box[1] + box[3] / 2})
@@ -2455,7 +2771,8 @@ class Layout:
         all grids of a row start 65 pt above the baseline."""
         width, _h = diagram_extent(d, gap)
         x0 = min(float(int(x + 14.17)), self._cur.width - PAGE_INSET - width - 4.0)
-        top = y - 70.65 - self._diagram_raise(d, self._row_diagram_lane)
+        top = (y - 70.65 * self.zoom
+               - self._diagram_raise(d, self._row_diagram_lane))
         self._diagram_prims(d, x0, top, gap)
 
     def _voicing_marks(self, ch, x: float, y: float, col: str) -> None:
@@ -2480,11 +2797,21 @@ class Layout:
         literal name in bold sans, drawn where the line stands."""
         if not self.show_diagrams:
             return
-        gap = self.ROW_GAP
+        z = self.zoom
+        gap = self.ROW_GAP * z
         pitch = min(114.0, (self.staff_width - 72.0) / 4.0)
-        title = 15.0
+        title = 15.0 * z
         drawn = []
+        seen = set()
         for name, d in b.entries:
+            if self.simplify:
+                simpler = self._simpler_name(name)
+                if simpler != name:
+                    name, d = simpler, None
+                shape = (name, d.frets if d else "")
+                if shape in seen:           # ``C Cmaj7`` is one shape now
+                    continue
+                seen.add(shape)
             if d is None:
                 d = _defined(self.doc, name, b.line)
                 if d is None:
@@ -2494,36 +2821,69 @@ class Layout:
                     if ch is not None:
                         d = get_diagram(self.doc, self.s,
                                         replace(ch, marks=marks), b.line)
+            if isinstance(d, DiagramDef):
+                d = row_diagram(self.s, name, d)
             if d is not None and d.frets:
                 drawn.append((name, d))
         self._cur_line = b.line
         for k in range(0, len(drawn), 5):
             chunk = drawn[k:k + 5]
             # 85 pt per row; deep shapes need more to clear the next title
-            row_h = max(85.0, max(
-                diagram_extent(d, gap)[1] + (16.5 if d.fingering else 12.0)
+            row_h = max(85.0 * z, max(
+                diagram_extent(d, gap)[1] + (16.5 if d.fingering else 12.0) * z
+                + (3.5 * z if d.dots else 0.0)
                 for _n, d in chunk))
             self._break_before(row_h)
             self._page_has_content = True
-            top = self._y + 28.0                       # top fret line
+            top = self._y + 28.0 * z                   # top fret line
             for j, (name, d) in enumerate(chunk):
                 x = self.staff_left + 17.16 + j * pitch
                 half = self._text_width(name, DIAGRAM_FONT, title) / 2.0
+                col = self.s.font_color
+                if self.s.color_chords:
+                    # the title is literal, so is the chord it is coloured as
+                    ch = parse_chord(name.rstrip("'"), self.s.german_read())
+                    if ch is not None and not ch.nc:
+                        col = chord_color(self._chord_colors, ch,
+                                          self.s.canvas_color)
                 self._cur.prims.append(Prim(
-                    "text", max(x + 17.5, PAGE_INSET + half), top - 9.6,
+                    "text", max(x + 17.5, PAGE_INSET + half), top - 9.6 * z,
                     text=name, font=DIAGRAM_FONT, size=title,
-                    color=self.s.font_color, align="center",
+                    color=col, align="center",
                     meta={"role": "diagram_title", "line": b.line}))
-                self._diagram_prims(d, x, top - gap * 0.9, gap)
+                # bass marks open notes above the nut: keep them off the title
+                drop = 3.5 * z if d.dots else 0.0
+                mark = len(self._cur.prims)
+                self._diagram_prims(d, x, top - gap * 0.9 + drop, gap)
+                if col != self.s.font_color:
+                    self._color_shape(mark, col)
             self._y += row_h
+
+    def _simpler_name(self, name: str) -> str:
+        """A ``//`` row entry under ``--simplify``."""
+        ch = parse_chord(name.rstrip("'"), self.s.german_read())
+        if ch is None:
+            return name
+        simpler = simplify_chord(ch, self.simplify)
+        return name if simpler is ch else simpler.text(
+            german=self.s.german_read())
 
     def _diagram_prims(self, d, x: float, y: float, gap: float) -> None:
         diagram_prims(self._cur.prims, d, x, y, gap)
 
+    def _color_shape(self, start: int, col: str) -> None:
+        """Give the dots and barres drawn since ``start`` their chord's
+        colour; the grid stays neutral."""
+        for p in self._cur.prims[start:]:
+            if p.kind in ("circle", "rect"):
+                p.color = col
+
     # ------------------------------------------------------------------
     def chord_of(self, it: Item) -> Optional[Chord]:
-        """The chord of ``it`` with the requested transposition applied."""
-        return None if it.chord is None else self._transposed(it.chord)
+        """The chord of ``it`` as printed: transposed, then simplified."""
+        if it.chord is None:
+            return None
+        return simplify_chord(self._transposed(it.chord), self.simplify)
 
     def _transposed(self, ch: Chord) -> Chord:
         force = self.prefer_flats is not None
@@ -2558,7 +2918,12 @@ class Layout:
 
     def _chord_color(self, it: Item) -> str:
         col = it.color
-        if not col or not self.s.color_palette:
+        if (not col or not self.s.color_palette
+                or (col == "0" and it.color_permanent)):
+            # no pN mark (or ``P0``): the chord's own colour, if asked for
+            if self.s.color_chords and it.chord and not it.chord.nc:
+                return chord_color(self._chord_colors, self.chord_of(it),
+                                   self.s.canvas_color)
             return self.s.font_color
         if col == "0":
             return self.s.font_color

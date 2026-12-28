@@ -1,0 +1,60 @@
+---
+title: Rhythm and Band Cues
+artist: chordc demo 3 of 5
+kicker: When and how to play it
+key: Am
+time: 4/4
+tempo: 112
+tags: demo, rhythm
+---
+
+# Export, MIDI turns any chart into a backing track, with or without a click.
+
+: Beats, rests and time
+- Commas are beats.  r1 r2 r4 r8 r16 are rests; a dot makes one longer.
+Am,,, C,, F,G, r1 ,,,,
+r2_Am r4_r4_F r2._G r8_r16_C
+- A capital R rests for many bars. A time signature stands before its bar.
+R8 3:4 Am G 4:4 F
+
+: Around the chord
+- Push (8th and 16th), tie, diamond, fermata, optional group
+<Am <<F G^ G
+- The tie can also stand alone.
+C ^ C
+Am diamond F fermata [C G]
+- <> is short for diamond.
+Am <> F
+- !accent  !marcato  !stacc
+Am !accent F !marcato G !stacc C
+- !stop  !choke
+Am F !stop G !choke C
+
+: Loud and soft
+- Dynamics stand under the bar: !pp !p !mp !mf !f !ff !sfz
+!pp Am !p F !mp C !mf G
+!f Am !ff F !sfz C G
+- Grow with !< and fade with !> up to a dynamic or !end.
+!p !< Am F C !f G
+!> Am F !end C G
+
+: Band cues
+- !fill !build !break !hits, or your own words in quotes
+Am !fill F !build C !break G
+Am !hits F !"drums out" C !break"back to [Am]" G
+- !span puts a bracket over bars, until !endspan
+!span"guitar solo" Am F C G !endspan
+
+: Rhythm
+- !rhythm writes the hits of a bar: 1 2 4 8 16, r rest, dot, ~ tie
+Am !rhythm"8 8 4 r4 4" F !rhythm"4. 8 2" C !rhythm"8 16 16 4 2~" G !rhythm"~4 4 2"
+- STRUM: D down, U up, x mute, - nothing, > accent
+STRUM >D - D U - U x U   # a note to yourself may follow
+
+: Tab
+- TAB is an empty staff to write on. TAB1 to TAB7 choose how many lines.
+-
+TAB
+TAB4
+TAB1
+- Next: demo 4, the shape of a song.

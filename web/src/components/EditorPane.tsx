@@ -4,6 +4,7 @@ import { useEditor } from "../app/store";
 import { CodeMirrorEditor } from "../editor/CodeMirrorEditor";
 import { InsertSheet, SourceContextMenu } from "./SourceContextMenu";
 import { KeyRow } from "../editor/KeyRow";
+import { Outline } from "./Outline";
 import { useTouch } from "../lib/touch";
 import { describeDraftAge } from "../autosave/autosave";
 
@@ -21,6 +22,9 @@ function Welcome() {
         <div className="chart-start-actions">
           <button type="button" className="button primary" onClick={() => editor.setNewChartOpen(true)}>
             New chart
+          </button>
+          <button type="button" className="button" onClick={() => editor.setDemosOpen(true)}>
+            Demo sheets
           </button>
           <button type="button" className="button" onClick={() => editor.setOptionsOpen(true)}>
             App settings
@@ -94,6 +98,7 @@ export function EditorPane() {
       {tab ? (
         <>
           <DraftBanner key={tab.id} tab={tab} />
+          <Outline key={`outline-${tab.id}`} />
           <div
             className="editor-body"
             onContextMenu={(event) => {

@@ -4,20 +4,23 @@ import type { Compilation, LibraryResponse } from "./api/types";
 import { parseRoute, routeHash, type Route } from "./app/route";
 import { useEditor } from "./app/store";
 import { replaceHash } from "./lib/backClose";
+import { inRunningOrder } from "./lib/setBreaks";
 import { isTouch } from "./lib/touch";
 import { browserHost } from "./lib/host";
 import { errorMessage } from "./app/toasts";
 import { HomeScreen } from "./components/HomeScreen";
-import { useLibraryProgress } from "./components/home/parts";
 import { ToastHost } from "./components/ToastHost";
 import { TopBar } from "./components/TopBar";
 import { SplitView } from "./components/SplitView";
 import { StatusBar } from "./components/StatusBar";
 import { AppSettingsWindow } from "./components/AppSettingsWindow";
 import { NewChartDialog } from "./components/NewChartDialog";
+import { DemoDialog } from "./components/DemoDialog";
 import { ConflictDialog } from "./components/ConflictDialog";
+import { QuickSwitcher } from "./components/QuickSwitcher";
 import { DriveDialogs, DriveFatalActions } from "./components/StorageDialog";
 import { CompilationEditDialog } from "./components/CompilationEditDialog";
+import { CommandPalette } from "./components/CommandPalette";
 import { SongViewer } from "./viewer/SongViewer";
 import type { SongSet } from "./viewer/types";
 import { wrapShift } from "./viewer/useSong";
@@ -35,49 +38,28 @@ function folderSet(library: LibraryResponse, path: string): SongSet {
   };
 }
 
-/** The set for a reload or a direct link into a compilation, by title. */
+/** The set for a reload or a direct link into a compilation, in its set order. */
 function compilationSet(library: LibraryResponse, book: Compilation): SongSet {
   const members = new Set(book.charts);
   return {
     label: book.name,
     compilation: book.id,
-    charts: library.charts
-      .filter((chart) => members.has(chart.path))
-      .sort((a, b) => a.title.localeCompare(b.title)),
+    order: book.charts,
+    charts: inRunningOrder(library.charts.filter((chart) => members.has(chart.path)), book.charts),
+    breaks: book.breaks,
   };
 }
 
 /** A song about to be edited from a compilation that only refers to it. */
 type EditQuestion = { path: string; title: string; id: string; name: string };
 
-/** Blank for a moment so a fast start never flashes; explains itself if slow. */
 function LoadingScreen() {
-  const [stage, setStage] = useState(0);
-  const progress = useLibraryProgress();
-  useEffect(() => {
-    const timers = [setTimeout(() => setStage(1), 300), setTimeout(() => setStage(2), 8000)];
-    return () => timers.forEach(clearTimeout);
-  }, []);
-
   return (
     <div className="loading-screen" data-testid="app-loading" role="status">
-      {stage > 0 && (
-        <div className="loading-content">
-          <p className="wordmark">chordc</p>
-          <p className="muted">{progress || "Opening your library…"}</p>
-          {stage > 1 && !progress && (
-            <div className="loading-slow">
-              <p className="muted">
-                This is taking longer than usual.{" "}
-                {browserHost ? "Reload to try again." : "Check that chordc is still running, then reload."}
-              </p>
-              <button type="button" className="button" onClick={() => window.location.reload()}>
-                Reload
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      <div className="loading-content">
+        <p className="wordmark">chordc</p>
+        <p className="muted">Loading…</p>
+      </div>
     </div>
   );
 }
@@ -172,6 +154,8 @@ function Shell() {
           return {
             label: member?.name ?? set.label,
             compilation: set.compilation,
+            order: member?.charts,
+            breaks: set.breaks && member?.breaks,
             charts: set.charts.flatMap((c) =>
               members && !members.has(c.path) ? [] : (fresh.get(c.path) ?? []),
             ),
@@ -323,6 +307,21 @@ function Shell() {
     />
   );
 
+  /** A song found with Ctrl+K: from a sheet it stays in the set it belongs to. */
+  const openFound = (path: string, edit: boolean, library: LibraryResponse) => {
+    const set = viewPath !== null && songSet?.charts.some((c) => c.path === path) ? songSet : null;
+    if (edit) {
+      return void (set?.compilation ? editFromCompilation(path, set) : editSong(path));
+    }
+    // Set here, so the viewer is not swapped for a loading screen.
+    if (!set) setSongSet(folderSet(library, path));
+    const to: Route = { screen: "view", path, in: set?.compilation };
+    if (viewPath === null || !isTouch()) return show(to);
+    setRoute(to);
+    replaceHash(routeHash(to));
+  };
+  const switcher = <QuickSwitcher onPick={openFound} />;
+
   if (route.screen === "view") {
     const { path } = route;
     return (
@@ -332,6 +331,7 @@ function Shell() {
             path={path}
             set={songSet}
             shift={shifts[path] ?? 0}
+            shifts={shifts}
             onShift={(next) => setShifts((all) => ({ ...all, [path]: wrapShift(next) }))}
             onSelect={(next) => {
               const to: Route = { screen: "view", path: next, in: route.in };
@@ -349,6 +349,7 @@ function Shell() {
           <LoadingScreen />
         )}
         {editDialog}
+        {switcher}
         <AppSettingsWindow />
         <ConflictDialog />
         <DriveDialogs />
@@ -370,11 +371,13 @@ function Shell() {
           onEditInCompilation={(path, set) => void editFromCompilation(path, set)}
         />
         {editDialog}
+        {switcher}
         <AppSettingsWindow />
         <NewChartDialog />
+        <DemoDialog />
         <ConflictDialog />
         <DriveDialogs />
-        <ToastHost />
+        <ToastHost offerUpdate />
       </div>
     );
   }
@@ -390,11 +393,14 @@ function Shell() {
       />
       <SplitView />
       <StatusBar />
+      <CommandPalette />
+      {switcher}
       <AppSettingsWindow />
       <NewChartDialog />
+      <DemoDialog />
       <ConflictDialog />
       <DriveDialogs />
-      <ToastHost />
+      <ToastHost offerUpdate />
     </div>
   );
 }

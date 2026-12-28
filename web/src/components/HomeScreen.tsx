@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { api } from "../api/client";
+import { api, LIBRARY_CHANGED_EVENT } from "../api/client";
 import type { Compilation, LibraryChart, LibraryResponse } from "../api/types";
 import { useEditor } from "../app/store";
 import { downloadBlob, fileStem, uniqueName } from "../lib/utils";
@@ -12,7 +12,9 @@ import {
   type ExportFormat,
 } from "../lib/export";
 import { useBackClose } from "../lib/backClose";
+import { setSummary } from "../lib/duration";
 import { localPlace } from "../lib/host";
+import { readPlayed } from "../lib/recentlyPlayed";
 import {
   deleteLibraryFiles,
   duplicateLibraryFiles,
@@ -23,18 +25,31 @@ import {
   type SortField,
   type SortState,
 } from "../lib/libraryOps";
+import { printSetList } from "../lib/setlist";
 import {
   hasLibraryDrag,
   readLibraryDrag,
   setLibraryDragImage,
   writeLibraryDrag,
 } from "../lib/drag";
+import { allTags, hasTag, rememberTags } from "../lib/tags";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
+import { TagChips } from "./home/TagChips";
+import { TagsDialog } from "./TagsDialog";
 import { SelectionMenu } from "./home/SelectionMenu";
+import { useSetOrder } from "./home/setOrder";
+import { useSetBreaks } from "./home/useSetBreaks";
+import { SongLength } from "./home/SongLength";
+import { FoundIn, ProgressionEmpty, useProgressionSearch } from "./home/progressionSearch";
 import { ExportMenu } from "./ExportMenu";
+import { copyAsText } from "../lib/textExport";
+import { SetBookDialog } from "./SetBookDialog";
+import { FavouriteButton, setFavourites } from "./FavouriteButton";
 import { FolderButton } from "./FolderButton";
 import { LibraryDeleteDialog } from "./LibraryDeleteDialog";
 import { LibraryRenameDialog } from "./LibraryRenameDialog";
+import { LyricMatch } from "./home/LyricMatch";
+import { MissingKeysDialog } from "./MissingKeysDialog";
 import {
   AlertIcon,
   BookIcon,
@@ -45,10 +60,13 @@ import {
   FolderPlusIcon,
   LibraryIcon,
   LyricsIcon,
+  PencilIcon,
   PlusIcon,
   RefreshIcon,
   SearchIcon,
+  PageIcon,
   SettingsIcon,
+  StarIcon,
   UploadIcon,
 } from "./icons";
 import type { SongSet } from "../viewer/types";
@@ -56,6 +74,7 @@ import {
   EmptyState,
   KeySymbol,
   LibraryLoading,
+  PlayedCell,
   RowEdit,
   SortHeader,
   relativeTime,
@@ -71,7 +90,10 @@ const DOUBLE_TAP_MS = 350;
 const place = {
   query: "",
   keyFilter: "any",
+  tagFilter: "",
   sort: { field: "edited", direction: "desc" } as SortState,
+  /** Compilations are sorted apart from the rest, set order first. */
+  bookSort: { field: "set", direction: "asc" } as SortState,
   section: { kind: "all" } as LibrarySection,
   selectedPaths: [] as string[],
   anchorPath: null as string | null,
@@ -103,15 +125,21 @@ export function HomeScreen({
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState(place.query);
   const [keyFilter, setKeyFilter] = useState(place.keyFilter);
+  const [tagFilter, setTagFilter] = useState(place.tagFilter);
+  const [tagsOpen, setTagsOpen] = useState(false);
   const [sort, setSort] = useState(place.sort);
+  const [bookSort, setBookSort] = useState(place.bookSort);
   const [section, setSection] = useState(place.section);
   const [selectedPaths, setSelectedPaths] = useState(place.selectedPaths);
   const [anchorPath, setAnchorPath] = useState(place.anchorPath);
   const [barMenu, setBarMenu] = useState<"move" | "add" | null>(null);
   const [bookMenu, setBookMenu] = useState<{ x: number; y: number; book: Compilation } | null>(null);
+  const [folderMenu, setFolderMenu] = useState<{ x: number; y: number; path: string } | null>(null);
+  const [setBook, setSetBook] = useState<{ book: Compilation; print: boolean } | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; label: string } | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
   const [dragPaths, setDragPaths] = useState<string[]>([]);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [dropMessage, setDropMessage] = useState("");
@@ -132,8 +160,8 @@ export function HomeScreen({
   const sectionsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    Object.assign(place, { query, keyFilter, sort, section, selectedPaths, anchorPath });
-  }, [query, keyFilter, sort, section, selectedPaths, anchorPath]);
+    Object.assign(place, { query, keyFilter, tagFilter, sort, bookSort, section, selectedPaths, anchorPath });
+  }, [query, keyFilter, tagFilter, sort, bookSort, section, selectedPaths, anchorPath]);
 
   const load = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -158,6 +186,9 @@ export function HomeScreen({
 
   useEffect(() => {
     void load();
+    const reload = () => void load(false);
+    window.addEventListener(LIBRARY_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(LIBRARY_CHANGED_EVENT, reload);
   }, [load]);
 
   const charts = useMemo(() => library?.charts ?? [], [library]);
@@ -184,6 +215,11 @@ export function HomeScreen({
   }, [library, toast]);
   // A column no chart fills is left out.
   const hasCapo = charts.some((chart) => chart.capo != null);
+  const hasLength = charts.some((chart) => chart.seconds);
+  // The whole set, whatever the search shows.
+  const setTime = openBook && setSummary(charts.filter((chart) => openBook.charts.includes(chart.path)));
+  const played = useMemo(() => readPlayed(library?.folder), [library]);
+  const hasPlayed = charts.some((chart) => played[chart.path]);
   const selectedSet = useMemo(() => new Set(selectedPaths), [selectedPaths]);
   const selectedCharts = useMemo(
     () => charts.filter((chart) => selectedSet.has(chart.path)),
@@ -213,10 +249,53 @@ export function HomeScreen({
     [charts],
   );
 
+  const tags = useMemo(() => allTags(charts), [charts]);
+  useEffect(() => rememberTags(tags), [tags]);
+  // The last chart with the filtered tag may have lost it, or respelled it.
+  useEffect(() => {
+    const spelled = tags.find((known) => hasTag([known], tagFilter)) ?? "";
+    if (library && spelled !== tagFilter) setTagFilter(spelled);
+  }, [library, tagFilter, tags]);
+  const pickTag = (tag: string) =>
+    setTagFilter((current) =>
+      hasTag([current], tag) ? "" : (tags.find((known) => hasTag([known], tag)) ?? tag),
+    );
+
+  const shownSort = openBook ? bookSort : sort;
+  const progression = useProgressionSearch(query, library);
+  const matches = progression?.matches;
+  const needle = progression ? "" : query;
+  const keyless = charts.filter((chart) => !chart.key && !chart.error);
   const rows = useMemo(
-    () => visibleCharts(charts, library?.recent ?? [], section, keyFilter, query, sort, books),
-    [books, charts, keyFilter, library?.recent, query, section, sort],
+    () => visibleCharts(
+      matches ? charts.filter((chart) => matches[chart.path]) : charts,
+      library?.recent ?? [], section, keyFilter, needle, shownSort, books, played, tagFilter,
+    ),
+    [books, charts, keyFilter, library?.recent, matches, needle, played, section, shownSort, tagFilter],
   );
+  // Songs are only moved, and breaks only shown, while the list is the whole set in its own order.
+  const wholeSet =
+    !!openBook && shownSort.field === "set" && !query.trim() && keyFilter === "any" && !tagFilter;
+  const setOrder = useSetOrder({
+    book: openBook,
+    active: wholeSet,
+    rows,
+    tableRef,
+    setLibrary,
+    reload: () => load(false),
+    toast,
+  });
+  const setBreaks = useSetBreaks({
+    book: wholeSet ? openBook : undefined,
+    reload: () => load(false),
+    toast,
+    say: setDropMessage,
+  });
+  const addBreakAbove = (path: string) => {
+    setBarMenu(null);
+    setSelectedPaths([]);
+    void setBreaks.add(openBook!, path);
+  };
 
   const visiblePaths = useMemo(() => rows.map((chart) => chart.path), [rows]);
   const allVisibleSelected =
@@ -246,15 +325,15 @@ export function HomeScreen({
   }, [books, library, section]);
 
   useEffect(() => {
-    // Before the library arrives there are no rows to prune against.
-    if (!library) return;
+    // Before the library (or a chord search) arrives there are no rows to prune against.
+    if (!library || progression?.pending) return;
     setSelectedPaths((prev) => {
       const visible = new Set(visiblePaths);
       const next = prev.filter((path) => visible.has(path));
       return next.length === prev.length ? prev : next;
     });
     setAnchorPath((prev) => (prev && visiblePaths.includes(prev) ? prev : null));
-  }, [library, visiblePaths]);
+  }, [library, progression?.pending, visiblePaths]);
 
   useEffect(() => {
     if (selectAllRef.current) {
@@ -321,11 +400,13 @@ export function HomeScreen({
   };
 
   const sortBy = (field: SortField) => {
-    setSort((prev) => {
+    (openBook ? setBookSort : setSort)((prev) => {
+      // A running order has no reverse.
+      if (field === "set") return { field, direction: "asc" };
       if (prev.field === field) {
         return { field, direction: prev.direction === "asc" ? "desc" : "asc" };
       }
-      return { field, direction: field === "edited" ? "desc" : "asc" };
+      return { field, direction: field === "edited" || field === "played" ? "desc" : "asc" };
     });
   };
 
@@ -338,6 +419,7 @@ export function HomeScreen({
     label: sectionLabel(section, library?.folders ?? [], books),
     charts: rows,
     compilation: openBook?.id,
+    breaks: wholeSet ? openBook?.breaks : undefined,
   });
 
   const openChart = (path: string) => {
@@ -451,6 +533,20 @@ export function HomeScreen({
       (paths) => void movePaths(paths, folder),
     );
 
+  /** Right-click, the menu key and, by finger, a long press on a sidebar button. */
+  const menuHandlers = (open: (element: HTMLElement, x?: number, y?: number) => void) => ({
+    ...(touch ? longPress(open) : undefined),
+    onContextMenu: (event: React.MouseEvent<HTMLElement>) => {
+      event.preventDefault();
+      open(event.currentTarget, event.clientX, event.clientY);
+    },
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+      if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+      event.preventDefault();
+      open(event.currentTarget);
+    },
+  });
+
   const addToBook = async (book: Compilation, paths: string[]) => {
     setBarMenu(null);
     endDrag();
@@ -486,6 +582,33 @@ export function HomeScreen({
     }
   };
 
+  const star = async (paths: string[], on: boolean) => {
+    const chosen = new Set(paths);
+    // Shown at once; Drive takes a moment to store it.
+    setLibrary(
+      (current) =>
+        current && {
+          ...current,
+          charts: current.charts.map((chart) =>
+            chosen.has(chart.path) ? { ...chart, favourite: on } : chart,
+          ),
+        },
+    );
+    try {
+      await setFavourites(paths, on);
+      // The row has just left the view, so offer it back.
+      if (!on && section.kind === "favourites") {
+        toast(`Removed ${counted(paths.length)} from Favourites`, "success", {
+          label: "Undo",
+          run: () => void star(paths, true),
+        });
+      }
+    } catch (failure) {
+      toast(`Could not change favourites: ${(failure as Error).message}`, "error");
+      await load(false);
+    }
+  };
+
   const removeFromBook = async (book: Compilation) => {
     try {
       const { removed } = await api.updateCompilation({ id: book.id, remove: selectedPaths });
@@ -499,6 +622,8 @@ export function HomeScreen({
           await api.updateCompilation({
             id: book.id,
             add: back.map((path) => ({ path, copy: book.copies.includes(path) })),
+            order: book.charts,
+            ...(book.breaks && { breaks: book.breaks }),
           });
           await load(false);
           setSelectedPaths(back);
@@ -554,6 +679,41 @@ export function HomeScreen({
     }
   };
 
+  const bookActions = (book: Compilation): ContextMenuItem[] => [
+    {
+      id: "export-set",
+      label: "Export as one PDF",
+      disabled: book.charts.length === 0,
+      run: () => setSetBook({ book, print: false }),
+    },
+    {
+      id: "print-set",
+      label: "Print set",
+      disabled: book.charts.length === 0,
+      run: () => setSetBook({ book, print: true }),
+    },
+    {
+      id: "setlist",
+      label: "Print set list",
+      disabled: !book.charts.length,
+      run: () => void printSetList(book, toast),
+    },
+    {
+      id: "break",
+      label: "Add break at end…",
+      disabled: !book.charts.length,
+      run: () => void setBreaks.add(book, null),
+    },
+  ];
+
+  const renameFolder = (path: string) =>
+    editor.renameEntry(path, async (renamed) => {
+      await refreshLibrary();
+      // Stay in the open folder, also when a folder above it was renamed.
+      if (section.kind === "folder" && `${section.path}/`.startsWith(`${path}/`))
+        setSection({ kind: "folder", path: renamed + section.path.slice(path.length) });
+    });
+
   /** `paths` are moved into the new folder. */
   const newFolder = async (paths: string[] = []) => {
     const wanted = window.prompt("New folder name:");
@@ -565,7 +725,8 @@ export function HomeScreen({
     }
     try {
       const made = await api.create(name, "", true);
-      await load(false);
+      // The tree too: deleting the folder words its warning by it.
+      await refreshLibrary();
       if (paths.length) await movePaths(paths, made.path);
       else editor.toast(`Created folder ${name}`, "success");
     } catch (failure) {
@@ -676,6 +837,13 @@ export function HomeScreen({
   const exportSelected = async (format: ExportFormat) => {
     const chosen = charts.filter((chart) => selectedSet.has(chart.path));
     if (!chosen.length) return;
+    if (format === "chat") {
+      const read = chosen.map((chart) => async () => ({
+        source: (await api.readFile(chart.path)).source,
+        name: chart.name,
+      }));
+      return copyAsText(read, editor.toast);
+    }
     let progress: string | null = null;
     let exported = 0;
     let lastFilename = "";
@@ -746,7 +914,16 @@ export function HomeScreen({
     }
   };
 
+  /** What moving `path` takes along: the selection it is part of, else itself. */
+  const withSelection = (path: string) => (selectedSet.has(path) ? selectedPaths : [path]);
+
   const onRowKeyDown = (event: React.KeyboardEvent<HTMLElement>, index: number) => {
+    if (setOrder.active && event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      event.preventDefault();
+      const chart = rows[index];
+      if (chart) setOrder.step(withSelection(chart.path), event.key === "ArrowUp" ? -1 : 1);
+      return;
+    }
     if (event.key === "Enter") {
       event.preventDefault();
       const chart = rows[index];
@@ -784,12 +961,14 @@ export function HomeScreen({
     }
   };
 
+  const allStarred = selectedCharts.every((chart) => chart.favourite);
   const folderLabel = library?.folder || "folder";
-  const filtering = query.trim() !== "" || keyFilter !== "any";
+  const filtering = query.trim() !== "" || keyFilter !== "any" || tagFilter !== "";
   const showAll = () => setSection({ kind: "all" });
   const clearFilters = () => {
     setQuery("");
     setKeyFilter("any");
+    setTagFilter("");
   };
 
   const menuItems: ContextMenuItem[] = menu
@@ -822,6 +1001,18 @@ export function HomeScreen({
           run: () => setBarMenu("add"),
         },
         {
+          id: "favourite",
+          label: allStarred ? "Remove from favourites" : "Add to favourites",
+          disabled: selectedCharts.length === 0,
+          run: () => void star(selectedCharts.map((chart) => chart.path), !allStarred),
+        },
+        {
+          id: "tags",
+          label: "Tags…",
+          disabled: selectedCharts.length === 0,
+          run: () => setTagsOpen(true),
+        },
+        {
           id: "rename",
           label: "Rename",
           command: "library.rename",
@@ -851,6 +1042,22 @@ export function HomeScreen({
           disabled: selectedCharts.length === 0,
           run: () => exportButtonRef.current?.click(),
         },
+        ...(setOrder.active
+          ? ([-1, 1] as const).map((step) => ({
+              id: step < 0 ? "up" : "down",
+              label: step < 0 ? "Move up" : "Move down",
+              disabled: !setOrder.canStep(selectedPaths, step),
+              run: () => setOrder.step(selectedPaths, step),
+            }))
+          : []),
+        ...(wholeSet
+          ? [{
+              id: "break",
+              label: "Add break above…",
+              disabled: selectedCharts.length !== 1,
+              run: () => addBreakAbove(selectedCharts[0].path),
+            }]
+          : []),
         ...(openBook
           ? [
               {
@@ -873,12 +1080,13 @@ export function HomeScreen({
 
   return (
     <div
-      className={`home ${dragPaths.length ? "is-moving" : ""} ${hasCapo ? "has-capo" : ""}`}
+      className={`home ${dragPaths.length ? "is-moving" : ""} ${hasCapo ? "has-capo" : ""} ${hasLength ? "has-time" : ""} ${hasPlayed ? "has-played" : ""} ${hasPlayed && shownSort.field === "played" ? "is-by-played" : ""}`}
       data-testid="home-screen"
     >
       <div className="sr-only" aria-live="polite" data-testid="home-drag-live">
         {dropMessage}
       </div>
+      <div className="sr-only" aria-live="polite">{setOrder.message}</div>
       <aside className="home-sidebar" aria-label="Chart library">
         <div className="brand home-brand">chordc</div>
         <div className="home-create">
@@ -928,6 +1136,15 @@ export function HomeScreen({
           </button>
           <button
             type="button"
+            className={`home-nav-item ${section.kind === "favourites" ? "is-active" : ""}`}
+            aria-current={section.kind === "favourites" ? "page" : undefined}
+            onClick={() => setSection({ kind: "favourites" })}
+          >
+            <span><StarIcon /> Favourites</span>
+            <span className="home-count">{charts.filter((chart) => chart.favourite).length}</span>
+          </button>
+          <button
+            type="button"
             className={`home-nav-item ${section.kind === "recent" ? "is-active" : ""}`}
             aria-current={section.kind === "recent" ? "page" : undefined}
             onClick={() => setSection({ kind: "recent" })}
@@ -950,6 +1167,11 @@ export function HomeScreen({
         <nav className="home-nav" aria-label="Folders">
           {(library?.folders ?? []).map((folder) => {
             const active = section.kind === "folder" && section.path === folder.path;
+            const openMenu = (element: HTMLElement, x = 0, y = 0) => {
+              const rect = element.getBoundingClientRect();
+              element.focus();
+              setFolderMenu({ x: x || rect.left + 24, y: y || rect.bottom, path: folder.path });
+            };
             return (
               <button
                 key={folder.path}
@@ -958,6 +1180,7 @@ export function HomeScreen({
                 aria-current={active ? "page" : undefined}
                 onClick={() => setSection({ kind: "folder", path: folder.path })}
                 title={folder.path}
+                {...menuHandlers(openMenu)}
                 {...folderDrop(folder.path, folder.path)}
               >
                 <span>
@@ -995,17 +1218,7 @@ export function HomeScreen({
                 aria-current={active ? "page" : undefined}
                 onClick={() => setSection({ kind: "compilation", id: book.id })}
                 title={book.name}
-                {...(touch ? longPress(openMenu) : undefined)}
-                onContextMenu={(event) => {
-                  event.preventDefault();
-                  openMenu(event.currentTarget, event.clientX, event.clientY);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
-                  event.preventDefault();
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  setBookMenu({ x: rect.left + 24, y: rect.bottom, book });
-                }}
+                {...menuHandlers(openMenu)}
                 {...dropHandlers(
                   key,
                   "copy",
@@ -1036,6 +1249,9 @@ export function HomeScreen({
         </nav>
         </div>
 
+        <button type="button" className="home-nav-item home-demos" title="Demo sheets" onClick={() => editor.setDemosOpen(true)}>
+          <span><PageIcon /> <span className="button-label">Demo sheets</span></span>
+        </button>
         <button type="button" className="home-nav-item home-settings" onClick={() => editor.setOptionsOpen(true)}>
           <span><SettingsIcon /> <span className="button-label">Settings</span></span>
         </button>
@@ -1077,7 +1293,7 @@ export function HomeScreen({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={touch ? "Search" : "Search by title, artist or key"}
+              placeholder={touch ? "Search" : "Songs, lyrics or chords: C F G"}
               onKeyDown={(event) => {
                 // Put the on-screen keyboard away so the results show.
                 if (touch && event.key === "Enter") event.currentTarget.blur();
@@ -1098,6 +1314,33 @@ export function HomeScreen({
               ))}
             </select>
           </label>
+          {tags.length > 0 && (
+            <label className="home-select home-tag-filter">
+              <span className="sr-only">Filter by tag</span>
+              <select
+                aria-label="Filter by tag"
+                value={tagFilter}
+                onChange={(event) => setTagFilter(event.target.value)}
+              >
+                <option value="">Tag: any</option>
+                {tags.map((tag) => (
+                  <option key={tag} value={tag}>Tag: {tag}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {keyless.length > 0 && (
+            <button
+              type="button"
+              className="button home-missing-keys"
+              aria-label={`Fill in missing keys (${keyless.length})`}
+              title="Fill in missing keys"
+              onClick={() => setKeysOpen(true)}
+            >
+              <PencilIcon />
+              <span className="button-label">Add keys ({keyless.length})</span>
+            </button>
+          )}
           <span className="home-topbar-spacer" />
           <button
             type="button"
@@ -1125,8 +1368,31 @@ export function HomeScreen({
           />
         </header>
 
+        {openBook && (
+          <div
+            className="home-setbar"
+            role="toolbar"
+            aria-label={`Actions for ${openBook.name}`}
+            data-testid="home-setbar"
+          >
+            {bookActions(openBook).map((action) => (
+              <button
+                key={action.id}
+                type="button"
+                className="button"
+                disabled={action.disabled}
+                onClick={action.run}
+                data-testid={`home-set-${action.id}`}
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="home-content">
           <section className="home-card" aria-label="Charts">
+            {setTime && <p className="home-set-time" data-testid="home-set-time">{setTime}</p>}
             <div className="home-table-head" role="row">
               <span role="columnheader" className="home-check-cell">
                 <input
@@ -1138,12 +1404,21 @@ export function HomeScreen({
                   onChange={selectAllVisible}
                 />
               </span>
-              <SortHeader field="title" label="Title" className="home-col-title" sort={sort} onSort={sortBy} />
+              {openBook ? (
+                <span role="presentation" className="home-col-title home-set-heads">
+                  <SortHeader field="set" label="Set order" sort={shownSort} onSort={sortBy} />
+                  <SortHeader field="title" label="Title" sort={shownSort} onSort={sortBy} />
+                </span>
+              ) : (
+                <SortHeader field="title" label="Title" className="home-col-title" sort={sort} onSort={sortBy} />
+              )}
               <span role="columnheader" className="home-col-artist">Artist</span>
-              <SortHeader field="key" label="Key" className="home-col-key" sort={sort} onSort={sortBy} />
+              <SortHeader field="key" label="Key" className="home-col-key" sort={shownSort} onSort={sortBy} />
               {hasCapo && <span role="columnheader" className="home-col-capo">Capo</span>}
-              <SortHeader field="pages" label="Pages" className="home-col-pages" sort={sort} onSort={sortBy} />
-              <SortHeader field="edited" label="Edited" className="home-col-edited" sort={sort} onSort={sortBy} />
+              {hasLength && <span role="columnheader" className="home-col-time">Length</span>}
+              <SortHeader field="pages" label="Pages" className="home-col-pages" sort={shownSort} onSort={sortBy} />
+              {hasPlayed && <SortHeader field="played" label="Played" className="home-col-played" sort={shownSort} onSort={sortBy} />}
+              <SortHeader field="edited" label="Edited" className="home-col-edited" sort={shownSort} onSort={sortBy} />
             </div>
 
             {loading && (
@@ -1163,15 +1438,8 @@ export function HomeScreen({
                 actions={
                   <>
                     <button type="button" className="button primary" onClick={newChart}>New chart</button>
-                    <button
-                      type="button"
-                      className="button"
-                      onClick={() => {
-                        editor.newTab(editor.tree?.sample);
-                        onOpenEditor();
-                      }}
-                    >
-                      Open the sample
+                    <button type="button" className="button" onClick={() => editor.setDemosOpen(true)}>
+                      Demo sheets
                     </button>
                     <button type="button" className="button" onClick={() => fileInput.current?.click()}>
                       Choose files
@@ -1179,12 +1447,20 @@ export function HomeScreen({
                   </>
                 }
               >
-                <span>A chart is plain text. {touch ? "Choose files" : "Drop files here"}, or write one like this:</span>
-                <pre className="home-example">{": Verse\nC   G   Am  F\n\n: Chorus\nF   G   C"}</pre>
+                <span>
+                  New here? The demo sheets show everything you can do.
+                  {!touch && " You can also drop files here."}
+                </span>
               </EmptyState>
             )}
             {!loading && !error && charts.length > 0 && rows.length === 0 && (
-              filtering ? (
+              progression ? (
+                <ProgressionEmpty
+                  search={progression}
+                  narrowed={section.kind !== "all" || keyFilter !== "any" || tagFilter !== ""}
+                  onClear={clearFilters}
+                />
+              ) : filtering ? (
                 <EmptyState
                   title="No charts match."
                   actions={
@@ -1195,15 +1471,18 @@ export function HomeScreen({
                 >
                   <span>
                     Nothing{section.kind === "all" ? "" : " in this view"} has
-                    {query.trim() && ` “${query.trim()}” in its title, artist, key or file name`}
+                    {query.trim() && ` “${query.trim()}” in its title, artist, tags, key, file name or lyrics`}
                     {query.trim() && keyFilter !== "any" && " and"}
-                    {keyFilter !== "any" && ` the key ${keyFilter}`}.
+                    {keyFilter !== "any" && ` the key ${keyFilter}`}
+                    {tagFilter && `${query.trim() || keyFilter !== "any" ? " and" : ""} the tag “${tagFilter}”`}.
                   </span>
                 </EmptyState>
               ) : (
                 <EmptyState
                   title={
-                    section.kind === "folder"
+                    section.kind === "favourites"
+                      ? "No favourites yet."
+                      : section.kind === "folder"
                       ? "This folder is empty."
                       : openBook
                         ? "This compilation is empty."
@@ -1216,7 +1495,9 @@ export function HomeScreen({
                   }
                 >
                   <span>
-                    {section.kind === "folder"
+                    {section.kind === "favourites"
+                      ? `${touch ? "Tap" : "Click"} the star on a chart to keep it here.`
+                      : section.kind === "folder"
                       ? touch
                         ? "In All charts, press and hold a chart to select it, then choose Move to folder."
                         : "Drag charts onto it in the sidebar, or select them and choose Move to folder."
@@ -1247,7 +1528,8 @@ export function HomeScreen({
                   place.scrollTop = event.currentTarget.scrollTop;
                 }}
               >
-                {rows.map((chart, index) => (
+                {rows.flatMap((chart, index) => [
+                  ...setBreaks.rows(chart.path, (id) => setOrder.dropTarget(id, endDrag)),
                   <div
                     key={chart.path}
                     role="row"
@@ -1261,10 +1543,15 @@ export function HomeScreen({
                       dragPaths.includes(chart.path) && "is-dragged",
                       added.has(chart.path) && "is-new",
                       leaving.has(chart.path) && "is-leaving",
+                      setOrder.dropClass(chart.path),
                     ].filter(Boolean).join(" ")}
                     draggable={!touch}
                     onDragStart={(event) => dragStart(event, chart)}
-                    onDragEnd={endDrag}
+                    onDragEnd={() => {
+                      endDrag();
+                      setOrder.endDrag();
+                    }}
+                    {...setOrder.dropProps(chart.path, endDrag)}
                     onClick={(event) => (touch ? tapRow(chart.path) : selectRow(event, chart))}
                     {...(touch ? longPress(() => holdRow(chart.path)) : undefined)}
                     onFocus={() => {
@@ -1304,39 +1591,57 @@ export function HomeScreen({
                       />
                     </span>
                     <span role="cell" className="home-title-cell home-col-title">
-                      <span className="home-title" title={chart.title}>{chart.title}</span>
-                      {copyOf.has(chart.path) && (
-                        <span className="home-row-book" title={`Copy for ${copyOf.get(chart.path)}`}>
-                          <span className="sr-only">Copy for </span>
-                          {copyOf.get(chart.path)}
+                      <span className="home-title-main">
+                        <span className="home-title-line">
+                          {openBook && (
+                            <span className="home-set-number">{openBook.charts.indexOf(chart.path) + 1}</span>
+                          )}
+                          <span className="home-title" title={chart.title}>{chart.title}</span>
+                          <TagChips tags={chart.tags} active={tagFilter} onPick={pickTag} />
+                          {copyOf.has(chart.path) && (
+                            <span className="home-row-book" title={`Copy for ${copyOf.get(chart.path)}`}>
+                              <span className="sr-only">Copy for </span>
+                              {copyOf.get(chart.path)}
+                            </span>
+                          )}
+                          {chart.errors > 0 && (
+                            <span
+                              className="home-row-error"
+                              title={chart.error || "This chart could not be read or compiled"}
+                            >
+                              <AlertIcon />
+                              <span className="sr-only">
+                                Error: {chart.error || "this chart could not be read or compiled"}
+                              </span>
+                            </span>
+                          )}
                         </span>
-                      )}
-                      {chart.errors > 0 && (
-                        <span
-                          className="home-row-error"
-                          title={chart.error || "This chart could not be read or compiled"}
-                        >
-                          <AlertIcon />
-                          <span className="sr-only">
-                            Error: {chart.error || "this chart could not be read or compiled"}
-                          </span>
-                        </span>
-                      )}
+                        <LyricMatch chart={chart} query={needle} />
+                        <FoundIn sections={matches?.[chart.path]} />
+                      </span>
+                      <FavouriteButton
+                        className="home-star"
+                        title={chart.title}
+                        on={!!chart.favourite}
+                        onToggle={(on) => void star([chart.path], on)}
+                      />
                     </span>
                     <span role="cell" className="home-artist home-col-artist" title={chart.artist}>
                       {chart.artist}
                     </span>
                     <span role="cell" className="home-col-key"><KeySymbol value={chart.key} /></span>
                     {hasCapo && <span role="cell" className="home-col-capo">{chart.capo}</span>}
+                    {hasLength && <SongLength chart={chart} />}
                     <span role="cell" className="home-col-pages">
                       {chart.pages || ""}
                     </span>
+                    {hasPlayed && <PlayedCell played={played[chart.path]} />}
                     <span role="cell" className="home-edited home-col-edited">
                       <span className="home-edited-time">{relativeTime(chart.edited)}</span>
                       <RowEdit title={chart.title} onEdit={() => void editChart(chart.path)} />
                     </span>
-                  </div>
-                ))}
+                  </div>,
+                ]).concat(setBreaks.rows(null, (id) => setOrder.dropTarget(id, endDrag)))}
               </div>
             )}
 
@@ -1372,6 +1677,22 @@ export function HomeScreen({
                       Edit
                     </button>
                     <span className="home-selection-divider" aria-hidden="true" />
+                    {touch && setOrder.active && (
+                      <>
+                        {([-1, 1] as const).map((step) => (
+                          <button
+                            key={step}
+                            type="button"
+                            className="button"
+                            disabled={!setOrder.canStep(selectedPaths, step)}
+                            onClick={() => setOrder.step(selectedPaths, step)}
+                          >
+                            {step < 0 ? "Move up" : "Move down"}
+                          </button>
+                        ))}
+                        <span className="home-selection-divider" aria-hidden="true" />
+                      </>
+                    )}
                     <SelectionMenu
                       label="Move to folder"
                       testId="home-action-move"
@@ -1405,6 +1726,17 @@ export function HomeScreen({
                         run: () => void newBook(selectedCharts.map((chart) => chart.path)),
                       }}
                     />
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={() => {
+                        setBarMenu(null);
+                        setTagsOpen(true);
+                      }}
+                      data-testid="home-action-tags"
+                    >
+                      Tags
+                    </button>
                     {touch && (
                       <>
                         <button
@@ -1428,6 +1760,16 @@ export function HomeScreen({
                         data-testid="home-action-copy"
                       >
                         {copyLabel}
+                      </button>
+                    )}
+                    {wholeSet && selectedCharts.length === 1 && (
+                      <button
+                        type="button"
+                        className="button"
+                        onClick={() => addBreakAbove(selectedCharts[0].path)}
+                        data-testid="home-action-break"
+                      >
+                        Add break above
                       </button>
                     )}
                     {openBook && (
@@ -1479,16 +1821,57 @@ export function HomeScreen({
           />
         )}
 
+        {setBreaks.menu}
+
         {bookMenu && (
           <ContextMenu
             x={bookMenu.x}
             y={bookMenu.y}
             label={`Actions for ${bookMenu.book.name}`}
             items={[
+              ...bookActions(bookMenu.book),
               { id: "rename", label: "Rename", run: () => void renameBook(bookMenu.book) },
               { id: "delete", label: "Delete", run: () => void deleteBook(bookMenu.book) },
             ]}
             onClose={() => setBookMenu(null)}
+          />
+        )}
+
+        {folderMenu && (
+          <ContextMenu
+            x={folderMenu.x}
+            y={folderMenu.y}
+            label={`Actions for ${folderMenu.path}`}
+            items={[
+              { id: "rename", label: "Rename", run: () => void renameFolder(folderMenu.path) },
+              {
+                id: "delete",
+                label: "Delete",
+                run: () => void editor.deleteEntry(folderMenu.path, refreshLibrary),
+              },
+            ]}
+            onClose={() => setFolderMenu(null)}
+          />
+        )}
+
+        {setBook && (
+          <SetBookDialog
+            name={setBook.book.name}
+            breaks={setBook.book.breaks}
+            print={setBook.print}
+            sort={bookSort}
+            // Every song, whatever the search or key filter hides just now.
+            songs={visibleCharts(charts, [], { kind: "compilation", id: setBook.book.id }, "any", "", bookSort, books, played)}
+            onClose={() => setSetBook(null)}
+          />
+        )}
+
+        {tagsOpen && selectedCharts.length > 0 && (
+          <TagsDialog
+            charts={selectedCharts}
+            tags={tags}
+            onClose={() => setTagsOpen(false)}
+            onSaved={() => load(false)}
           />
         )}
 
@@ -1502,6 +1885,14 @@ export function HomeScreen({
               setSelectedPaths([path]);
               void refreshLibrary();
             }}
+          />
+        )}
+
+        {keysOpen && (
+          <MissingKeysDialog
+            charts={keyless}
+            onClose={() => setKeysOpen(false)}
+            onWritten={() => void refreshLibrary()}
           />
         )}
 

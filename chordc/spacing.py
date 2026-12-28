@@ -12,6 +12,14 @@ from __future__ import annotations
 #: ``row`` is the default chord-row pitch, ``sect`` a title's advance and
 #: ``lead`` the extra room before a chord row that follows a title or text
 METRICS = {
+    "XL": dict(content_top=58.0, row=85.0, row_off=45.0, sect=38.5,
+               sect_box_top=10.0, lead=5.8, text=30.5, text_off=30.4,
+               blank=19.5, gap=15.0, tab_pitch=9.0, tab_pad=5.0,
+               tab_after=25.0, ruler=23.0),
+    "L": dict(content_top=54.0, row=74.0, row_off=39.0, sect=33.0,
+              sect_box_top=10.0, lead=5.0, text=26.0, text_off=26.0,
+              blank=17.0, gap=13.0, tab_pitch=8.0, tab_pad=4.5,
+              tab_after=22.0, ruler=20.0),
     "M": dict(content_top=50.0, row=188 / 3, row_off=33.25, sect=27.75,
               sect_box_top=10.0, lead=4.3, text=21.75, text_off=21.7,
               blank=14.0, gap=11.0, tab_pitch=7.0, tab_pad=4.0,

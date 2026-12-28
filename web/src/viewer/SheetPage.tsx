@@ -1,8 +1,10 @@
 /** Draw pages of a compiled PDF, keeping the old picture up until the new one is ready. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { drawPage, pageBox, useDevicePixelRatio } from "../preview/sheet";
+import { darkenInk, STAGE_DARK } from "./stageDark";
+import { useViewOption } from "./viewOptions";
 
 export function usePdf(pdf: ArrayBuffer | null) {
   const [loaded, setLoaded] = useState<{ doc: PDFDocumentProxy; from: ArrayBuffer } | null>(null);
@@ -44,14 +46,18 @@ export function SheetPage({
   pageNumber,
   width,
   height,
+  children,
 }: {
   doc: PDFDocumentProxy;
   pageNumber: number;
   width: number;
   height: number;
+  /** Laid over the drawn page. */
+  children?: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const dpr = useDevicePixelRatio();
+  const [dark] = useViewOption(STAGE_DARK, false);
 
   useEffect(() => {
     let alive = true;
@@ -60,7 +66,8 @@ export function SheetPage({
       const natural = (await doc.getPage(pageNumber)).getViewport({ scale: 1 });
       const box = pageBox(natural.width, natural.height, width, dpr);
       if (!alive) return;
-      const canvas = await drawPage(doc, pageNumber, box.scale * dpr, (next) => (task = next));
+      const ink = dark ? darkenInk : undefined;
+      const canvas = await drawPage(doc, pageNumber, box.scale * dpr, (next) => (task = next), ink);
       if (!alive) return;
       // Stretched to the box, so a resize scales the old bitmap meanwhile.
       canvas.style.cssText = "display:block;width:100%;height:100%";
@@ -72,15 +79,12 @@ export function SheetPage({
       alive = false;
       task?.cancel();
     };
-  }, [doc, pageNumber, width, dpr]);
+  }, [doc, pageNumber, width, dpr, dark]);
 
   return (
-    <div
-      ref={host}
-      className="sheet-page"
-      role="img"
-      aria-label={`Page ${pageNumber}`}
-      style={{ width, height }}
-    />
+    <div className="sheet-page" style={{ width, height }}>
+      <div ref={host} className="sheet-drawing" role="img" aria-label={`Page ${pageNumber}`} />
+      {children}
+    </div>
   );
 }

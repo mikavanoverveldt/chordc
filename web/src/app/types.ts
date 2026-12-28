@@ -1,7 +1,5 @@
 import type { EditorHandle } from "../editor/types";
 
-export type Theme = string;
-
 export type { EditorHandle };
 
 export type Tab = {
@@ -15,7 +13,7 @@ export type Tab = {
   /** The file changed (or, with a null revision, was deleted) under unsaved work. */
   conflict?: { revision: string | null; dismissed?: boolean };
   recovered?: boolean;
-  /** Opened from "Open the sample": not dirty until edited. */
+  /** Opened from the demo sheets: not dirty until edited. */
   sample?: boolean;
   /** When the local draft slot for this tab was last written. */
   draftSavedAt?: number;

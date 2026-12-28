@@ -9,8 +9,8 @@ describe("new chart", () => {
       .toBe("---\ntitle: Song\nartist:\nkey:\n---\n\n: Verse\n");
   });
 
-  it("starts in the monospace app font, unless another was saved", () => {
-    expect(DEFAULT_PREFERENCES.appFont).toBe("mono");
+  it("starts in the DM Sans app font, unless another was saved", () => {
+    expect(DEFAULT_PREFERENCES.appFont).toBe("dm-sans");
     expect(normalizePreferences({ appFont: "system" }).preferences.appFont).toBe("system");
   });
 });

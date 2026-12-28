@@ -29,7 +29,8 @@ export function useReadingGestures({
     onTouchEnd: (event: TouchEvent<HTMLElement>) => {
       const from = start.current;
       start.current = null;
-      if (!from || (event.target as HTMLElement).closest("button")) return;
+      // A chord on the sheet is a button too, but swipes and double-taps work over it.
+      if (!from || (event.target as HTMLElement).closest("button:not(.chord-spot)")) return;
       const { clientX: x, clientY: y } = event.changedTouches[0];
       const dx = x - from.x;
       const dy = y - from.y;
@@ -38,7 +39,10 @@ export function useReadingGestures({
         const double =
           last && event.timeStamp - last.time < DOUBLE_TAP_MS && Math.hypot(x - last.x, y - last.y) < 40;
         tap.current = double ? null : { x, y, time: event.timeStamp };
-        if (double) onDoubleTap(x, y);
+        if (double) {
+          event.preventDefault(); // no click: the second tap does not open a chord
+          onDoubleTap(x, y);
+        }
         return;
       }
       const node = event.currentTarget;

@@ -1,0 +1,94 @@
+# chordc: {"bar_numbers": "row", "rehearsal_letters": true, "turn_cues": true}
+---
+title: Song Form
+artist: chordc demo 4 of 5
+kicker: The road through a song
+key: D
+time: 4/4
+tempo: 84
+map: auto
+url: https://example.org/song-form
+date: 2026-12-25
+copyright: (c) 2026 chordc
+ccli: 1234567
+tags: demo, form
+---
+
+# map: auto prints the running order. Or write your own: map: I V C V C
+# This demo opens with bar numbers, rehearsal letters and page turn cues on.
+# They are switches in Sheet options.
+
+: Intro
+< soft
+D A Bm G
+> all in
+D A G G
+
+: Verse
+$ D A Bm G
+- $ is the segno, small o jumps to the coda, capital O is the coda.
+D A G A o
+
+= Chorus
+G A D Bm
+G A D D
+- @Chorus prints it again. +2 moves it up a tone, chords leaves out the text.
+@Chorus +2 chords
+
+: Bridge
+- Small titles stand beside a row, left or right, boxed or plain.
+<- left
+Em G A A
+>- right
+Em G A A
+<= box left
+Bm G D A
+>= box right
+Bm G A A
+<: box only
+Em G A A
+<b= bold box
+Em G A A
+>u- underlined
+Em G A A
+>: box only
+Em G A A
+D.S. al coda
+
++ Other signs
+- A plus starts a new page, with or without a title.
+- A sign after a bar belongs to that bar.
+-
+D A To Coda G A D.C.
+D A D.C. al fine G A D.S.
+D A D.S. al fine G A D.C. al coda
+D A D.C. al coda con rep. G A D.S. al coda senza rep.
+
+= Coda
+O G A D D fine
+
+: Lines and spaces
+- One dash alone leaves some space.
+-
+RULER
+-
+- RULER draws a line. SOLID, DASHED and DOTTED take a width from 1 to 9.
+-
+SOLID2
+DASHED3
+DOTTED5
+- X alone on a line leaves the height of a row.
+X
+b- bold text
+i- italic text
+u- underlined text
+bi- bold and italic
+r- regular text, the plain style
+b: Thick box
+D A G D
+<<<
+Between three arrows you can write freely.
+    Every space     and every line stays as it is.
+Good for a story, a cue sheet or a tab you pasted.
+>>>
+- Next: demo 5, the app around your charts.

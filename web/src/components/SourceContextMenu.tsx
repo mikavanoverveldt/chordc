@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useEditor } from "../app/store";
 import { useBackClose } from "../lib/backClose";
+import { readsGerman } from "../lib/frontmatter";
 import { INSERT_GROUPS } from "../lib/featureInserts";
+import { conversionOffers } from "../lib/degrees";
+import { OPEN_OUTLINE } from "../lib/outline";
+import { openCommandPalette } from "./CommandPalette";
 import { ChevronRightIcon, CloseIcon } from "./icons";
 import { exitGhost, menuKeys } from "./overlay";
 
@@ -34,6 +38,28 @@ function InsertGroups({ role, onPick }: { role?: "menuitem"; onPick: (text: stri
   ));
 }
 
+/** "Numbers to chords" and back, offered only when the selection has something to convert. */
+function Conversions({ role, className, onDone }: { role?: "menuitem"; className: string; onDone: () => void }) {
+  const editor = useEditor();
+  const [offers] = useState(() =>
+    conversionOffers(editor.editorRef.current, readsGerman(editor.effective), editor.toast),
+  );
+  return offers.map(({ label, run }) => (
+    <button
+      key={label}
+      type="button"
+      role={role}
+      className={className}
+      onClick={() => {
+        run();
+        onDone();
+      }}
+    >
+      {label}
+    </button>
+  ));
+}
+
 /** Touch: the insert list as a sheet over the editor, which keeps focus and so the keyboard. */
 export function InsertSheet({ onClose }: { onClose: () => void }) {
   useBackClose(true, onClose);
@@ -48,11 +74,32 @@ export function InsertSheet({ onClose }: { onClose: () => void }) {
     >
       <div className="insert-sheet-head">
         <h3>Insert</h3>
+        <button
+          type="button"
+          className="button insert-sheet-link"
+          onClick={() => {
+            onClose();
+            window.dispatchEvent(new Event(OPEN_OUTLINE));
+          }}
+        >
+          Sections
+        </button>
+        <button
+          type="button"
+          className="button insert-sheet-link"
+          onClick={() => {
+            onClose();
+            openCommandPalette();
+          }}
+        >
+          All commands
+        </button>
         <button type="button" className="button" aria-label="Close insert list" onClick={onClose}>
           <CloseIcon />
         </button>
       </div>
       <div className="insert-sheet-list">
+        <Conversions className="insert-menu-item" onDone={onClose} />
         <InsertGroups
           onPick={(text) => {
             editor.insertText(text);
@@ -128,6 +175,8 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
     requestAnimationFrame(() => submenuRef.current?.querySelector("button")?.focus());
   };
 
+  const scope = editor.editorRef.current?.hasSelectedLines() ? "selection" : "chart";
+
   const insert = (text: string) => {
     editor.insertText(text);
     editor.editorRef.current?.focus();
@@ -144,13 +193,15 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
       onContextMenu={(event) => event.preventDefault()}
       onKeyDown={(event) => {
         const inside = submenuRef.current?.contains(event.target as Node);
-        if (!inside && event.key === "ArrowRight") openWithKeys();
+        const onInsert = (event.target as Element).matches('[aria-haspopup="menu"]');
+        if (onInsert && event.key === "ArrowRight") openWithKeys();
         else if (inside && event.key === "ArrowLeft") {
           setInsertOpen(false);
           insertButton()?.focus();
         } else menuKeys(event);
       }}
     >
+      <Conversions role="menuitem" className="more-menu-item" onDone={onClose} />
       <button
         type="button"
         role="menuitem"
@@ -174,6 +225,78 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
           <InsertGroups role="menuitem" onPick={insert} />
         </div>
       )}
+      <button
+        type="button"
+        role="menuitem"
+        className="more-menu-item"
+        onMouseEnter={() => setInsertOpen(false)}
+        onClick={() => {
+          onClose();
+          window.dispatchEvent(new Event(OPEN_OUTLINE));
+        }}
+      >
+        Sections… <span className="menu-hint" aria-hidden="true">Ctrl+Shift+O</span>
+      </button>
+      <div className="more-menu-divider" role="separator" />
+      <button
+        type="button"
+        role="menuitem"
+        className="more-menu-item"
+        data-testid="context-hear"
+        onMouseEnter={() => setInsertOpen(false)}
+        onClick={() => {
+          onClose();
+          editor.editorRef.current?.hearChord();
+        }}
+      >
+        Hear chord <span className="menu-hint" aria-hidden="true">Alt+Enter</span>
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        className="more-menu-item"
+        aria-keyshortcuts="F2"
+        onMouseEnter={() => setInsertOpen(false)}
+        onClick={() => {
+          onClose();
+          editor.editorRef.current?.renameChord();
+        }}
+      >
+        Rename chord <span className="menu-hint" aria-hidden="true">F2</span>
+      </button>
+      {([["up", 1, "\u2191"], ["down", -1, "\u2193"]] as const).map(([way, semitones, arrow]) => (
+        <button
+          key={way}
+          type="button"
+          role="menuitem"
+          className="more-menu-item"
+          title={`${way === "up" ? "Raise" : "Lower"} the chords by a semitone`}
+          onMouseEnter={() => setInsertOpen(false)}
+          onClick={() => {
+            editor.editorRef.current?.transpose(semitones);
+            editor.editorRef.current?.focus();
+            onClose();
+          }}
+        >
+          Transpose {scope} {way}
+          <span className="menu-hint" aria-hidden="true">
+            Ctrl+Alt+{arrow}
+          </span>
+        </button>
+      ))}
+      <div className="more-menu-divider" role="separator" />
+      <button
+        type="button"
+        role="menuitem"
+        className="more-menu-item"
+        onMouseEnter={() => setInsertOpen(false)}
+        onClick={() => {
+          onClose();
+          openCommandPalette();
+        }}
+      >
+        Command palette <span className="menu-hint" aria-hidden="true">F1</span>
+      </button>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { Diagnostic, TokenLine, Vocabulary } from "../api/types";
+import { tagCompletions } from "../lib/tags";
 
 export type MarkRange = {
   from: number;
@@ -119,12 +120,16 @@ export type CompletionOption = {
   type: string;
   detail?: string;
   apply?: string;
+  boost?: number;
 };
 
 export function completionOptions(
   vocabulary: Vocabulary | null,
   inFrontMatter: boolean,
+  line = "",
 ): CompletionOption[] {
+  const tags = inFrontMatter ? tagCompletions(line) : null;
+  if (tags) return tags.map((label) => ({ label, type: "text", detail: "tag" }));
   if (!vocabulary) return [];
   if (inFrontMatter) {
     return vocabulary.frontMatterKeys.map((key) => ({
@@ -146,8 +151,11 @@ export function completionOptions(
   for (const word of vocabulary.directives) {
     options.push({ label: word, type: "keyword", detail: "directive" });
   }
+  // After ``: ``, ``= ``, ``+ `` or ``@`` the marker is there: offer the bare name.
+  const marked = /^\s*(?:(?:[biur]{1,4})?(?::\s+|=\s*)|[<>][biur]{0,4}[-=:]\s+|\+\s*=?\s*|@\s*)[\w#./-]*$/i.test(line);
   for (const word of vocabulary.sectionWords) {
-    options.push({ label: `: ${word}`, type: "text", detail: "section", apply: `: ${word}` });
+    const text = marked ? word : `: ${word}`;
+    options.push({ label: text, type: "text", detail: "section", apply: text });
   }
   return options;
 }

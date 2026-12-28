@@ -659,8 +659,8 @@ export function Sidebar() {
           <button type="button" className="button primary" onClick={() => editor.setNewChartOpen(true)}>
             Create your first chart
           </button>
-          <button type="button" className="button" onClick={() => editor.newTab(editor.tree?.sample)}>
-            Open the sample
+          <button type="button" className="button" onClick={() => editor.setDemosOpen(true)}>
+            Demo sheets
           </button>
         </div>
       ) : (

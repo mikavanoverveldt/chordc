@@ -68,8 +68,13 @@ PALETTE = {
     9: "#82bfe0",
 }
 
-#: font sizes ("M", "S", "XS") - measured from the reference output
+#: font sizes: "M", "S", "XS" measured from the reference output; "L" and
+#: "XL" (large print) grow them by the same kind of step
 FONT_SIZES = {
+    "XL": dict(chord=46.0, text=21.0, section=21.0, headline=28.0, footer=12.0,
+               annotation=19.0, nc=22.0),
+    "L": dict(chord=40.0, text=18.0, section=18.0, headline=24.0, footer=11.0,
+              annotation=16.5, nc=19.0),
     "M": dict(chord=34.0, text=15.0, section=15.0, headline=20.0, footer=10.0,
               annotation=14.0, nc=16.0),
     "S": dict(chord=29.0, text=13.0, section=13.0, headline=20.0, footer=10.0,
@@ -86,7 +91,9 @@ class Settings:
     orientation: str = "portrait"
     footer: bool = True
     footer_url: str = ""
+    show_copyright: bool = False            # print copyright without a ccli
     page_numbers: str = "1/3"               # 1 | 1/3 | off
+    turn_cues: bool = False                 # "turn: ..." and "(cont.)"
     canvas_color: str = "#ffffff"
     font_color: str = "#000000"
     date: str = ""                          # "YYYY-MM-DD"; never "today"
@@ -95,13 +102,17 @@ class Settings:
     text_font: str = "PatrickHand"          # PatrickHand | BonaNova | Inter
     chord_font: str = "chordsheet-font"     # or any text_font value
     section_style: str = "regular"          # regular | bold | italic
+    info_line: bool = False                 # key / time / feel / capo
+    rehearsal_letters: bool = False         # boxed A, B, C before titles
 
     # -- layout --------------------------------------------------------
-    font_size: str = "M"                    # M | S | XS
+    font_size: str = "M"                    # XL | L | M | S | XS
     bars_per_row: int = 4
+    bar_numbers: str = "off"                # off | row | section
     align: str = "left"                     # left | center | right
     offset_left: float = 0.0               # narrows the chord grid (pt)
     offset_right: float = 0.0
+    keep_sections: bool = False             # do not split a section over pages
 
     # -- chords --------------------------------------------------------
     maj7_style: str = "maj"                 # maj | j | M | triangle
@@ -112,6 +123,7 @@ class Settings:
     note_writing: str = "international"
     spelling: str = "auto"                  # auto | sharps | flats
     color_palette: bool = True
+    color_chords: bool = False              # one colour per distinct chord
 
     # -- nashville number system --------------------------------------
     nns_numerals: str = "arabic"            # arabic | roman
@@ -121,8 +133,9 @@ class Settings:
     lyrics_font_size: float = 0.0           # 0 = auto
 
     # -- chord diagrams ------------------------------------------------
-    diagram_dict: str = "guitar"            # guitar | ukulele | mandolin | dadgad | none
+    diagram_dict: str = "guitar"            # guitar|ukulele|mandolin|dadgad|bass|bass5|none
     show_diagrams: bool = True
+    chord_legend: bool = False             # "chords in this song" strip
 
     def size(self) -> dict:
         return FONT_SIZES.get(self.font_size, FONT_SIZES["M"])

@@ -1,0 +1,63 @@
+---
+title: Chords and Diagrams
+artist: chordc demo 2 of 5
+kicker: Everything a chord can be
+key: C
+capo: 2
+start: E4
+tags: demo, chords
+---
+
+# start: E4 is the note the sheet view plays when you press the key name.
+# Sheet options, Chord notation: other ways to write maj7, minor, dim and
+# half-diminished, simpler chords, and one colour per chord.
+
+: Chord types
+C Cm C5 Csus2 Csus4
+C6 C6/9 Cadd9 C7 Cmaj7
+C9 C11 C13 Cm7 CmMaj7
+Cdim Cdim7 Cm7b5 Caug C7sus4
+C7b9 C7#9 C7(b9,#11) C7alt C(add9)
+- The same chord, typed another way:
+Am a A- Ami Amin
+Cmaj7 CM7 Cj7 C△7 CΔ7 Bø
+Co C°7 C+ Cø7 B♭
+C4 C2 C7-9 C7+5 Bm(b6)
+- /9 is short for 6/9, and a + at the end moves next to the root.
+C/9 Ab7+
+
+: Special chords
+- Slash bass, bass only, maybe (question mark), alternate changes in braces
+C/G */G Am7? F {Dm7_G7}
+{Em7_A7} C Am Dm G
+- Ticks without a diagram make little stars: a second or third voicing.
+C7' C7'' C7''' C7
+- [#] and [b] in text print a sharp and a flat: F[#], B[b].
+
+: Colour
+- p1 to p9 colour one chord. P1 to P9 stay on until P0. Any web colour works.
+p1 C p2 Am p3 F p4 G
+P6 C Am P0 F G
+P1 #f53497 C Am P1 teal F G P0
+
+: Changing key
+- A key alone in brackets changes key here.
+[D]
+D Bm G A
+- Brackets also make a chord in text follow a transposition: play [D] here.
+
++
+: Diagrams
+- Two dots before a row: a diagram on every chord. One dot after a chord: only there.
+.. C G Am F
+C. Dm7 G7. C
+- Two slashes: a row of diagrams, from the dictionary or your own frets and fingers.
+// C Am F G C' x35553x13331
+- A tick picks your own shape. Three slashes define one without drawing it.
+/// D x54232 D' xx0232x00132
+.. D D' G C
+- Four and five slashes do the same, but only from that line on.
+//// Em 022000
+///// Em 079987
+.. Em C G C
+- Next: demo 3, rhythm and band cues.

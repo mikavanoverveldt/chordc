@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Optional
 
 from ..config import load_config
-from .routes import (MAX_BODY_BYTES, RequestError, answer, failure,
-                     json_response, parse_json, require_drive)
+from .routes import (RequestError, answer, body_limit, failure, json_response,
+                     parse_json, require_drive)
 from .service import EditorService, ServiceError
 
 _host: Optional[_Host] = None
@@ -82,7 +82,7 @@ def handle(method: str, url: str, body: str) -> tuple[int, dict, bytes]:
     """``(status, headers, data)`` for one request; never raises."""
     def read_json(*, allow_empty: bool = False) -> dict:
         raw = body.encode("utf-8")
-        if len(raw) > MAX_BODY_BYTES:
+        if len(raw) > body_limit(urllib.parse.urlparse(url).path):
             raise RequestError("request body is too large")
         return parse_json(raw, allow_empty)
 

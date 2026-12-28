@@ -16,6 +16,7 @@
 }
 .toast.is-leaving { opacity: 0; pointer-events: none; }
 .toast > span { flex: 1; min-width: 0; padding: var(--sp-1) 0; overflow-wrap: anywhere; }
+.toast > .spinner { flex: none; padding: 0; animation: spin 0.8s linear infinite; }
 .toast-icon { color: var(--text-muted); }
 .toast-success .toast-icon { color: var(--success); }
 .toast-warn .toast-icon { color: var(--warning); }

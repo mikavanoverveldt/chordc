@@ -13,6 +13,7 @@ const out = path.join(root, "dist", "browser");
 const py = path.join(out, "py");
 const pyodide = path.join(web, "node_modules", "pyodide");
 const cache = path.join(web, "node_modules", ".cache", "chordc-wheels");
+const beta = process.env.VITE_BETA === "1"; // lives beside the real site, on the same origin
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 
 const lock = JSON.parse(fs.readFileSync(path.join(pyodide, "pyodide-lock.json"), "utf8"));
@@ -95,10 +96,41 @@ function zipChordc() {
   return name;
 }
 
+// CHANGELOG.md in the privacy page's clothes. Knows only the Markdown that file
+// uses: headings, one-line bullets, `code`, **bold** and [links](https://...).
+function changelog() {
+  const inline = (text) =>
+    text
+      .split(/(`[^`]+`)/)
+      .map((part) => {
+        const safe = part.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+        if (/^`.+`$/.test(part)) return `<code>${safe.slice(1, -1)}</code>`;
+        return safe
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/\[([^\]]+)\]\((https:[^)"]+)\)/g, '<a href="$2">$1</a>');
+      })
+      .join("");
+  const body = fs
+    .readFileSync(path.join(root, "CHANGELOG.md"), "utf8")
+    .split(/\r?\n/)
+    .filter((line) => line.trim())
+    .map((line) => {
+      const [, mark, text] = /^(#{1,3}|-) (.*)$/.exec(line) ?? [null, "", line];
+      const tag = mark === "-" ? "li" : mark ? `h${mark.length}` : "p";
+      return `<${tag}>${inline(text)}</${tag}>`;
+    })
+    .join("\n")
+    .replace(/(?:<li>.*\n?)+/g, (items) => `<ul>\n${items.trimEnd()}\n</ul>\n`);
+  const page = fs.readFileSync(path.join(web, "public-browser", "privacy.html"), "utf8");
+  const top = page.slice(0, page.indexOf("<h1>")).replace("<title>Privacy", "<title>Changelog");
+  return `${top}${body}</main>\n</body>\n</html>\n`;
+}
+
 await build({ root: web, configFile: path.join(web, "vite.browser.config.ts") });
 for (const name of ["_headers", "privacy.html", "site-note.js"]) {
   fs.copyFileSync(path.join(web, "public-browser", name), path.join(out, name));
 }
+fs.writeFileSync(path.join(out, "changelog.html"), changelog());
 for (const name of ["LICENSE", "THIRD_PARTY_NOTICES.txt"]) {
   fs.copyFileSync(path.join(root, name), path.join(out, name));
 }
@@ -113,3 +145,27 @@ const packages = [];
 for (const source of WHEELS) packages.push(await wheel(source));
 const manifest = { pyodide: "pyodide/", packages, chordc: zipChordc() };
 fs.writeFileSync(path.join(py, "manifest.json"), JSON.stringify(manifest) + "\n");
+
+// Installable from here, not from the folder above as under `chordc serve`.
+const app = path.join(out, "manifest.webmanifest");
+const named = beta ? { name: "chordc beta", short_name: "chordc beta" } : {};
+const installed = { ...JSON.parse(fs.readFileSync(app, "utf8")), ...named, start_url: "./", scope: "./" };
+if (beta) {
+  const index = path.join(out, "index.html");
+  const html = fs.readFileSync(index, "utf8");
+  fs.writeFileSync(index, html.replace("<title>chordc editor</title>", "<title>chordc beta</title>"));
+}
+fs.writeFileSync(app, JSON.stringify(installed, null, 2) + "\n");
+
+// The service worker keeps every file of this build for use offline.
+const files = fs
+  .readdirSync(out, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile() && !["_headers", "sw.js"].includes(entry.name))
+  .map((entry) => path.relative(out, path.join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
+  .sort();
+const revision = sha256(files.map((name) => name + sha256(fs.readFileSync(path.join(out, name)))).join());
+fs.writeFileSync(
+  path.join(out, "sw.js"),
+  `const PREFIX = "${beta ? "chordc-beta-" : "chordc-site-"}";\nconst VERSION = "${revision.slice(0, 16)}";\nconst FILES = ${JSON.stringify(["./", ...files])};\n` +
+    fs.readFileSync(path.join(web, "public-browser", "sw.js"), "utf8"),
+);

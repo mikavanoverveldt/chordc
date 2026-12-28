@@ -23,7 +23,6 @@ export type SettingsSection = {
   id: string;
   label: string;
   rows: SettingsRow[];
-  content?: ReactNode;
 };
 
 type Props = {
@@ -197,7 +196,6 @@ export function SettingsWindow({
           </div>
         </Fragment>
       ))}
-      {!needle && section.content}
     </div>
   );
 

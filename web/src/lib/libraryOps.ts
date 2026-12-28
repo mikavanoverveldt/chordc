@@ -1,6 +1,9 @@
 import { api } from "../api/client";
 import type { Compilation, LibraryChart } from "../api/types";
 import { applyFrontMatter, parseFrontMatter } from "./frontmatter";
+import { lyricMatch } from "./lyricSearch";
+import { hasTag } from "./tags";
+import type { Played } from "./recentlyPlayed";
 import { fileStem, foldText } from "./utils";
 
 export type LibraryFile = {
@@ -137,7 +140,7 @@ export async function renameLibraryFile(
 }
 
 export type LibrarySection =
-  | { kind: "all" | "recent" | "lyrics" }
+  | { kind: "all" | "favourites" | "recent" | "lyrics" }
   | { kind: "folder"; path: string }
   | { kind: "compilation"; id: string };
 
@@ -153,13 +156,26 @@ export function sectionLabel(
   if (section.kind === "folder") {
     return folders.find((folder) => folder.path === section.path)?.name ?? section.path;
   }
-  return { all: "All charts", recent: "Recent", lyrics: "Lyrics pages" }[section.kind];
+  const names = { all: "All charts", favourites: "Favourites", recent: "Recent", lyrics: "Lyrics pages" };
+  return names[section.kind];
 }
 
-export type SortField = "title" | "key" | "pages" | "edited";
+/** "set" is a compilation's own running order. */
+export type SortField = "set" | "title" | "key" | "pages" | "edited" | "played";
 export type SortState = { field: SortField; direction: "asc" | "desc" };
 
-/** The library rows for a section, key filter, search query and sort. */
+/** Whether the query is in what a row shows or in its file name. */
+export function namesMatch(chart: LibraryChart, query: string): boolean {
+  const tags = chart.tags?.join(" ") ?? "";
+  return foldText(`${chart.title} ${chart.artist} ${tags} ${chart.key} ${chart.path}`).includes(
+    foldText(query.trim()),
+  );
+}
+
+/**
+ * The library rows for a section, key filter, search query and sort.
+ * Charts found only by their words come after those found by name.
+ */
 export function visibleCharts(
   charts: LibraryChart[],
   recent: LibraryChart[],
@@ -168,29 +184,42 @@ export function visibleCharts(
   query: string,
   sort: SortState,
   compilations: Compilation[] = [],
+  played: Played = {},
+  tag = "",
 ): LibraryChart[] {
-  const needle = foldText(query.trim());
+  const byWords = new Set<LibraryChart>();
   const recentPaths = new Set(recent.map((item) => item.path));
-  const members = new Set(
-    section.kind === "compilation"
-      ? compilations.find((item) => item.id === section.id)?.charts
-      : [],
+  const members = new Map(
+    (section.kind === "compilation"
+      ? (compilations.find((item) => item.id === section.id)?.charts ?? [])
+      : []
+    ).map((path, index) => [path, index]),
   );
   const visible = charts.filter((chart) => {
     if (section.kind === "compilation" && !members.has(chart.path)) return false;
+    if (section.kind === "favourites" && !chart.favourite) return false;
     if (section.kind === "recent" && !recentPaths.has(chart.path)) return false;
     if (section.kind === "lyrics" && !chart.lyrics) return false;
     if (section.kind === "folder" && chart.folder !== section.path) return false;
     if (keyFilter !== "any" && chart.key !== keyFilter) return false;
-    if (!needle) return true;
-    return foldText(`${chart.title} ${chart.artist} ${chart.key} ${chart.path}`).includes(needle);
+    if (tag && !hasTag(chart.tags, tag)) return false;
+    if (namesMatch(chart, query)) return true;
+    if (!lyricMatch(chart, query)) return false;
+    byWords.add(chart);
+    return true;
   });
   return visible.sort((left, right) => {
+    const rank = Number(byWords.has(left)) - Number(byWords.has(right));
+    if (rank !== 0) return rank;
     let primary = 0;
-    if (sort.field === "title") primary = left.title.localeCompare(right.title);
+    if (sort.field === "set") primary = members.get(left.path)! - members.get(right.path)!;
+    else if (sort.field === "title") primary = left.title.localeCompare(right.title);
     else if (sort.field === "key") primary = (left.key || "~").localeCompare(right.key || "~");
     else if (sort.field === "pages") primary = (left.pages || 0) - (right.pages || 0);
-    else primary = left.edited - right.edited;
+    else if (sort.field === "played") {
+      // Never played counts as longest ago, so ascending lists the neglected songs first.
+      primary = (played[left.path]?.at ?? 0) - (played[right.path]?.at ?? 0);
+    } else primary = left.edited - right.edited;
     if (primary !== 0) return sort.direction === "asc" ? primary : -primary;
     return left.title.localeCompare(right.title);
   });

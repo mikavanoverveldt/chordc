@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { api } from "../api/client";
-import { applyFrontMatter } from "../lib/frontmatter";
+import { applyFrontMatter, parseFrontMatter } from "../lib/frontmatter";
 import { fileStem, uniqueName } from "../lib/utils";
 import type { CompileResult, EffectiveOptionsResponse, OptionValues, TokenLine, TreeResponse, Vocabulary } from "../api/types";
 import type { PreferenceIssue, Preferences } from "../preferences/schema";
@@ -17,12 +17,14 @@ import { compileOptionsFor, useChartOptions, useCompile } from "./compile";
 import { useDisk } from "./disk";
 import { useDrive, type DriveState } from "./drive";
 import { useFiles } from "./files";
+import type { Demo } from "../lib/demos";
 import { useLayout } from "./layout";
 import { usePreferences } from "./preferences";
 import { useSaving } from "./saving";
 import { isDirty, makeTab, useDraftAutosave, useTabs } from "./tabs";
+import { useRetag } from "./tags";
 import { useToasts } from "./toasts";
-import type { CompileStatus, EditorHandle, Tab, Theme, Toast, ToastKind } from "./types";
+import type { CompileStatus, EditorHandle, Tab, Toast, ToastKind } from "./types";
 
 export { NEW_CHART } from "./tabs";
 
@@ -48,8 +50,6 @@ export interface EditorContextValue extends DriveState {
   outOfDate: boolean;
   pdf: ArrayBuffer | null;
   activeLine: number;
-  theme: Theme;
-  resolvedTheme: "light" | "dark";
   preferences: Preferences;
   preferenceIssues: PreferenceIssue[];
   preferencesPath: string;
@@ -63,6 +63,7 @@ export interface EditorContextValue extends DriveState {
   optionsOpen: boolean;
   /** Open New chart dialog; `folder` is where the sidebar asked for the chart. */
   newChartOpen: boolean | { folder: string };
+  demosOpen: boolean;
   /** Last explicit jump target, used to scroll the preview once. */
   previewJump: { line: number; seq: number } | null;
   saveState: "idle" | "saving" | "saved";
@@ -83,14 +84,16 @@ export interface EditorContextValue extends DriveState {
   setChartDefault: (name: string, value: unknown) => void;
   resetChartDefault: (name: string) => void;
   resetChartDefaults: (names?: string[]) => void;
-  setTheme: (theme: Theme) => void;
   toggleSidebar: () => void;
   setSplitPct: (value: number) => void;
   setSinglePane: (pane: "editor" | "preview" | null) => void;
   setOptionsOpen: (open: boolean) => void;
   setNewChartOpen: (open: boolean | { folder: string }) => void;
+  setDemosOpen: (open: boolean) => void;
   openFile: (path: string) => Promise<boolean>;
   newTab: (source?: string, name?: string, folder?: string) => void;
+  /** `step`: an untouched demo sheet in front makes way, and the other starts at the top. */
+  openDemo: (demo: Demo, step?: boolean) => boolean;
   closeTab: (id: string, force?: boolean) => void;
   activateTab: (id: string) => void;
   save: () => Promise<void>;
@@ -105,10 +108,14 @@ export interface EditorContextValue extends DriveState {
   shouldWarnOnUnload: () => boolean;
   refreshTree: (silent?: boolean) => Promise<void>;
   createEntry: (name: string, source?: string, folder?: boolean) => Promise<void>;
-  renameEntry: (path: string) => Promise<void>;
-  deleteEntry: (path: string) => Promise<void>;
+  /** `refresh` gets the new path and replaces the tree reload. */
+  renameEntry: (path: string, refresh?: (renamed: string) => Promise<void>) => Promise<void>;
+  /** `refresh` replaces the tree reload after the delete and after its Undo. */
+  deleteEntry: (path: string, refresh?: () => Promise<void>) => Promise<void>;
   /** Give a titled chart a new title and a matching file name. */
   retitle: (path: string, title: string) => Promise<{ path: string; tabOnly: boolean }>;
+  /** Add and remove a chart's tags; resolves to what changed. */
+  retag: ReturnType<typeof useRetag>;
   /** Update the paths of open tabs and chart overrides after a server move. */
   followPaths: (moves: Array<{ from: string; to: string }>) => void;
   /** Close deleted paths; tabs edited since the delete was `confirmed` stay open. */
@@ -244,6 +251,8 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     [followPaths, inDrive, inTurn, patchTab, preferencesRef, tabsRef],
   );
 
+  const retag = useRetag(inTurn, tabs);
+
   // -- source pane ----------------------------------------------------
   const [activeLine, setActiveLine] = useState(1);
   /** Last explicit jump target, used to scroll the preview once. */
@@ -274,8 +283,15 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   );
 
   const insertText = useCallback((text: string) => {
+    // The song map is a front-matter field: it cannot go at the caret.
+    if (text.startsWith("map:")) {
+      const source = editorRef.current?.getValue() ?? "";
+      if (parseFrontMatter(source).fields.map) toast("This chart already has a song map", "success");
+      else editorRef.current?.replaceAll(applyFrontMatter(source, { map: "auto" }));
+      return;
+    }
     editorRef.current?.insert(text);
-  }, []);
+  }, [toast]);
 
   // The hooks also return internals; EditorContextValue is the public surface.
   const value: EditorContextValue = {
@@ -293,6 +309,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     ...drive,
     closeTab,
     retitle,
+    retag,
     activeLine,
     setActiveLine,
     previewJump,

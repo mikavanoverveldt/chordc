@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 import traceback
 from typing import Any, Callable, Optional
 
+from . import backup
 from .preferences import (PREFERENCES_FILENAME, load_preferences,
                           save_preferences)
 from .service import (ConflictError, EditorService, ServiceError,
@@ -25,6 +27,11 @@ MAX_BODY_BYTES = MAX_FILE_BYTES + 64 * 1024
 Response = tuple[bytes, str, int, Optional[dict]]
 #: ``read_json(allow_empty=False)``: called only once the route is known
 ReadJson = Callable[..., dict]
+
+
+def body_limit(path: str) -> int:
+    """A restore uploads a whole library; everything else is one chart."""
+    return backup.MAX_BODY_BYTES if path == "/api/backup" else MAX_BODY_BYTES
 
 
 class RequestError(ServiceError):
@@ -112,6 +119,15 @@ def _get(host, path: str, q) -> Response:
         return json_response(host.app.list_tree())
     if path == "/api/library":
         return json_response(host.app.library())
+    if path == "/api/compilations/setlist":
+        return (host.app.setlist_pdf(q("id")), "application/pdf", 200,
+                {"Content-Disposition": 'attachment; filename="set-list.pdf"'})
+    if path == "/api/backup":
+        name = f"chordc-backup-{time.strftime('%Y-%m-%d')}.zip"
+        return (backup.backup_zip(host.app), "application/zip", 200,
+                {"Content-Disposition": f'attachment; filename="{name}"'})
+    if path == "/api/search":
+        return json_response(host.app.search_chords(q("chords")))
     if path == "/api/file":
         rel, source, revision = host.app.read_revision(q("path"))
         payload = {"ok": True, "path": rel, "revision": revision}
@@ -177,6 +193,27 @@ def _post(host, path: str, read_json: ReadJson) -> Response:
     if path == "/api/tokens":
         data = read_json()
         return json_response(tokens(data.get("source", "")))
+    if path == "/api/transpose":
+        data = read_json()
+        semitones, lines = data.get("semitones"), data.get("lines")
+        if type(semitones) is not int or not -11 <= semitones <= 11:
+            raise RequestError("semitones must be an integer from -11 to 11")
+        if lines is not None and not isinstance(lines, list):
+            raise RequestError("lines must be a list of line numbers")
+        from ..api import _split_options
+        from ..transpose_selection import transpose_lines
+        # Sheet options can switch note reading to German (B is B-flat).
+        settings = _split_options(host.app._options(data.get("options")),
+                                  host.app.base_settings)[0]
+        return json_response({"ok": True, "source": transpose_lines(
+            host.app._check_source(data.get("source")), semitones, lines,
+            settings.german_read())})
+    if path == "/api/chord-card":
+        from ..chord_hover import chord_card
+        data = read_json()
+        return json_response(chord_card(
+            data.get("source", ""), data.get("line"), data.get("col"),
+            host.app._options(data.get("options")), host.app.base_settings))
     if path == "/api/effective-options":
         data = read_json()
         return json_response(effective_options(
@@ -202,22 +239,32 @@ def _post(host, path: str, read_json: ReadJson) -> Response:
         data = read_json()
         return json_response(host.app.rename(data.get("path"),
                                              data.get("newPath")))
+    if path == "/api/backup":
+        data = read_json()
+        return json_response(backup.restore_zip(host.app, data.get("zip")))
     if path == "/api/file/restore":
         data = read_json()
         return json_response(host.app.restore(data.get("trash_id")))
     if path == "/api/compilations":
         data = read_json()
         return json_response(host.app.create_compilation(data.get("name"),
-                                                         data.get("charts")))
+                                                         data.get("charts"),
+                                                         data.get("breaks")))
     if path == "/api/compilations/copy":
         data = read_json()
         return json_response(host.app.copy_for_compilation(
             data.get("id"), data.get("path"), data.get("source")))
     if path == "/api/export":
         data = read_json()
-        payload, content_type, filename = host.app.export_bytes(
-            data.get("source", ""), data.get("options") or {},
-            data.get("format"), data.get("filename"))
+        if "charts" in data:    # a whole set as one PDF
+            payload, content_type, filename = host.app.export_set(
+                data.get("charts"), data.get("options") or {},
+                data.get("contents"), data.get("title"), data.get("breaks"),
+                cover=data.get("cover") is True, odd=data.get("odd") is True)
+        else:
+            payload, content_type, filename = host.app.export_bytes(
+                data.get("source", ""), data.get("options") or {},
+                data.get("format"), data.get("filename"))
         disposition = "inline" if data.get("inline") else "attachment"
         return payload, content_type, 200, {
             "Content-Disposition": f'{disposition}; filename="{filename}"'}
@@ -242,7 +289,8 @@ def _put(host, path: str, read_json: ReadJson) -> Response:
         data = read_json()
         return json_response(host.app.update_compilation(
             data.get("id"), data.get("name"),
-            data.get("add"), data.get("remove")))
+            data.get("add"), data.get("remove"), data.get("order"),
+            data.get("breaks")))
     raise FileNotFoundError("not found")
 
 

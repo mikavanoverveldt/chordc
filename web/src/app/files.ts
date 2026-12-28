@@ -2,7 +2,9 @@
 import { useCallback, useRef } from "react";
 import { api } from "../api/client";
 import type { TreeResponse } from "../api/types";
-import { fileStem, uniqueName } from "../lib/utils";
+import { demoIndex, type Demo } from "../lib/demos";
+import { fileStem, titleStem, uniqueName } from "../lib/utils";
+import { movePlayed } from "../lib/recentlyPlayed";
 import type { PreferencesState } from "./preferences";
 import { NEW_CHART, isDirty, makeTab, type TabsState } from "./tabs";
 import { errorMessage, type ShowToast } from "./toasts";
@@ -147,16 +149,44 @@ export function useFiles(
   const newTab = useCallback(
     (source?: string, name?: string, folder = "") => {
       if (!confirmSwitch()) return;
-      // Opened from a local library, the sample is only a tab until it is saved.
-      const sample = source !== undefined && source === tree?.sample;
-      if (sample) name ||= uniqueName(tabsRef.current.map((tab) => tab.name), "Sample song");
-      if (sample && !inDrive) {
-        showNew({ ...makeTab(null, name!, source), sample });
-        return;
-      }
       void createChart(source ?? NEW_CHART, name || "untitled.txt", folder);
     },
-    [confirmSwitch, createChart, inDrive, showNew, tabsRef, tree],
+    [confirmSwitch, createChart],
+  );
+
+  /** A demo sheet is only a tab until it is saved, wherever the library is. */
+  const openDemo = useCallback(
+    (demo: Demo, step = false): boolean => {
+      const open = tabsRef.current.find(
+        (tab) => tab.sample && !tab.path && tab.source === demo.source,
+      );
+      if (open && open.id === activeIdRef.current) return true;
+      if (!confirmSwitch()) return false;
+      // Stepping through the demos leaves no trail: an untouched one makes way.
+      const current = currentTab();
+      const drop = step && current && demoIndex(current) >= 0 && !isDirty(current)
+        ? current.id
+        : undefined;
+      const others = tabsRef.current.filter((tab) => tab.id !== drop);
+      let tab: Tab;
+      if (open) {
+        // A new id forgets the old cursor and scroll position: stepping starts at the top.
+        tab = step ? { ...open, id: makeTab(null, open.name, "").id } : open;
+      } else {
+        const name = uniqueName(others.map((item) => item.name), titleStem(demo.title));
+        tab = { ...makeTab(null, name, demo.source), sample: true, overrides: demo.options };
+      }
+      const slot = open?.id ?? drop;
+      setTabs((prev) => {
+        if (!slot) return [...prev, tab];
+        return (open ? prev.filter((item) => item.id !== drop) : prev)
+          .map((item) => (item.id === slot ? tab : item));
+      });
+      setActiveId(tab.id);
+      clearPreview();
+      return true;
+    },
+    [activeIdRef, clearPreview, confirmSwitch, currentTab, setActiveId, setTabs, tabsRef],
   );
 
   const closeTab = useCallback(
@@ -213,6 +243,7 @@ export function useFiles(
         return move ? move.to + value.slice(move.from.length) : value;
       };
       remapOverrides(mapped);
+      movePlayed(tree?.folder, mapped);
       setTabs((prev) =>
         prev.map((tab) => {
           if (!tab.path) return tab;
@@ -224,7 +255,7 @@ export function useFiles(
         }),
       );
     },
-    [remapOverrides, setTabs],
+    [remapOverrides, setTabs, tree?.folder],
   );
 
   /**
@@ -269,13 +300,13 @@ export function useFiles(
   );
 
   const renameEntry = useCallback(
-    async (path: string) => {
+    async (path: string, refresh?: (renamed: string) => Promise<void>) => {
       const wanted = window.prompt("Rename to:", path);
       if (!wanted || wanted === path) return;
       try {
         const result = await api.rename(path, wanted);
         followPaths([{ from: path, to: result.path }]);
-        await refreshTree(true);
+        await (refresh ? refresh(result.path) : refreshTree(true));
         toast(`Renamed to ${result.path}`, "success");
       } catch (error) {
         toast("Rename failed: " + errorMessage(error), "error");
@@ -285,20 +316,21 @@ export function useFiles(
   );
 
   const restore = useCallback(
-    async (trashId: string) => {
+    async (trashId: string, refresh: () => Promise<void>) => {
       try {
         const { restored } = await api.restore(trashId);
-        await refreshTree(true);
+        await refresh();
         toast(`Restored ${restored.map((item) => item.path).join(", ")}`, "success");
       } catch (error) {
         toast("Restore failed: " + errorMessage(error), "error");
       }
     },
-    [refreshTree, toast],
+    [toast],
   );
 
   const deleteEntry = useCallback(
-    async (path: string) => {
+    async (path: string, after?: () => Promise<void>) => {
+      const refresh = after ?? (() => refreshTree(true));
       const unsaved = tabsRef.current.some(
         (tab) => tab.path && isWithin(tab.path, path) && isDirty(tab),
       );
@@ -316,10 +348,10 @@ export function useFiles(
       try {
         const result = await api.remove(path);
         forgetPaths([path], confirmed);
-        await refreshTree(true);
+        await refresh();
         const trashId = result.trash_id;
         const undo = trashId
-          ? { label: "Undo", run: () => void restore(trashId) }
+          ? { label: "Undo", run: () => void restore(trashId, refresh) }
           : undefined;
         toast(`Deleted ${path}`, "success", undo);
       } catch (error) {
@@ -330,7 +362,7 @@ export function useFiles(
   );
 
   return {
-    refreshTree, openFile, newTab, closeTab, activateTab,
+    refreshTree, openFile, newTab, openDemo, closeTab, activateTab,
     followPaths, forgetPaths, createEntry, renameEntry, deleteEntry,
   };
 }

@@ -10,11 +10,9 @@ export async function download(
   urls: string[],
   token: string,
   keep: (bytes: Uint8Array) => void,
-  onProgress: (done: number, total: number) => void,
   delays = [500, 1000, 2000],
 ) {
   let next = 0;
-  let done = 0;
   let stopped = false;
 
   /** True when the server or the network may do better in a moment. */
@@ -26,7 +24,6 @@ export async function download(
       });
       if (response.ok) {
         keep(new Uint8Array(await response.arrayBuffer()));
-        onProgress(++done, urls.length);
       } else if (response.status === 401) {
         stopped = true;
       } else if (response.status === 403) {
@@ -50,6 +47,5 @@ export async function download(
     }
   };
 
-  onProgress(0, urls.length);
   await Promise.all(Array.from({ length: AT_ONCE }, lane));
 }

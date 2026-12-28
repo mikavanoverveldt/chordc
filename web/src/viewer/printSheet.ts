@@ -9,7 +9,18 @@ import { drawPage } from "../preview/sheet";
 
 export const removePrintSheet = () => document.querySelector(".print-sheet")?.remove();
 
-export async function printSheet(doc: PDFDocumentProxy) {
+/** A 300 dpi canvas is some 35 MB: a whole set of them would not fit in memory. */
+const MAX_CANVAS_PAGES = 8;
+
+async function compact(canvas: HTMLCanvasElement) {
+  const image = new Image();
+  image.src = canvas.toDataURL("image/png");
+  canvas.width = canvas.height = 0; // give its memory back at once
+  await image.decode();
+  return image;
+}
+
+export async function printSheet(doc: PDFDocumentProxy, wanted: () => boolean = () => true) {
   const sheet = document.createElement("div");
   sheet.className = "print-sheet";
   const style = document.createElement("style");
@@ -19,8 +30,11 @@ export async function printSheet(doc: PDFDocumentProxy) {
     if (number === 1) style.textContent = `@page { size: ${width}pt ${height}pt; margin: 0 }`;
     const page = document.createElement("div");
     page.style.cssText = `width:${width}pt;height:${height}pt`;
-    page.append(await drawPage(doc, number, 300 / 72));
+    const canvas = await drawPage(doc, number, 300 / 72);
+    if (doc.numPages <= MAX_CANVAS_PAGES) page.append(canvas);
+    else page.append(await compact(canvas));
     sheet.append(page);
+    if (!wanted()) return; // called off while the pages were being drawn
   }
   removePrintSheet();
   document.body.append(sheet);

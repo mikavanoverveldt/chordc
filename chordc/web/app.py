@@ -27,8 +27,8 @@ from typing import Any, Optional
 from ..config import Settings, load_config
 from .drive import DriveAccount, DriveService
 from .routes import (MAX_BODY_BYTES, MAX_FILE_BYTES, MAX_SOURCE_BYTES,
-                     RequestError, answer, failure, json_response, parse_json,
-                     require_drive)
+                     RequestError, answer, body_limit, failure, json_response,
+                     parse_json, require_drive)
 from .service import EditorService, ServiceError
 
 STATIC_DIR = Path(__file__).with_name("static")
@@ -76,6 +76,9 @@ def _local_hosts(host: str) -> set[str]:
 
 class _EditorHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
+    # A page load opens several connections at once; past the default 5 Windows
+    # refuses them, and the page could come up without its stylesheet.
+    request_queue_size = 128
     # On Windows this would allow binding a port that is already being served.
     allow_reuse_address = os.name != "nt"
 
@@ -150,7 +153,7 @@ class _EditorHandler(BaseHTTPRequestHandler):
             raise RequestError("invalid Content-Length") from None
         if length < 0:
             raise RequestError("invalid Content-Length")
-        if length > MAX_BODY_BYTES:
+        if length > body_limit(urllib.parse.urlparse(self.path).path):
             raise RequestError("request body is too large")
         return self.rfile.read(length) if length else b""
 

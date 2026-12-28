@@ -38,6 +38,55 @@ export interface SourceRow {
   line: number;
   top: number;
   bottom: number;
+  /** Lines drawn beside this row: floating titles and key lines. */
+  lines?: number[];
+  bars?: number;
+}
+
+/** A drawn piece of source: its box on the page and where it was typed. */
+export interface SourceSpot {
+  page: number;
+  line: number;
+  col: number;
+  length: number;
+  text: string;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export interface SheetSection {
+  /** 0-based. */
+  page: number;
+  title: string;
+  /** PDF points from the top of the page. */
+  top: number;
+  bottom: number;
+}
+
+export interface ChordShape {
+  frets: string;
+  /** The simpler chord the shape is of, when the chord itself has none. */
+  of: string;
+  svg: string;
+}
+
+export interface ChordInfo {
+  name: string;
+  notes: string[];
+  bass: string;
+  /** By instrument dictionary. */
+  shapes: Record<string, ChordShape | null>;
+  /** With capo shapes on, what the named shape really sounds. */
+  sounds?: { capo: number; name: string; notes: string[] };
+}
+
+/** The chord symbols on the sheet, as boxes in PDF points, and what they are. */
+export interface SheetChords {
+  instrument: string;
+  spots: { page: number; x: number; y: number; w: number; h: number; chord: number }[];
+  chords: ChordInfo[];
 }
 
 export interface CompileResult {
@@ -48,6 +97,11 @@ export interface CompileResult {
   pdf_base64?: string;
   diagnostics: Diagnostic[];
   rows: SourceRow[];
+  /** Bars that repeats and endings play on top of those written, per line. */
+  replays?: { line: number; bars: number }[];
+  spots?: SourceSpot[];
+  sections?: SheetSection[];
+  chords?: SheetChords;
   pages: number;
   pageSize: { width: number; height: number };
   metadata: Record<string, string>;
@@ -67,18 +121,30 @@ export interface LibraryChart {
   name: string;
   title: string;
   artist: string;
+  /** Front-matter `tags:`, never printed. */
+  tags?: string[];
   key: string;
   capo: number | null;
+  tempo?: string;
+  /** Song length; null or absent when untimed. `estimated`: from tempo and bars. */
+  seconds?: number | null;
+  estimated?: boolean;
   pages: number;
   warnings: number;
   errors: number;
   lyrics: boolean;
+  /** Lyric lines, section titles and annotations, for searching. */
+  words?: string[];
   /** Unix seconds from the file mtime. */
   edited: number;
   size: number;
   folder: string;
+  /** Starred in the library; absent otherwise. */
+  favourite?: boolean;
   status: "clean" | "warning" | "error";
   error?: string;
+  /** Only on a chart without a key that has chords. */
+  guess?: { key: string; confidence: "sure" | "likely" | "unsure"; other?: string };
 }
 
 export interface LibraryFolder {
@@ -108,13 +174,19 @@ export interface DriveStatus {
 export interface Compilation {
   id: string;
   name: string;
+  /** In set order. */
   charts: string[];
   /** Members that were made as a copy for this compilation. */
   copies: string[];
+  /** Named dividers in running order, which is the order of `charts`. */
+  breaks?: SetBreak[];
 }
 
+/** "Set 2", "Encore": shown before the song `before`, or after the last one. */
+export type SetBreak = { name: string; before: string | null };
+
 /** A compilation as deleting returns it and creating takes it. */
-export type CompilationBody = { name: string; charts?: { path: string; copy?: boolean }[] };
+export type CompilationBody = { name: string; charts?: { path: string; copy?: boolean }[]; breaks?: SetBreak[] };
 
 export interface LibraryResponse {
   ok: boolean;
@@ -139,7 +211,6 @@ export interface TreeResponse {
   folder: string;
   storage?: Storage;
   entries: FileEntry[];
-  sample: string;
 }
 
 export interface FileResponse {
@@ -166,6 +237,19 @@ export interface RestoreResponse {
   trash_id: string;
   restored: RestoredFile[];
   renamed: boolean;
+}
+
+export interface RestoreBackupResponse {
+  ok: boolean;
+  /** Charts added, and charts that were here already. */
+  added: number;
+  skipped: number;
+  /** Added under a numbered name. */
+  copies: string[];
+  compilations: number;
+  /** Stars added to charts. */
+  favourites: number;
+  failures: string[];
 }
 
 export type Provenance = "default" | "config" | "front_matter" | "override";
@@ -197,3 +281,18 @@ export interface PreferencesResponse {
   exists?: boolean;
   path: string;
 }
+
+/** `/api/chord-card`: the chord under a source position. */
+export type ChordCard =
+  | { ok: false }
+  | {
+      ok: true;
+      /** 0-based columns of the chord in its line. */
+      start: number;
+      end: number;
+      name: string;
+      notes: { note: string; interval: string }[];
+      bass: string | null;
+      degree: { roman: string; key: string } | null;
+      diagram: { label: string; svg: string; frets: string } | null;
+    };

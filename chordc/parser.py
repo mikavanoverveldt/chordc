@@ -3,11 +3,28 @@
 from __future__ import annotations
 
 import copy
+import difflib
 import re
 from dataclasses import dataclass, field, replace
 from typing import Optional
 
+from . import alternate_changes, strum
+from .chart_layout import LAYOUT_KEYS, read_layout
 from .chord import PAREN_PATTERN, Chord, parse_chord
+from .articulations import NAMES as ARTICULATIONS
+from .bar_span import settle as settle_spans
+from .duration import parse_duration
+from .dynamics import NAMES as DYNAMICS
+from .inline_lyrics import LyricLine, parse_line as parse_lyric_line
+from .marks import DRAW, MARK_RE, Mark
+from .pitch_pipe import start_midi
+from .rhythm import check as check_rhythm
+
+#: marks that wait for the next bar when no chord follows them on their line
+#: (a hairpin opener too, so that ``!p !<`` there stay together)
+NEXT_BAR = (*DYNAMICS, "<", ">")
+#: ... and before a ``)`` or the next ending
+OPENERS = (*NEXT_BAR, "span")
 
 # --------------------------------------------------------------------------
 # AST
@@ -35,8 +52,10 @@ _CODE_HINTS = [
     ("token too long", "token_too_long"),
     ("unknown front matter field", "unknown_front_matter"),
     ("malformed front matter", "malformed_front_matter"),
+    ("invalid layout value", "invalid_layout"),
     ("invalid capo", "invalid_capo"),
     ("capo cannot be negative", "negative_capo"),
+    ("invalid starting note", "invalid_start"),
     ("more than three text columns", "too_many_columns"),
     ("invalid chord diagram definition", "invalid_diagram"),
     ("unsupported character", "unsupported_character"),
@@ -122,6 +141,12 @@ class Item:
     #: 1-based source columns of the token that produced this item
     col_start: int = 0
     col_end: int = 0
+    marks: list[Mark] = field(default_factory=list)   # ``!name``
+
+    @property
+    def multirest(self) -> int:
+        """Bar count of a multi-bar rest (``R8``), else 0."""
+        return int(self.rest[1:]) if (self.rest or "")[:1] == "R" else 0
 
     def is_empty(self) -> bool:
         return (self.chord is None and self.rest is None and self.simile is None
@@ -156,9 +181,18 @@ class Bar:
     line: int = 0
     repeat_of: Optional[int] = None     # index of the first bar of the repetition
     tie_over: bool = False              # tie over the bar line into next bar
+    #: ``{Em7_A7}`` chords printed above the bar, and their source
+    #: ``(line, col_start, col_end)`` (the braces may be on a later line)
+    alternate: list[Chord] = field(default_factory=list)
+    alternate_src: tuple = (0, 0, 0)
     #: 1-based source span covered by this bar's tokens
     col_start: int = 0
     col_end: int = 0
+
+    @property
+    def length(self) -> int:
+        """How many bars of music this cell stands for."""
+        return (self.items[0].multirest or 1) if self.items else 1
 
     @property
     def main(self) -> Item:
@@ -197,6 +231,10 @@ class ChordRow:
     delimiter: bool = False             # ``<=``/``>=`` float: a new section
     spacers: int = 0                    # trailing ``X`` empty cells
     key: Optional[str] = None           # ``[A]`` key line before this row
+    #: source lines of the floats and the key line above the row
+    float_left_line: int = 0
+    float_right_line: int = 0
+    key_line: int = 0
 
 
 @dataclass
@@ -293,14 +331,24 @@ class Document:
     diagrams: dict[str, list] = field(default_factory=dict)
     title: str = ""
     artist: str = ""
+    tags: str = ""  # library labels, never printed
     kicker: str = ""
     key: Optional[str] = None
     time_signature: Optional[str] = None
     tempo: Optional[str] = None
+    feel: str = ""
     capo: Optional[int] = None
+    start: str = ""                     # ``start:`` note, see pitch_pipe
+    duration: str = ""
     url: str = ""
     date: str = ""
+    copyright: str = ""
+    ccli: str = ""
     lyrics: str = ""
+    map: str = ""                       # song map: ``auto`` or an order
+    map_line: int = 0
+    #: layout settings from the front matter (``chart_layout``)
+    layout: dict = field(default_factory=dict)
     source: str = ""
     warnings: list = field(default_factory=list)
     #: absolute 1-based line -> ``(col_start, col_end)`` of the source line
@@ -312,8 +360,9 @@ class Document:
 # --------------------------------------------------------------------------
 
 _FRONT_KEYS = {"title", "artist", "kicker", "key", "capo", "time_signature",
-               "time", "tempo", "url", "date", "lyrics", "subtitle",
-               "copyright"}
+               "time", "tempo", "feel", "duration", "url", "date", "lyrics",
+               "subtitle", "copyright", "ccli", "start", "map", "tags",
+               *LAYOUT_KEYS}
 
 
 def split_front_matter(text: str):
@@ -387,6 +436,7 @@ class Tok:
     n: int = 0
     extra: object = None
     pos: int = 0
+    line: int = 0       # only when not the logical line's first
 
 
 def _is_group_close(line: str, i: int) -> bool:
@@ -404,7 +454,7 @@ def _is_group_close(line: str, i: int) -> bool:
     return False
 
 
-_STRUCT_CHARS = '"%|\x01\x02'
+_STRUCT_CHARS = '"%|{}\x01\x02'
 
 #: Multi-word navigational phrases.  Each is replaced by a placeholder of
 #: the **same length** so positions after it stay accurate.
@@ -458,6 +508,7 @@ def scan_chord_line(line: str, depth: int = 0):
     Returns ``(tokens, depth)`` where ``depth`` is the number of repeat groups
     still open at the end of the line.
     """
+    source = line
     line = _collapse_nav(line)
     line = line.replace("|:", "\x01").replace(":|", "\x02")
     toks: list[Tok] = []
@@ -475,6 +526,28 @@ def scan_chord_line(line: str, depth: int = 0):
             toks.append(Tok("annotation", line[i + 1:j], pos=i,
                             extra="unclosed" if unclosed else None))
             i = j + 1
+            continue
+        if c == "!" and (m := MARK_RE.match(line, i)):
+            # read it from the source: ``|:`` and nav phrases were replaced
+            at = i + line.count("\x01", 0, i) + line.count("\x02", 0, i)
+            found = MARK_RE.match(source, at)
+            name, arg, text = found.groups()
+            toks.append(Tok("mark", name or "text", pos=i,
+                            n=len(found.group()), extra=arg or text or ""))
+            i = m.end()
+            continue
+        if c == "{":                    # alternate changes
+            j = line.find("}", i + 1)
+            unclosed = j < 0
+            if unclosed:
+                j = n
+            toks.append(Tok("alternate", line[i + 1:j], pos=i,
+                            extra="unclosed" if unclosed else None))
+            i = j + 1
+            continue
+        if c == "}":
+            toks.append(Tok("alternate", pos=i, extra="stray"))
+            i += 1
             continue
         if c == "(" and (i == 0 or line[i - 1].isspace()):
             toks.append(Tok("group_open", pos=i))
@@ -566,6 +639,9 @@ def scan_chord_line(line: str, depth: int = 0):
                     continue
             if ch.isspace() or ch in _STRUCT_CHARS:
                 break
+            # ``Dm7_!p G7``: a mark for the second half of a split bar
+            if ch == "!" and line[j - 1] == "_" and MARK_RE.match(line, j):
+                break
             if ch == ")" and (depth > 0 or _is_group_close(line, j)):
                 break
             if ch == "(" and j > i and line[j - 1].isspace():
@@ -576,6 +652,11 @@ def scan_chord_line(line: str, depth: int = 0):
         word = line[i:j]
         i = j
         toks.append(Tok("word", word, pos=i - len(word)))
+    # each ``|:`` / ``:|`` was two columns wide: keep source positions right
+    marks = [k for k, c in enumerate(line) if c in "\x01\x02"]
+    if marks:
+        for tok in toks:
+            tok.pos += sum(k < tok.pos for k in marks)
     return toks, depth
 
 
@@ -598,7 +679,6 @@ _DID_YOU_MEAN = frozenset(
 
 def did_you_mean(token: str) -> Optional[str]:
     """Closest known token, if the typo is close enough to be worth a hint."""
-    import difflib
     word = token.strip()
     if len(word) < 3:
         return None
@@ -618,6 +698,8 @@ def classify_word(word: str) -> Tok:
         return Tok("diamond", w)
     if w.lower() == "fermata":
         return Tok("fermata", w)
+    if re.fullmatch(r"R(?:[2-9]|[1-9]\d{1,2})", w):
+        return Tok("multirest", w)          # capital R only: ``r8`` is a rest
     if re.fullmatch(r"r(?:16|[1248])\.?", w, re.I):
         return Tok("rest", w.lower())
     m = re.fullmatch(r"TAB(\d*)", w, re.I)
@@ -785,8 +867,9 @@ _SECTION_NAME = (r"(?:verse|chorus|pre[ -]?chorus|bridge|intro|outro|tag|interlu
                  r"|solo|refrain|instrumental|ending)(?:\s*\d+)?")
 _SECTION_LINE_RE = re.compile(
     r"^(?:\[\s*(%s)\s*\]|(%s)\s*:)$" % (_SECTION_NAME, _SECTION_NAME), re.I)
-#: ``|`` ``_`` ``%`` quotes and repeat counts only occur in chart lines
-_CHART_SYNTAX_RE = re.compile(r'[|_%"]|(?<!\w)(?:x\d+|\d+x)(?!\w)', re.I)
+#: ``|`` ``_`` ``%`` quotes, ``!marks`` and repeat counts only occur in charts
+_CHART_SYNTAX_RE = re.compile(
+    r'[|_%"]|(?<!\w)(?:x\d+|\d+x)(?!\w)|(?<![^\s(])![<>a-z]', re.I)
 _COMMENT_RE = re.compile(r"(?:^|\s)#(?![0-9a-fA-F]{3}).*")
 #: letters only, with inner apostrophes, hyphens and dots
 _PROSE_WORD_RE = re.compile(
@@ -826,6 +909,8 @@ def _word_evidence(word: str, german: bool) -> str:
 def line_kind(line: str, german: bool = False) -> tuple[str, str]:
     """What an unprefixed, stripped line outside a repeat group is.
 
+    ``("strum", "")`` for a ``STRUM D U ...`` pattern,
+
     ``("section", name)`` for ``[Chorus]`` / ``Verse 2:``, ``("lyrics", "")``
     for obvious prose, else ``("chords", "")``.  Conservative: hiding a real
     chord line is worse than missing a lyric line.
@@ -834,6 +919,8 @@ def line_kind(line: str, german: bool = False) -> tuple[str, str]:
     if heading:
         name = heading.group(1) or heading.group(2)
         return "section", " ".join(name.split())
+    if strum.scan(line):
+        return "strum", ""
     code = _COMMENT_RE.sub("", line)
     if not _CHART_SYNTAX_RE.search(code):
         found = [_word_evidence(w, german)
@@ -848,8 +935,8 @@ def line_kind(line: str, german: bool = False) -> tuple[str, str]:
 def _diagram_shape(tok: str):
     """``x32010`` / ``35343xt4132x`` -> ``(frets, fingering)``, else None.
 
-    Frets: ``0-9``, ``a-f`` (10-15), ``x`` muted, any case.  A token of 8 or
-    12 characters whose second half is a fingering (``0-4``, ``t``, ``x``)
+    Frets: ``0-9``, ``a-f`` (10-15), ``x`` muted, any case.  A token of 8, 10
+    or 12 characters whose second half is a fingering (``0-4``, ``t``, ``x``)
     is split in two.  A token that reads as a chord (``Cadd9``) is a name.
     """
     frets = r"[0-9a-fA-FxX]+"
@@ -857,7 +944,7 @@ def _diagram_shape(tok: str):
             or parse_chord(tok) is not None:
         return None
     half = len(tok) // 2
-    if len(tok) in (8, 12) and re.fullmatch(frets, tok[:half]) \
+    if len(tok) in (8, 10, 12) and re.fullmatch(frets, tok[:half]) \
             and re.fullmatch(r"[0-4tTxX]+", tok[half:]):
         return tok[:half], tok[half:]
     if re.fullmatch(frets, tok):
@@ -888,15 +975,15 @@ def text_columns(body: str) -> tuple[list[str], list[int]]:
 
 
 def _attach_floats(row: ChordRow, floats: list) -> None:
-    """Attach pending ``(side, text, boxed, style, delimiter)`` floats."""
-    for side, txt, boxed, style, delimiter in floats:
+    """Attach pending ``(side, text, boxed, style, delimiter, line)`` floats."""
+    for side, txt, boxed, style, delimiter, line in floats:
         row.delimiter = row.delimiter or delimiter
         if side == "left" and row.float_left is None:
             row.float_left, row.float_left_boxed = txt, boxed
-            row.float_left_style = style
+            row.float_left_style, row.float_left_line = style, line
         elif side == "right" and row.float_right is None:
             row.float_right, row.float_right_boxed = txt, boxed
-            row.float_right_style = style
+            row.float_right_style, row.float_right_line = style, line
 
 
 class Parser:
@@ -914,12 +1001,16 @@ class Parser:
         self._open_positions: list[tuple] = []   # (line, col, n_bars) of '('
         self._group_depth = 0
         self._box_open_pos: Optional[tuple] = None
+        self._box_pending = False        # next chord takes the '('
+        self._box_last: Optional[Item] = None    # ']' goes after it
         self._volta_active = False
         self._volta_has_close = False
         self._volta_pos: Optional[tuple] = None
         #: a time signature at the end of a line applies to the next bar,
         #: which may live on a following line
         self._pending_timesig: Optional[str] = None
+        #: marks of a line without chords wait for the next one
+        self._pending_marks: list[Mark] = []
         #: the colour of the last ``P1``..``P9``, kept until changed or ``P0``
         self._color: Optional[tuple[str, bool]] = None
 
@@ -941,6 +1032,13 @@ class Parser:
         self._volta_state["value"] = None
         self._volta_state["last_bar"] = None
         self._volta_active = False
+
+    def _end_box(self):
+        """A section break ends an unclosed '['."""
+        if self._box_open_pos is not None:
+            self.warn("unclosed '[' bracket", *self._box_open_pos)
+        self._box_open_pos = self._box_last = None
+        self._box_pending = False
 
     def _warn_repeat_times(self, times: Optional[str], line: int,
                            col: int) -> Optional[str]:
@@ -999,14 +1097,28 @@ class Parser:
         self.doc.warnings.extend(front_warnings)
         self.doc.title = meta.get("title", "")
         self.doc.artist = meta.get("artist", "")
+        self.doc.tags = meta.get("tags", "")
         self.doc.kicker = meta.get("kicker", "")
         self.doc.key = meta.get("key") or None
         self.doc.time_signature = (meta.get("time_signature")
                                    or meta.get("time") or None)
         self.doc.tempo = meta.get("tempo") or None
+        self.doc.feel = meta.get("feel", "")
+        self.doc.duration = meta.get("duration", "")
+        if self.doc.duration and not parse_duration(self.doc.duration):
+            self.warn(f"invalid duration {self.doc.duration!r}; expected "
+                      "minutes:seconds, like 3:45",
+                      *locations.get("duration", (1, 1)))
         self.doc.url = meta.get("url", "")
         self.doc.date = meta.get("date", "")
+        self.doc.copyright = meta.get("copyright", "")
+        self.doc.ccli = meta.get("ccli", "")
         self.doc.lyrics = meta.get("lyrics", "")
+        self.doc.map = meta.get("map", "")
+        self.doc.map_line = locations.get("map", (0, 0))[0]
+        self.doc.layout, problems = read_layout(meta)
+        for key, message in problems:
+            self.warn(message, *locations[key])
         if "capo" in meta:
             line, col = locations.get("capo", (1, 1))
             try:
@@ -1019,6 +1131,13 @@ class Parser:
                     self.warn("capo cannot be negative", line, col)
                 else:
                     self.doc.capo = capo
+        if meta.get("start"):
+            if start_midi(meta["start"]) is None:
+                self.warn(f"invalid starting note {meta['start']!r}; expected "
+                          "a note such as E4 or Bb3",
+                          *locations["start"])
+            else:
+                self.doc.start = meta["start"]
         self.doc.source = body
 
         lines = body.splitlines()
@@ -1033,7 +1152,8 @@ class Parser:
             stripped = raw.strip()
             if not stripped:
                 last = self.doc.blocks[-1] if self.doc.blocks else None
-                if (isinstance(last, TextLine) and not last.blank
+                if isinstance(last, LyricLine) or (
+                        isinstance(last, TextLine) and not last.blank
                         and not last.block):
                     self.doc.blocks.append(TextLine(blank=True, gap=True,
                                                     line=lineno))
@@ -1041,12 +1161,33 @@ class Parser:
             first = stripped[0]
             if first == "#":
                 continue
+            if first == "@":        # reprint an earlier section
+                from .recall import recall
+                self._end_box()
+                blocks = recall(self, stripped, lineno, self._indent_of(raw))
+                keyed = next((b for b in blocks if isinstance(b, LyricLine)
+                              or isinstance(b, ChordRow) and b.bars), None)
+                if keyed is not None:
+                    keyed.key, pending_key = pending_key or keyed.key, None
+                row = next((b for b in blocks
+                            if isinstance(b, ChordRow) and b.bars), None)
+                if row is not None:
+                    _attach_floats(row, pending_floats)
+                    pending_floats = []
+                    # marks waiting for a chord start with the reprint
+                    it = next((b.items[0] for b in row.bars if b.items), None)
+                    if it is not None:
+                        it.marks = self._pending_marks + it.marks
+                        self._pending_marks = []
+                self.doc.blocks.extend(blocks)
+                continue
             if stripped.startswith("//"):
                 self._parse_diagram_def(stripped, lineno, self._indent_of(raw))
                 continue
             if first == "+" and not re.match(r"^\+\s*\d", stripped):
                 label = stripped[1:].strip()
                 self._reset_volta()
+                self._end_box()
                 if label:
                     body = stripped[1:]
                     if label.startswith("="):
@@ -1068,11 +1209,17 @@ class Parser:
                 # ``X`` alone: an empty row of chord-row height (no bars)
                 self.doc.blocks.append(TabRow(lines=0, line=lineno))
                 continue
+            if first == "~":
+                self._parse_lyric(stripped, lineno, self._indent_of(raw))
+                if stripped != "~":
+                    self.doc.blocks[-1].key, pending_key = pending_key, None
+                continue
             style_m = STYLE_RE.match(stripped)
             if style_m or first in "-;:=":
                 style = style_m.group(1) if style_m else ""
                 if stripped[len(style)] in ":=":
                     self._reset_volta()
+                    self._end_box()
                 self._parse_text_line(stripped[len(style):], lineno,
                                       self._indent_of(raw) + len(style),
                                       style)
@@ -1083,22 +1230,28 @@ class Parser:
                 # (``<b=``); ``<Chord`` is a push, not a float.
                 side = "left" if first == "<" else "right"
                 boxed = float_m.group(3) in ("=", ":")
+                if float_m.group(3) == "=":
+                    self._end_box()
                 pending_floats.append((side, stripped[float_m.end():].strip(),
                                        boxed, float_m.group(2) or "",
-                                       float_m.group(3) == "="))
+                                       float_m.group(3) == "=", lineno))
                 continue
             key_line = re.fullmatch(r"\[\s*([A-H][#b]?(?:m|-)?)\s*\]",
                                     stripped)
             if key_line:
                 # ``[A]`` alone: key change for the rows that follow (NNS)
-                pending_key = key_line.group(1)
+                pending_key, key_at = key_line.group(1), lineno
                 continue
             indent = self._indent_of(raw)
             kind, name = line_kind(stripped, self.german)
             if kind == "section":
                 self._reset_volta()
+                self._end_box()
                 self.doc.blocks.append(
                     self._section(name, False, "", lineno, indent))
+                continue
+            if kind == "strum":
+                self._parse_strum(stripped, lineno, indent)
                 continue
             if kind == "lyrics":
                 self.warn("read as lyrics; start the line with - to say so",
@@ -1111,17 +1264,25 @@ class Parser:
             self._warn_open_quote(toks, raw, lineno)
             for tk in toks:                     # absolute 0-based columns
                 tk.pos += indent
+            inside: list = []       # ``~`` and STRUM lines between the rows
             while depth > 0 and i < len(lines):
                 raw_nxt = lines[i]
                 nxt = raw_nxt.strip()
                 i += 1
                 if not nxt or nxt[0] == "#":
                     continue
+                if nxt[0] == "~" or strum.scan(nxt):
+                    parse_one = (self._parse_lyric if nxt[0] == "~"
+                                 else self._parse_strum)
+                    parse_one(nxt, i + line_offset, self._indent_of(raw_nxt))
+                    inside.append(self.doc.blocks.pop())
+                    continue
                 more, depth = scan_chord_line(nxt, depth)
                 self._warn_open_quote(more, raw_nxt, i + line_offset)
                 for tk in more:
                     tk.pos += self._indent_of(raw_nxt)
-                toks.append(Tok("rowbreak"))
+                    tk.line = i + line_offset
+                toks.append(Tok("rowbreak", n=i + line_offset))
                 toks.extend(more)
             rows = self._build_rows(toks, lineno)
             if rows and isinstance(rows[0], Marker):
@@ -1135,27 +1296,35 @@ class Parser:
                     continue
                 rows = [TextLine(columns=[rows[0].text], line=lineno)]
             for r in rows:
+                while inside and inside[0].line < r.line:
+                    self.doc.blocks.append(inside.pop(0))
                 if pending_key and isinstance(r, ChordRow) and r.bars:
-                    r.key, pending_key = pending_key, None
+                    r.key, r.key_line, pending_key = pending_key, key_at, None
                 # floats wait for the next chord row (TAB, ruler and text
                 # blocks cannot carry them)
                 if pending_floats and isinstance(r, ChordRow):
                     _attach_floats(r, pending_floats)
                     pending_floats = []
                 self.doc.blocks.append(r)
+            self.doc.blocks.extend(inside)
         if pending_floats:
             # floats with no chord row after them: they still render at the
             # position the next row would have (no bar lines are drawn)
-            row = ChordRow(line=len(lines))
+            row = ChordRow(line=len(lines) + line_offset)
             _attach_floats(row, pending_floats)
             self.doc.blocks.append(row)
+        last = next((b for b in reversed(self._bar_history) if b.items), None)
+        if last is not None:            # marks after the last chord of all
+            for mark in self._pending_marks:
+                mark.after = True
+                last.items[-1].marks.append(mark)
+        settle_spans(self.doc.blocks, self.warn)
+        check_rhythm(self.doc, self.warn)
         # unbalanced constructs (Tier 1.3): warn, but the chart still renders
         if self._open_positions:
             line, col, _n, tok = self._open_positions[0]
             self.warn(f"unclosed repeat group '{tok}'", line, col)
-        if self._box_open_pos is not None:
-            line, col = self._box_open_pos
-            self.warn("unclosed '[' bracket", line, col)
+        self._end_box()
         if self._volta_active and not self._volta_has_close \
                 and self._volta_pos is not None:
             line, col = self._volta_pos
@@ -1191,6 +1360,26 @@ class Parser:
             return
         if n in (2, 4):
             self.doc.blocks.append(DiagramLine(entries=entries, line=lineno))
+
+    def _parse_lyric(self, s: str, lineno: int, indent: int):
+        if s == "~":
+            self.doc.blocks.append(TextLine(blank=True, line=lineno))
+            return
+        block = parse_lyric_line(s[1:], lineno, indent + 1, self.german,
+                                 self.warn)
+        block.color = self._color[0] if self._color else None
+        self.doc.blocks.append(block)
+
+    def _parse_strum(self, s: str, lineno: int, indent: int):
+        block = strum.Strum(line=lineno)
+        for start, word, ok in strum.scan(s):
+            if ok:
+                block.strokes.append(strum.stroke(word))
+            else:
+                self.warn(f"dropped unknown token '{word}'; strokes are "
+                          "D U x - and > for an accent", lineno,
+                          indent + start + 1)
+        self.doc.blocks.append(block)
 
     # -- text lines --------------------------------------------------------
     def _columns(self, body: str, lineno: int, body_col: int) -> list[str]:
@@ -1301,15 +1490,16 @@ class _RowBuilder:
         self.last_item: Optional[Item] = None
         self.join_open = False
         self.pending_push = 0
-        self.box_pending = False
-        self.box_active = False
         self.indent = 0
         self.open_double = False
         self.group_pending = False
         self.pending_color = parser._color
         self.pending_marker: list[str] = []
+        self.pending_alternate: list = []     # ``{..}`` before its bar
         self.pending_ts: Optional[str] = parser._pending_timesig
         parser._pending_timesig = None
+        self.pending_marks: list[Mark] = parser._pending_marks
+        parser._pending_marks = []
         self.ts_inside = False
         self.volta = parser._volta_state
 
@@ -1336,8 +1526,16 @@ class _RowBuilder:
         if self.pending_marker and not self.out:
             self.out.append(Marker(text=" ".join(self.pending_marker),
                                    line=self.lineno))
+        if self.pending_alternate:
+            # ``{..}`` on a line of its own belongs to the bar before it
+            if self.p._bar_history:
+                self._take_alternate(self.p._bar_history[-1])
+            else:
+                self.p.warn("alternate changes with no bar to go above",
+                            self.lineno, 1)
         # a trailing signature waits for the next chord line
         self.p._pending_timesig = self.pending_ts
+        self.p._pending_marks = self.pending_marks
         return self.out
 
     # -- bars, rows and spans ----------------------------------------------
@@ -1384,6 +1582,7 @@ class _RowBuilder:
             self.pending_marker.clear()
         self.group_pending = False
         self.open_double = False
+        self._take_alternate(b)
         self.bars.append(b)
         self.all_bars.append(b)
         self.p._bar_history.append(b)
@@ -1393,7 +1592,23 @@ class _RowBuilder:
     def _ensure_bar(self) -> Bar:
         return self.cur if self.cur is not None else self._make_bar()
 
+    def _take_marks(self, it: Item) -> None:
+        it.marks = self.pending_marks + it.marks
+        self.pending_marks = []
+
+    def _trail_marks(self, wait: tuple) -> None:
+        """Marks no chord follows trail the last one, except those in ``wait``."""
+        last = next((b for b in reversed(self.bars) if b.items), None)
+        if last is not None:
+            for mark in self.pending_marks:
+                if mark.name not in wait:
+                    mark.after = True
+                    last.items[-1].marks.append(mark)
+            self.pending_marks = [m for m in self.pending_marks
+                                  if m.name in wait]
+
     def _flush_row(self) -> None:
+        self._trail_marks(NEXT_BAR)     # no chord follows these on the line
         if self.bars:
             depth = 0
             for bb in self.all_bars:
@@ -1419,6 +1634,7 @@ class _RowBuilder:
         else:
             bar = self._make_bar()
         self._set_span(it, start, end, bar)
+        self._take_marks(it)
         bar.items.append(it)
         self.last_bar = bar
         self.last_item = it
@@ -1468,7 +1684,7 @@ class _RowBuilder:
         """Apply a push/group/box event from ``_scan_word``; False if other.
 
         In a token without any chord these only open or close: they do not
-        end the volta or close a bracket on the previous chord.
+        end the volta.
         """
         kind = ev[0]
         if kind == "push":
@@ -1477,16 +1693,15 @@ class _RowBuilder:
             self.p._open_group(self.lineno, t.pos + ev[1])
             self.group_pending = True
         elif kind == "open_box":
-            self.box_pending = True
-            self.box_active = True
+            self.p._box_pending = True
+            self.p._box_last = None
             if self.p._box_open_pos is None:
                 self.p._box_open_pos = (self.lineno, t.pos + ev[1] + 1)
         elif kind == "close_box":
-            if in_chord_word and self.box_active \
-                    and self.last_item is not None:
-                self.last_item.bracket_close = True
-            self.box_pending = False
-            self.box_active = False
+            if self.p._box_last is not None:
+                self.p._box_last.bracket_close = True
+            self.p._box_pending = False
+            self.p._box_last = None
             self.p._box_open_pos = None
         elif kind == "close":
             self.p._close_group(self.lineno, t.pos + ev[2])
@@ -1508,7 +1723,7 @@ class _RowBuilder:
             is_chord = parse_chord(t.value) is not None
         except (ValueError, AttributeError):
             is_chord = False
-        if is_chord:
+        if is_chord or classify_word(t.value).kind == "multirest":
             return False
         self._set_color(t.value, self.pending_color[1])
         return True
@@ -1528,6 +1743,7 @@ class _RowBuilder:
 
     def _on_rowbreak(self, t: Tok) -> None:
         self._flush_row()
+        self.lineno = self.row.line = t.n
         self.indent = 0
         self.open_double = False
 
@@ -1547,6 +1763,7 @@ class _RowBuilder:
             # a new volta section begins: the previous one is closed with a
             # repeat-right barline at its last bar (site behaviour, also
             # without an explicit repeat group)
+            self._trail_marks(OPENERS)  # ... and keeps its marks
             volta["last_bar"].repeat_close = True
             if p._volta_active:
                 p._volta_has_close = True
@@ -1585,8 +1802,42 @@ class _RowBuilder:
 
     def _on_group_close(self, t: Tok) -> None:
         self.p._close_group(self.lineno, t.pos)
+        self._trail_marks(OPENERS)      # a mark inside the repeat stays in it
         self._close_repeat(self._last_bar(), t.extra, t.pos + t.n + 1)
         self._end_volta()
+
+    def _on_mark(self, t: Tok) -> None:
+        line = t.line or self.lineno
+        if t.value not in DRAW:
+            near = difflib.get_close_matches(t.value.lower(), DRAW, n=1)
+            hint = f"; did you mean !{near[0]}?" if near else ""
+            self.p.warn(f"unknown mark !{t.value}{hint}", line, t.pos + 1,
+                        end_col=t.pos + t.n + 1, code="unknown_mark")
+        mark = Mark(t.value, t.extra, line=line, col=t.pos + 1)
+        marks = self.pending_marks
+        # articulations follow their chord, as ``fermata`` does; so does
+        # ``!rhythm``, which gives the hits of that chord's bar
+        if t.value in (*ARTICULATIONS, "rhythm") \
+                and self.bars and self.bars[-1].items:
+            marks = self.bars[-1].items[-1].marks
+            mark.after = t.value == "rhythm"
+        marks.append(mark)
+
+    def _on_alternate(self, t: Tok) -> None:
+        chords = alternate_changes.read(self.p, t, self.lineno)
+        if chords:
+            self.pending_alternate.append(
+                (chords, (self.lineno, t.pos + 1, t.pos + len(t.value) + 3)))
+            bar = self._last_bar()
+            if bar is not None:
+                self._take_alternate(bar)
+
+    def _take_alternate(self, bar: Bar) -> None:
+        for chords, src in self.pending_alternate:
+            if not bar.alternate:
+                bar.alternate_src = src
+            bar.alternate = bar.alternate + chords
+        self.pending_alternate.clear()
 
     def _on_annotation(self, t: Tok) -> None:
         self._decorate(t, "annotation", t.value, 3)
@@ -1602,6 +1853,14 @@ class _RowBuilder:
                        t.pos + len(t.value) + 1, False)
         self.cur = None
 
+    def _on_multirest(self, t: Tok) -> None:
+        # always a bar of its own: ``_`` glue on either side does not join it
+        self.join_open = False
+        self._add_item(Item(rest=t.value, raw=t.value), t.pos + 1,
+                       t.pos + len(t.value) + 1, False)
+        self._take_color(self.last_item)
+        self.cur = self.last_bar = None
+
     def _on_simile(self, t: Tok) -> None:
         if not self.p._bar_history:
             self.p.warn("simile mark with no preceding bar to repeat",
@@ -1615,6 +1874,7 @@ class _RowBuilder:
         it = Item(simile=1 if t.n <= 1 else 2, simile_wide=t.n > 1, raw="%")
         self._set_span(it, t.pos + 1, t.pos + 2, self.cur)
         self._take_color(it)
+        self._take_marks(it)
         self.cur.items.append(it)
         self.cur = None
 
@@ -1623,15 +1883,27 @@ class _RowBuilder:
         if n <= 0:
             self.p.warn("invalid reprint count 0", self.lineno, t.pos + 1)
             return
-        srcs = self.p._bar_history[-n:]
-        if len(srcs) < n:
-            self.p.warn(f"reprint of {n} bars but only {len(srcs)} exist",
+        srcs, left = [], n                  # (bar, how many of its bars)
+        for bar in reversed(self.p._bar_history):
+            if left <= 0:
+                break
+            srcs.insert(0, (bar, min(bar.length, left)))
+            left -= bar.length
+        if left > 0:
+            self.p.warn(f"reprint of {n} bars but only {n - left} exist",
                         self.lineno, t.pos + 1)
         # Expand exactly the bars that exist; a short history never leaves
         # empty placeholder bars behind (SPEC 1.1).
-        for src in srcs:
+        for src, take in srcs:
             nb = Bar(line=self.lineno)
             nb.items = [copy.deepcopy(it) for it in src.items]
+            if nb.items:
+                self._take_marks(nb.items[0])
+            nb.alternate, nb.alternate_src = src.alternate, src.alternate_src
+            if take < src.length:           # the tail of a multi-bar rest
+                nb.items[0].rest = f"R{take}" if take > 1 else "r1"
+            for it in nb.items:
+                self._set_span(it, t.pos + 1, t.pos + 1 + len(f"%{n}"), nb)
             self.bars.append(nb)
             self.p._bar_history.append(nb)
             self.last_bar = nb
@@ -1684,6 +1956,9 @@ class _RowBuilder:
             return
         if word.startswith("_"):
             self.join_open = True
+        if word == "]" and tie:     # ``[ C G ]^``
+            self._structural_event(("close_box", 0), t, in_chord_word=False)
+            word = ""
         if not word and not strokes and tie:
             # stand-alone ``^``: tie over the bar line into the next bar
             bar = self._last_bar() or (self.rows[-1].bars[-1]
@@ -1775,9 +2050,11 @@ class _RowBuilder:
         it.tie = tie
         it.show_diagram = show_diagram
         it.raw = ch.text()
-        if self.box_pending:
+        if self.p._box_pending:
             it.bracket_open = True
-            self.box_pending = False
+            self.p._box_pending = False
+        if self.p._box_open_pos is not None:
+            self.p._box_last = it
         self._take_color(it)
         return it
 

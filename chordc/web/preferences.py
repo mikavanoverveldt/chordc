@@ -22,6 +22,7 @@ PREFERENCES_FILENAME = "chordc-editor.json"
 PREFERENCES_VERSION = 1
 
 BUILTIN_THEMES = ("system", "light", "dark")
+ACCENTS = ("red", "orange", "amber", "green", "teal", "blue", "violet", "pink")
 AUTOSAVE_MODES = ("off", "draft", "file")
 APP_FONTS = ("system", "serif", "mono")
 EDITOR_FONTS = ("mono", "sans", "serif")
@@ -31,6 +32,7 @@ NARROW_BEHAVIOURS = ("editor", "preview", "remember")
 DEFAULT_PREFERENCES: dict[str, Any] = {
     "version": PREFERENCES_VERSION,
     "theme": "system",
+    "accent": "red",
     "syntaxHighlighting": True,
     "autoCompile": True,
     "autoCompileDelayMs": 300,
@@ -71,18 +73,26 @@ def normalize_preferences(raw: Any) -> tuple[dict[str, Any], list[dict]]:
         version = PREFERENCES_VERSION
     prefs["version"] = version
 
-    # Custom themes are validated by the editor; the server keeps them as-is
-    # and only needs their ids to accept the selected theme.
-    custom = raw.get("customThemes")
-    custom_ids = {t.get("id") for t in custom if isinstance(t, dict)} \
-        if isinstance(custom, list) else set()
     theme = raw.get("theme", "system")
-    if not isinstance(theme, str) or (theme not in BUILTIN_THEMES
-                                      and theme not in custom_ids):
-        issues.append(_issue("theme", "theme must be system, light, dark "
-                                      "or a custom theme id"))
+    # An old custom theme becomes its light or dark base, silently;
+    # ``customThemes`` itself is an unknown key and rides along untouched.
+    custom = raw.get("customThemes")
+    if (isinstance(theme, str) and theme not in BUILTIN_THEMES
+            and isinstance(custom, list)):
+        for item in custom:
+            if isinstance(item, dict) and item.get("id") == theme:
+                theme = "dark" if item.get("base") == "dark" else "light"
+                break
+    if theme not in BUILTIN_THEMES:
+        issues.append(_issue("theme", "theme must be system, light or dark"))
         theme = "system"
     prefs["theme"] = theme
+
+    accent = raw.get("accent", DEFAULT_PREFERENCES["accent"])
+    if accent not in ACCENTS:
+        issues.append(_issue("accent", "unknown accent colour"))
+        accent = DEFAULT_PREFERENCES["accent"]
+    prefs["accent"] = accent
 
     for key in ("syntaxHighlighting", "autoCompile", "reduceMotion"):
         value = raw.get(key, DEFAULT_PREFERENCES[key])
@@ -231,6 +241,7 @@ def save_preferences(path: Path | str,
 
 
 __all__ = [
+    "ACCENTS",
     "AUTOSAVE_MODES",
     "BUILTIN_THEMES",
     "DEFAULT_PREFERENCES",

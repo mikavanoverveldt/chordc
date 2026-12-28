@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
 import threading
 import time
 import urllib.error
@@ -45,6 +46,19 @@ def server(tmp_path: Path):
         srv.shutdown()
         srv.server_close()
         thread.join(timeout=5)
+
+
+def test_a_burst_of_connections_waits_its_turn(tmp_path):
+    srv = create_server(str(tmp_path), "127.0.0.1", 0)
+    burst = []
+    try:  # nothing is accepted yet, as when the server is busy
+        for _ in range(20):
+            burst.append(socket.create_connection(
+                ("127.0.0.1", srv.server_port), timeout=5))
+    finally:
+        for connection in burst:
+            connection.close()
+        srv.server_close()
 
 
 def _request(url: str, data=None, *, method: str = "GET",
@@ -664,15 +678,6 @@ def test_compilation_routes(server, tmp_path):
         {"path": "chart (Set).txt", "copy": True}]
     assert (tmp_path / "chart (Set).txt").exists()
     assert send("DELETE", {"id": made["id"]})[0] == 404
-
-
-def test_the_sample_compiles_cleanly():
-    from chordc.compile import compile_source
-    from chordc.web.sample import SAMPLE_SHEET
-
-    from chordc.config import Settings
-
-    assert not compile_source(SAMPLE_SHEET, Settings())[1].warnings
 
 
 def test_notepad_bom_is_dropped_and_save_is_not_a_conflict(tmp_path):

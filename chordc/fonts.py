@@ -43,7 +43,7 @@ _TEXT_STYLE = {
     "headline": "bold", "body": "", "footer": "", "section": "",
     "section_bold": "bold", "section_italic": "italic", "lyrics": "",
     "lyrics_bold": "bold", "lyrics_italic": "italic",
-    "lyrics_bolditalic": "bold",
+    "lyrics_bolditalic": "bold", "dynamic": "bold",
 }
 _SERIF_FACES = {"bold": "BonaNova-Bold", "italic": "BonaNova-Italic"}
 
@@ -110,6 +110,8 @@ def resolve(font: str, settings=None) -> str:
 
 def synthetic_italic(font: str, settings=None) -> bool:
     """Whether ``font`` should be drawn with a synthetic oblique transform."""
+    if font == "dynamic":           # slants Bona Nova's bold face too
+        return True
     return ((_TEXT_STYLE.get(font) == "italic" or font == "lyrics_bolditalic")
             and _choice(settings, "text_font", TEXT_FONTS) != "BonaNova")
 

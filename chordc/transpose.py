@@ -13,7 +13,11 @@ from typing import Optional
 
 from .chord import (PAREN_PATTERN, key_prefers_flats, parse_chord,
                     transpose_note)
+from .inline_lyrics import CHORD_MARK_RE
+from .marks import MARK_RE
 from .parser import STYLE_RE, line_kind, scan_chord_line
+from .pitch_pipe import shift_start
+from .strum import scan as scan_strum
 
 __all__ = ["transpose_source", "shift_key"]
 
@@ -28,7 +32,7 @@ _NOT_CHORDS = {
 
 #: a word; an attached chord parenthesis (``C7(b9)``) stays inside it
 _TOKEN_RE = re.compile(
-    r"(?:[^\s()\[\]\"|%_]|(?<=[^\s(|_])" + PAREN_PATTERN + r")+")
+    r"(?:[^\s()\[\]\"|%_{}]|(?<=[^\s(|_{])" + PAREN_PATTERN + r")+")
 _NOTE_RE = re.compile(r"^([A-Ga-hH][#b\u266f\u266d\u266e]{0,2})(.*)$", re.S)
 
 
@@ -114,6 +118,11 @@ def _mask_quotes(text: str) -> str:
     return "".join(out)
 
 
+def _is_marker(inner: str) -> bool:
+    """``[D]``, as opposed to chords in a ``[ C G ]`` bracket."""
+    return not re.search(r"\s", inner) and _parse_chord(inner) is not None
+
+
 def _transpose_brackets(line: str, semitones: int,
                         prefer_flats: Optional[bool], german: bool) -> str:
     line, comment = _split_comment(line)
@@ -122,9 +131,9 @@ def _transpose_brackets(line: str, semitones: int,
     pos = 0
     for match in re.finditer(r"\[([^\]]+)\]", masked):
         inner = line[match.start(1):match.end(1)]
-        chord = _parse_chord(inner)
-        if chord is None:
+        if not _is_marker(inner):
             continue
+        chord = _parse_chord(inner)
         shifted = chord.transposed(semitones, prefer_flats, german)
         replacement = _replace_notes(inner, chord, semitones, prefer_flats,
                                      german) if shifted else inner
@@ -142,8 +151,10 @@ def _transpose_chord_line(line: str, semitones: int,
     code, comment = _split_comment(line)
     masked = _mask_quotes(code)
     # ``[D]`` markers are handled by the bracket pass, not as chord tokens
-    masked = re.sub(r"\[[^\]]*\]",
-                    lambda m: " " * len(m.group(0)), masked)
+    masked = re.sub(r"\[([^\]]*)\]",
+                    lambda m: " " * len(m[0]) if _is_marker(m[1]) else m[0],
+                    masked)
+    masked = MARK_RE.sub(lambda m: " " * len(m.group(0)), masked)   # ``!<C``
     pieces = []
     pos = 0
     for match in _TOKEN_RE.finditer(masked):
@@ -164,11 +175,13 @@ def _transpose_chord_line(line: str, semitones: int,
 def transpose_source(text: str, semitones: int = 0,
                      key: Optional[str] = None,
                      source_key: Optional[str] = None,
-                     german: bool = False) -> str:
+                     german: bool = False,
+                     spell: Optional[str] = None) -> str:
     """Return ``text`` with chords (and the key) transposed.
 
     ``key`` sets the target key explicitly; otherwise ``semitones`` is used
-    and any front-matter ``key:`` line is shifted too.
+    and any front-matter ``key:`` line is shifted too.  ``spell`` names the key
+    whose sharps or flats to use, if not the new ``key:``.
     """
     lines = text.splitlines(keepends=True)
 
@@ -204,8 +217,8 @@ def transpose_source(text: str, semitones: int = 0,
         # an extra shift moves the chords past the target, so the key moves too
         target = shift_key(target, semitones, german)
     new_key = target or (shift_key(old_key, offset, german) if old_key else None)
-    prefer_flats = (key_prefers_flats(new_key, german)
-                    if new_key else None)
+    spell = spell or new_key
+    prefer_flats = key_prefers_flats(spell, german) if spell else None
 
     body_start = end + 1 if end is not None else 0
     out: list[str] = []
@@ -226,6 +239,10 @@ def transpose_source(text: str, semitones: int = 0,
                 match = re.match(r"^(\s*key\s*:\s*)(.*)$", content, re.I)
                 if match:
                     content = match.group(1) + new_key
+            match = re.match(r"^(\s*start\s*:\s*)(.*)$", content, re.I)
+            if match:
+                content = match.group(1) + shift_start(
+                    match.group(2), offset, prefer_flats, german)
             out.append(content + newline)
             continue
         if index < body_start or not content.strip():
@@ -237,12 +254,20 @@ def transpose_source(text: str, semitones: int = 0,
             out.append(content + newline)
             continue
         first = stripped[0]
+        if first == "~" and not (block or stripped.startswith("<<<")):
+            # quotes and ``#`` are lyrics here: only ``[chord]`` marks move
+            out.append(CHORD_MARK_RE.sub(lambda m: m.group(0).replace(
+                m.group(1).strip(), _transpose_token(
+                    m.group(1).strip(), offset, prefer_flats, german)),
+                content) + newline)
+            continue
         is_float = first in "<>" and (
             len(stripped) == 1 or stripped[1].isspace()
             or stripped[1] in "-=")
         block = block or stripped.startswith("<<<")
-        text = (block or first in "-;:=+" or is_float
+        text = (block or first in "-;:=+@" or is_float
                 or STYLE_RE.match(stripped) is not None
+                or scan_strum(stripped)
                 or (depth == 0
                     and line_kind(stripped.rstrip(), german)[0] != "chords"))
         block = block and not stripped.startswith(">>>")

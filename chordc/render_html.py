@@ -52,21 +52,25 @@ def _pages_html(result, s: Settings) -> list[str]:
     out: list[str] = []
     used = {run[1] for page in result.pages for p in page.prims
             if p.kind == "text"
-            for run in place_runs(p.text, p.parts, p.font, p.size, s)[0]}
+            for run in place_runs(p.text, p.parts, p.font, p.size,
+                                  page.settings or s)[0]}
     # widths are measured with the bundled fonts, so embed the ones in use
     for name in sorted(n for n in used if _CSS_FONT.get(n) == f"'{n}'"):
         with open(bundled_path(name), "rb") as fh:
             data = base64.b64encode(fh.read()).decode("ascii")
         out.append(f"<style>@font-face{{font-family:'{name}';"
                    f"src:url(data:font/ttf;base64,{data})}}</style>")
-    for page in result.pages:
-        out.append(f'<div class="page" style="width:{page.width:.2f}px;'
+    linked = {p.meta["page"] for page in result.pages for p in page.prims
+              if p.kind == "link"}
+    for number, page in enumerate(result.pages):
+        anchor = f'id="page-{number + 1}" ' if number in linked else ""
+        out.append(f'<div {anchor}class="page" style="width:{page.width:.2f}px;'
                    f'height:{page.height:.2f}px">')
         out.append(f'<svg xmlns="http://www.w3.org/2000/svg" width="{page.width:.2f}"'
                    f' height="{page.height:.2f}" viewBox="0 0 {page.width:.2f} '
                    f'{page.height:.2f}">')
         for p in page.prims:
-            svg = _prim_svg(p, s)
+            svg = _prim_svg(p, page.settings or s)
             if svg:
                 out.append(svg)
         out.append("</svg>")
@@ -137,6 +141,10 @@ def _prim_svg(p, s: Settings) -> str:
                 f'font-size="{size:.2f}" style="{css}" '
                 f'xml:space="preserve">{html.escape(text)}</text>')
         return "".join(out)
+    if p.kind == "link":
+        return (f'<a href="#page-{p.meta["page"] + 1}"><rect x="{p.x:.2f}" '
+                f'y="{p.y:.2f}" width="{p.width:.2f}" '
+                f'height="{p.height:.2f}" fill="transparent"/></a>')
     if p.kind == "line":
         dash = (f' stroke-dasharray="{",".join(str(d) for d in p.dash)}"'
                 if p.dash else "")

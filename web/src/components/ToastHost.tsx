@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type TouchEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type TouchEvent } from "react";
 import { useEditor } from "../app/store";
 import type { Toast } from "../app/types";
 import { isTouch, useTouch } from "../lib/touch";
+import { pendingUpdate, watchUpdate } from "../lib/update";
 import { AlertIcon, CheckIcon, CloseIcon } from "./icons";
 import { reducedMotion } from "./overlay";
+import { UpdatePrompt } from "./UpdatePrompt";
 
 function ToastIcon({ kind }: { kind: Toast["kind"] }) {
   if (kind === "warn" || kind === "error") return <AlertIcon className="toast-icon" />;
@@ -73,8 +75,12 @@ function ToastItem({ toast, paused }: { toast: Toast; paused: boolean }) {
   );
 }
 
-export function ToastHost() {
+/** `offerUpdate` is off over a song being played. */
+export function ToastHost({ offerUpdate = false }: { offerUpdate?: boolean }) {
   const { toasts } = useEditor();
+  const update = useSyncExternalStore(watchUpdate, pendingUpdate);
+  const reload = offerUpdate ? update : null;
+  const count = toasts.length + (reload ? 1 : 0);
   // A tap fakes a hover that would hold the toasts open.
   const touch = useTouch();
   const [hovered, setHovered] = useState(false);
@@ -99,11 +105,11 @@ export function ToastHost() {
     }
     tops.current = next;
     // A dismissed toast takes its hover and focus with it, without any leave event.
-    if (!toasts.length) {
+    if (!count) {
       setHovered(false);
       setFocused(false);
     }
-  }, [toasts.length]);
+  }, [count]);
 
   return (
     <div
@@ -121,6 +127,7 @@ export function ToastHost() {
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} paused={!touch && (hovered || focused)} />
       ))}
+      {reload && <UpdatePrompt onReload={reload} />}
     </div>
   );
 }

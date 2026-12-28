@@ -176,7 +176,6 @@ def test_cli_render_flags_override_config():
     assert settings.note_reading == "german"
     assert settings.note_writing == "german"
     assert settings.diagram_dict == "none"
-    assert settings.show_diagrams is False
 
 
 def test_cli_options_map_to_render_options():

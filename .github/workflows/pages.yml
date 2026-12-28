@@ -1,8 +1,10 @@
 name: Deploy to GitHub Pages
 
+# One repository has one Pages site, so every run publishes both: main at the
+# root and dev under beta/.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -15,27 +17,37 @@ jobs:
   build:
     if: github.repository == 'mikavanoverveldt/chordc'
     runs-on: ubuntu-latest
+    env:
+      VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+      VITE_GOOGLE_API_KEY: ${{ vars.VITE_GOOGLE_API_KEY }}
+      VITE_GOOGLE_APP_ID: ${{ vars.VITE_GOOGLE_APP_ID }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: main
+      - uses: actions/checkout@v7
+        with:
+          ref: dev
+          path: dev
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: "*/web/package-lock.json"
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - run: npm ci
-        working-directory: web
-      - run: npm run build:browser
-        working-directory: web
+      - run: npm ci && npm run build:browser
+        working-directory: main/web
+      - run: npm ci && npm run build:browser
+        working-directory: dev/web
         env:
-          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
-          VITE_GOOGLE_API_KEY: ${{ vars.VITE_GOOGLE_API_KEY }}
-          VITE_GOOGLE_APP_ID: ${{ vars.VITE_GOOGLE_APP_ID }}
+          VITE_BETA: "1"
+      - run: mv dev/dist/browser main/dist/browser/beta
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist/browser
+          path: main/dist/browser
 
   deploy:
     if: github.repository == 'mikavanoverveldt/chordc'

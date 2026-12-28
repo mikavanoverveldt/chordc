@@ -43,6 +43,16 @@
 .source-context-menu > .more-menu-item:focus-visible { outline: none; }
 .source-context-menu { position: fixed; z-index: 60; min-width: 192px; user-select: none; }
 .export-menu-panel { transform-origin: top right; user-select: none; }
+.view-menu-panel { max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; }
+.view-menu-panel > * { flex: none; }
+@media (pointer: coarse) { .view-menu-panel .menu-hint { display: none; } }
+.view-menu-end, .view-menu-check { display: flex; align-items: center; gap: var(--sp-2); }
+.view-menu-check { width: 16px; }
+.view-menu-choice { display: flex; flex-direction: column; border-block: 1px solid var(--border); padding-block: var(--sp-1); }
+.view-menu-choice:first-child { border-top: 0; }
+.view-menu-choice:last-child { border-bottom: 0; }
+.view-menu-choice + .view-menu-choice { border-top: 0; }
+.view-menu-heading { display: flex; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-1) var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); }
 .source-context-submenu {
   position: absolute;
   top: -1px;
@@ -59,6 +69,14 @@
 .source-context-submenu.is-left { left: auto; right: 100%; }
 .insert-menu-group { min-width: 0; }
 .insert-menu-group h4 { padding: var(--sp-1) var(--sp-2); color: var(--text-muted); font-size: var(--fs-sm); }
+.palette-input { width: 100%; }
+.palette-list { max-height: min(420px, calc(var(--vvh, 100dvh) - 240px)); margin-top: var(--sp-2); overflow: auto; overscroll-behavior: contain; }
+.palette-list .more-menu-item { cursor: pointer; }
+.palette-list [aria-selected="true"] { background: var(--selected); }
+.palette-list .more-menu-item:hover:not([aria-selected="true"]) { background: transparent; }
+.palette-label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.palette-list code { max-width: 40%; overflow: hidden; color: var(--text-muted); font-family: var(--editor-font); font-size: var(--fs-sm); text-overflow: ellipsis; white-space: pre; }
+.palette-list kbd { font-family: inherit; }
 .insert-menu-item code { max-width: 55%; overflow: hidden; color: var(--text-muted); font-family: var(--editor-font); font-size: var(--fs-sm); text-overflow: ellipsis; }
 
 /* Menus grow from their trigger and leave faster than they arrive. */
@@ -88,6 +106,9 @@
   }
   .insert-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-1) var(--sp-2) 0 var(--sp-3); }
   .insert-sheet-head .button { width: var(--control); padding: 0; justify-content: center; }
+  /* The text buttons beside the close button. */
+  .insert-sheet-head h3 { margin-right: auto; }
+  .insert-sheet-head .insert-sheet-link { width: auto; margin-right: var(--sp-2); padding: 0 var(--sp-3); }
   .insert-sheet-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -99,4 +120,5 @@
     overscroll-behavior: contain;
   }
   .insert-sheet .insert-menu-item { min-height: 44px; }
+  .palette-list .more-menu-item { min-height: 44px; }
 }

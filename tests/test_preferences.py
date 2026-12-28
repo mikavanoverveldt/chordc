@@ -82,16 +82,30 @@ def test_save_is_atomic_and_leaves_no_temp_files(tmp_path: Path):
     assert sorted(path.name for path in tmp_path.iterdir()) == [PREFERENCES_FILENAME]
 
 
-def test_selected_custom_theme_survives_normalisation():
+def test_old_custom_theme_becomes_its_base_and_is_kept():
     raw = {"theme": "paper",
-           "customThemes": [{"id": "paper", "name": "Paper", "base": "light",
-                             "tokens": {"--bg": "#f2e9d8"}}]}
+           "customThemes": [{"id": "paper", "name": "Paper", "base": "dark",
+                             "tokens": {"--bg": "#ffffff"}}]}
     prefs, issues = normalize_preferences(raw)
-    assert prefs["theme"] == "paper"
+    assert issues == []
+    assert prefs["theme"] == "dark"
     assert prefs["customThemes"] == raw["customThemes"]
-    assert not issues
-    prefs, _ = normalize_preferences({"theme": "paper"})
+
+    # A hand-edited entry cannot take over a built-in name.
+    for name in ("system", "light", "dark"):
+        clash = {"theme": name, "customThemes": [{"id": name, "base": "dark"}]}
+        assert normalize_preferences(clash)[0]["theme"] == name
+
+    prefs, issues = normalize_preferences({"theme": "paper"})
     assert prefs["theme"] == "system"
+    assert [i["field"] for i in issues] == ["theme"]
+
+
+def test_accent_is_one_of_eight():
+    assert normalize_preferences({"accent": "blue"})[0]["accent"] == "blue"
+    prefs, issues = normalize_preferences({"accent": "#ff0000"})
+    assert prefs["accent"] == "red"
+    assert [i["field"] for i in issues] == ["accent"]
 
 
 def test_app_font_defaults_to_mono_but_keeps_a_saved_choice():

@@ -58,8 +58,14 @@ class PdfRenderer:
         if keywords:
             c.setKeywords(keywords)
         self._outline_n = 0
-        for page in result.pages:
+        #: sections nest under the songs of a set book (see set_book.py)
+        self._section_level = 0
+        linked = {p.meta["page"] for page in result.pages for p in page.prims
+                  if p.kind == "link"}
+        for number, page in enumerate(result.pages):
             c.setPageSize((page.width, page.height))
+            if number in linked:
+                c.bookmarkPage(f"chordc-page-{number}")
             self._page(c, page)
             c.showPage()
         c.save()
@@ -67,12 +73,17 @@ class PdfRenderer:
     # -- internals ------------------------------------------------------
     def _page(self, c, page: Page) -> None:
         for p in page.prims:
+            if p.kind == "anchor":
+                c.bookmarkPage(p.text)
+                c.addOutlineEntry(p.meta["label"], p.text, level=0, closed=1)
+                self._section_level = 1
             if (p.kind == "text" and p.text
                     and p.meta.get("role") == "section"):
                 key = f"chordc-section-{self._outline_n}"
                 self._outline_n += 1
                 c.bookmarkPage(key)
-                c.addOutlineEntry(p.text.strip(), key, level=0, closed=0)
+                c.addOutlineEntry(p.text.strip(), key,
+                                  level=self._section_level, closed=0)
             try:
                 self._prim(c, page, p)
             except Exception as exc:  # pragma: no cover - never fail a page
@@ -83,6 +94,9 @@ class PdfRenderer:
         y = page.height - p.y
         if kind == "text":
             self._text(c, page, p, y)
+        elif kind == "link":
+            c.linkAbsolute("", f"chordc-page-{p.meta['page']}",
+                           Rect=(p.x, y - p.height, p.x + p.width, y))
         elif kind == "line":
             c.saveState()
             c.setStrokeColor(_rgb(p.color))
@@ -182,16 +196,17 @@ class PdfRenderer:
             # drawn at all rather than resurrected at 10pt and overflowing.
             return
         x = p.x
-        runs, w = place_runs(txt, p.parts, p.font, size, self.s)
+        s = page.settings or self.s
+        runs, w = place_runs(txt, p.parts, p.font, size, s)
         if p.align in ("center", "right"):
             x -= w / 2.0 if p.align == "center" else w
         c.saveState()
         c.setFillColor(_rgb(p.color))
         for run, face, px, dy, run_size in runs:
             # the bundled Bona Nova bold/italic faces need no synthesis
-            italic = (synthetic_italic(p.font, self.s)
+            italic = (synthetic_italic(p.font, s)
                       and face != "BonaNova-Italic")
-            bold = (synthetic_bold(p.font, self.s)
+            bold = (synthetic_bold(p.font, s)
                     and face != "BonaNova-Bold")
             c.saveState()
             # dy is in the top-left coordinate system: negative = raised

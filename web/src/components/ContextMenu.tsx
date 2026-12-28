@@ -15,7 +15,7 @@ export type ContextMenuItem = {
 };
 
 /** Keys the lists already act on, shown beside the matching item. */
-const HINTS: Record<string, string> = { open: "Enter" };
+const HINTS: Record<string, string> = { open: "Enter", up: "Alt+↑", down: "Alt+↓" };
 
 /** A rule sets opening apart from editing, and deleting apart from both. */
 const startsGroup = (id: string, previous?: string) =>
