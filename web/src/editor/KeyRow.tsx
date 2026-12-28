@@ -59,6 +59,9 @@ export function KeyRow({ onInsertMenu }: { onInsertMenu: () => void }) {
         <button type="button" aria-label="Comment or uncomment lines" onClick={() => view()?.toggleComment()}>
           # line
         </button>
+        <button type="button" aria-label="Format source" onClick={() => view()?.formatSource()}>
+          Format
+        </button>
         <button type="button" aria-label="Hear chord at cursor" onClick={() => view()?.hearChord()}>
           ♪
         </button>

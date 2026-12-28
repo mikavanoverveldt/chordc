@@ -237,6 +237,19 @@ export function SourceContextMenu({ x, y, onClose }: Props) {
       >
         Sections… <span className="menu-hint" aria-hidden="true">Ctrl+Shift+O</span>
       </button>
+      <button
+        type="button"
+        role="menuitem"
+        className="more-menu-item"
+        data-testid="context-format"
+        onMouseEnter={() => setInsertOpen(false)}
+        onClick={() => {
+          onClose();
+          editor.editorRef.current?.formatSource();
+        }}
+      >
+        Format source
+      </button>
       <div className="more-menu-divider" role="separator" />
       <button
         type="button"

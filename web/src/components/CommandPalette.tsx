@@ -112,6 +112,8 @@ function listCommands(editor: EditorContextValue): Command[] {
       "outline jump move duplicate");
     edit("Comment or uncomment lines", () => editor.editorRef.current?.toggleComment(), "Ctrl+/",
       "mute section");
+    edit("Format source", () => editor.editorRef.current?.formatSource(), undefined,
+      "clean tidy whitespace trailing spaces blank lines");
     const scope = editor.editorRef.current?.hasSelectedLines() ? "selection" : "chart";
     for (const [way, semitones, arrow] of [["up", 1, "↑"], ["down", -1, "↓"]] as const) {
       edit(`Transpose ${scope} ${way}`, () => editor.editorRef.current?.transpose(semitones),

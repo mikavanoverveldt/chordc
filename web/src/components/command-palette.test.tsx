@@ -59,6 +59,20 @@ it("finds an insert by several words and by arrow key, and brings the editor for
   expect(insertText).toHaveBeenCalledWith("%% ");
 });
 
+it("offers formatting the source", () => {
+  setup();
+  const formatSource = vi.fn();
+  editor.editorRef = {
+    current: { formatSource, hasSelectedLines: () => false, selection: () => ({ from: 0, to: 0 }) },
+  };
+  editor.singlePane = null;
+  fireEvent.keyDown(window, { key: "F1" });
+  type("format source");
+  expect(screen.getAllByRole("option")[0].textContent).toBe("Format source");
+  run();
+  expect(formatSource).toHaveBeenCalledOnce();
+});
+
 it("offers copying as text and finding a song", () => {
   setup();
   const opened = vi.fn();
