@@ -461,8 +461,10 @@ shortcut; type to filter, `Enter` runs.
 Editing chords, as one undo step each (all are also in the command list):
 
 - **Format source** (command list, right-click menu, and the key row on phones)
-  trims trailing spaces and tidies blank lines; front matter and `<<<` free-text
-  blocks stay as written.
+  cleans up the chart: trims trailing spaces, puts chords on single spaces,
+  separates glued chords, spaces `_` split bars, barlines and repeat groups,
+  and tidies blank lines around sections and comments like the demo sheets.
+  Front matter and `<<<` free-text blocks stay as written.
 - `F2` on a chord (**Rename chord** in the right-click menu and the phone key
   row) replaces exactly that chord on every chord line, or only inside the
   selection.

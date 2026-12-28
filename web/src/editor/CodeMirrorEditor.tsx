@@ -641,8 +641,14 @@ export function CodeMirrorEditor() {
         toggleComment(view);
       },
       formatSource() {
-        formatSourceCommand(view);
-        view.focus();
+        const source = view.state.doc.toString();
+        void api
+          .tokens(source)
+          .catch((): { lines: TokenLine[] } => ({ lines: [] }))
+          .then(({ lines }) => {
+            if (view.state.doc.toString() === source) formatSourceCommand(lines)(view);
+            view.focus();
+          });
       },
       hearChord() {
         void hearChord(view, view.state.selection.main.head, hearOptions());
