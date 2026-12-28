@@ -149,6 +149,7 @@ it("polls while the browser sign-in is open, then switches the app to Drive", as
   window.pywebview = { api: { use_drive } };
   await boot();
   await click("music");
+  expect(screen.queryByRole("checkbox", { name: "Keep me signed in" })).toBeNull();
   await click("Sign in with Google");
   await pass(3000);
   expect(screen.getByText("Finish signing in in your browser")).toBeInTheDocument();
@@ -269,11 +270,16 @@ it("leaves an empty Drive library without a warning, but not an unsaved chart", 
 });
 
 /** The browser build's host, standing in for `browser/google.ts`. */
-function browser(connect: () => Promise<void> = async () => undefined) {
+function browser(connect: () => Promise<void> = async () => undefined, initialKeep = false) {
+  let keep = initialKeep;
   const host = {
     connect: vi.fn(connect),
     cancel: vi.fn(),
     forget: vi.fn(),
+    keepSignedIn: vi.fn(() => keep),
+    setKeepSignedIn: vi.fn((value: boolean) => {
+      keep = value;
+    }),
     use_drive: vi.fn(async () => undefined),
     use_local: vi.fn(async () => undefined),
   };
@@ -308,6 +314,29 @@ it("in the browser build, signs in through the host, switches and signs out", as
   expect(host.use_drive).toHaveBeenCalledTimes(2);
   await click("Sign out");
   expect(host.forget).toHaveBeenCalledOnce();
+});
+
+it("in the browser build, offers a Keep me signed in toggle when signed out", async () => {
+  const host = browser();
+  await boot();
+  await click("This browser");
+  const toggle = screen.getByRole("checkbox", { name: "Keep me signed in" });
+  expect(toggle).not.toBeChecked();
+  expect(toggle).toHaveAccessibleDescription(/about an hour/);
+  fireEvent.click(toggle);
+  expect(host.setKeepSignedIn).toHaveBeenCalledWith(true);
+  expect(toggle).toBeChecked();
+  fireEvent.click(toggle);
+  expect(host.setKeepSignedIn).toHaveBeenLastCalledWith(false);
+  expect(toggle).not.toBeChecked();
+});
+
+it("in the browser build, shows the saved Keep me signed in choice when signed in", async () => {
+  browser(undefined, true);
+  drive = { ...drive, connected: true, email: "me" };
+  await boot();
+  await click("This browser");
+  expect(screen.getByRole("checkbox", { name: "Keep me signed in" })).toBeChecked();
 });
 
 it("in the browser build, shows no error and switches nothing when the popup is closed", async () => {

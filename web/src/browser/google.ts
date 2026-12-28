@@ -1,7 +1,8 @@
 /**
  * Google sign-in (Identity Services token model) and file picker for the
  * browser build, plus switching between browser storage and Drive.  The access
- * token stays in sessionStorage; there is no refresh token.
+ * token stays in sessionStorage unless "Keep me signed in" is on, in which case
+ * it is kept in localStorage; there is no refresh token.
  */
 import { DRIVE_SIGNIN_EVENT, api } from "../api/client";
 import { SignInCancelled, setBrowserHost } from "../lib/host";
@@ -15,6 +16,8 @@ const GIS_SRC = "https://accounts.google.com/gsi/client";
 const GAPI_SRC = "https://apis.google.com/js/api.js";
 
 const TOKEN_KEY = "chordc.googleToken";
+/** Whether the sign-in should outlive this browser tab. */
+const KEEP_KEY = "chordc.googleKeepSignedIn";
 /** The last account, so signing in again needs no account chooser. */
 const EMAIL_KEY = "chordc.googleEmail";
 const STORAGE_KEY = "chordc.storage";
@@ -109,17 +112,40 @@ export async function loadGoogle(): Promise<void> {
 
 // -- the token -------------------------------------------------------------
 
-/** The sign-in of this tab, or null once it has (nearly) expired. */
-export function storedSession(): { access_token: string; expires_at: number } | null {
-  try {
-    const session = JSON.parse(sessionStorage.getItem(TOKEN_KEY) ?? "null");
-    return session && session.expires_at > Date.now() / 1000 + 60 ? session : null;
-  } catch {
-    return null;
-  }
+const dropToken = () => {
+  sessionStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(TOKEN_KEY);
+};
+
+/** Whether the Google sign-in is kept after the browser tab closes. */
+export function keepSignedIn(): boolean {
+  return localStorage.getItem(KEEP_KEY) === "1";
 }
 
-const dropToken = () => sessionStorage.removeItem(TOKEN_KEY);
+/** Use localStorage instead of sessionStorage for the sign-in, moving any present token. */
+export function setKeepSignedIn(keep: boolean): void {
+  if (keep === keepSignedIn()) return;
+  const token = sessionStorage.getItem(TOKEN_KEY) ?? localStorage.getItem(TOKEN_KEY);
+  dropToken();
+  if (keep) localStorage.setItem(KEEP_KEY, "1");
+  else localStorage.removeItem(KEEP_KEY);
+  if (token) (keep ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+}
+
+/** The sign-in kept for this tab/browser, or null once it has (nearly) expired. */
+export function storedSession(): { access_token: string; expires_at: number } | null {
+  const store = keepSignedIn() ? localStorage : sessionStorage;
+  try {
+    const raw = store.getItem(TOKEN_KEY);
+    if (!raw) return null;
+    const session = JSON.parse(raw);
+    if (session && session.expires_at > Date.now() / 1000 + 60) return session;
+  } catch {
+    // Fall through and drop a corrupt value.
+  }
+  dropToken();
+  return null;
+}
 
 /** Sign-out; the worker has already revoked the token. */
 function forget(): void {
@@ -251,7 +277,7 @@ async function connect(pick: boolean): Promise<void> {
         expires_in: Number(response.expires_in),
         scope: response.scope,
       });
-      sessionStorage.setItem(
+      (keepSignedIn() ? localStorage : sessionStorage).setItem(
         TOKEN_KEY,
         JSON.stringify({
           access_token: token,
@@ -338,6 +364,8 @@ export function installGoogle(): void {
     connect,
     cancel,
     forget,
+    keepSignedIn,
+    setKeepSignedIn,
     use_drive: () => switchTo("drive"),
     use_local: () => switchTo("local"),
   });

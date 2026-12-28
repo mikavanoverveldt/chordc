@@ -5,6 +5,9 @@ export type BrowserHost = {
   cancel(): void;
   /** Drop the sign-in kept by the page (sign-out). */
   forget(): void;
+  /** Whether the Google sign-in is kept in this browser after the tab closes. */
+  keepSignedIn(): boolean;
+  setKeepSignedIn(keep: boolean): void;
   use_drive(): Promise<void>;
   use_local(): Promise<void>;
 };
