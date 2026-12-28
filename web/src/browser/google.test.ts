@@ -107,6 +107,46 @@ it("opens the popup within the click and hands the token to the worker", async (
   expect(bodies["/api/drive/token"]).toEqual({ access_token: "tok", expires_in: 3600, scope: "drive.file" });
   expect(google.storedSession()?.access_token).toBe("tok");
   expect(localStorage.getItem("chordc.googleToken")).toBeNull();
+  expect(google.keepSignedIn()).toBe(false);
+});
+
+it("keeps the sign-in across browser restarts when asked", async () => {
+  fakeGoogle();
+  const browser = await host();
+  browser.setKeepSignedIn(true);
+  expect(google.keepSignedIn()).toBe(true);
+  expect(localStorage.getItem("chordc.googleKeepSignedIn")).toBe("1");
+  const signIn = browser.connect(false);
+  await grant();
+  await signIn;
+  expect(sessionStorage.getItem("chordc.googleToken")).toBeNull();
+  expect(JSON.parse(localStorage.getItem("chordc.googleToken")!)).toMatchObject({
+    access_token: "tok",
+  });
+  // A new tab or a browser restart has no sessionStorage.
+  sessionStorage.clear();
+  expect(google.storedSession()?.access_token).toBe("tok");
+});
+
+it("moves the sign-in between storages when toggled", async () => {
+  fakeGoogle();
+  const browser = await host();
+  const signIn = browser.connect(false);
+  await grant();
+  await signIn;
+  expect(sessionStorage.getItem("chordc.googleToken")).not.toBeNull();
+
+  browser.setKeepSignedIn(true);
+  expect(sessionStorage.getItem("chordc.googleToken")).toBeNull();
+  expect(localStorage.getItem("chordc.googleToken")).not.toBeNull();
+  expect(google.keepSignedIn()).toBe(true);
+  expect(google.storedSession()?.access_token).toBe("tok");
+
+  browser.setKeepSignedIn(false);
+  expect(localStorage.getItem("chordc.googleToken")).toBeNull();
+  expect(sessionStorage.getItem("chordc.googleToken")).not.toBeNull();
+  sessionStorage.clear();
+  expect(google.storedSession()).toBeNull();
 });
 
 it("cancels when the popup is closed, and fails when it is blocked", async () => {
@@ -179,14 +219,17 @@ it("picks with the valid token, and asks again once it has expired or was refuse
   expect(google.storedSession()).toBeNull();
 });
 
-it("forgets the token and account on sign-out", async () => {
+it("forgets the token and account on sign-out, even when kept signed in", async () => {
   fakeGoogle();
   const browser = await host();
+  browser.setKeepSignedIn(true);
   const signIn = browser.connect(false);
   await grant();
   await signIn;
+  expect(localStorage.getItem("chordc.googleToken")).not.toBeNull();
   browser.forget();
   expect(sessionStorage.length).toBe(0);
+  expect(localStorage.getItem("chordc.googleToken")).toBeNull();
   expect(localStorage.getItem("chordc.googleEmail")).toBeNull();
 });
 

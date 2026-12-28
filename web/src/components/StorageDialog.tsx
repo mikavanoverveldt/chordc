@@ -1,11 +1,11 @@
 /** Everything about choosing and signing in to the library's storage. */
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import { useSignIn } from "../app/drive";
 import { useEditor } from "../app/store";
 import { errorMessage } from "../app/toasts";
 import { useDesktop } from "../lib/desktop";
-import { browserHost, localPlace } from "../lib/host";
+import { browserHost, localPlace, type BrowserHost } from "../lib/host";
 import { LibraryBackup } from "./LibraryBackup";
 import { Modal } from "./Modal";
 
@@ -15,6 +15,32 @@ function Waiting({ text, onCancel }: { text: string; onCancel: () => void }) {
     <div className="storage-actions">
       <span role="status">{text}</span>
       <button type="button" className="button" onClick={onCancel}>Cancel</button>
+    </div>
+  );
+}
+
+function KeepSignedIn({ host }: { host: BrowserHost }) {
+  const [keep, setKeep] = useState(() => host.keepSignedIn());
+  const hint = useId();
+  return (
+    <div className="storage-option">
+      <label>
+        <input
+          type="checkbox"
+          checked={keep}
+          aria-describedby={hint}
+          onChange={(event) => {
+            const next = event.target.checked;
+            host.setKeepSignedIn(next);
+            setKeep(next);
+          }}
+        />
+        <span>Keep me signed in</span>
+      </label>
+      <p id={hint} className="muted">
+        Stay signed in on this device after closing the browser. Google still requires you to
+        sign in again after about an hour.
+      </p>
     </div>
   );
 }
@@ -136,7 +162,10 @@ function StorageChoices() {
 
   return (
     <>
-      <Choice title="Google Drive" current={inDrive}>{drive}</Choice>
+      <Choice title="Google Drive" current={inDrive}>
+        {drive}
+        {browserHost && status?.configured && <KeepSignedIn host={browserHost} />}
+      </Choice>
       <Choice title={browserHost ? "This browser" : "This device"} current={!inDrive}>
         {browserHost ? (
           <p className="muted">

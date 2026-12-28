@@ -610,7 +610,8 @@ app (see [Google Drive](#google-drive)), so that both see the same charts:
         VITE_GOOGLE_APP_ID=123456789012
 
 Two limits of the browser-only site: Google signs you out after an hour, so you
-sign in again; and charts kept in this browser are lost when its site data is
+sign in again (**Keep me signed in** keeps the sign-in across browser restarts
+until then); and charts kept in this browser are lost when its site data is
 cleared, so back up the library (**Settings → Library**) or keep it in Drive.
 
 ## Library API

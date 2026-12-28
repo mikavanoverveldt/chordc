@@ -87,6 +87,9 @@
 .storage-current { color: var(--text-muted); font-size: var(--fs-sm); font-weight: 400; }
 .storage-choice p { margin: 0 0 var(--sp-2); }
 .storage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.storage-option { margin-top: var(--sp-2); }
+.storage-option label { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--control); cursor: pointer; }
+.storage-option p { margin: 0; }
 .library-backup-status p { margin: var(--sp-2) 0 0; }
 
 /* -- Ctrl+K song finder -------------------------------------------- */
