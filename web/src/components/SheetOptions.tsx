@@ -13,7 +13,7 @@ const instruments: Choice[] = [["guitar", "Guitar"], ["ukulele", "Ukulele"], ["m
   ["bass", "Bass (4 strings)"], ["bass5", "Bass (5 strings)"], ["none", "None"]];
 /** One control for reading and writing German note names. */
 const NOTE_KEYS = ["note_reading", "note_writing"];
-const NNS_KEYS = ["nns", "nns_numerals"];
+const NNS_KEYS = ["nns", "nns_numerals", "nns_minor"];
 /** Rows that stand for several options: a reset clears them all, hidden ones too. */
 const ROW_KEYS: Record<string, string[]> = { german_notes: NOTE_KEYS, nns: NNS_KEYS };
 
@@ -21,7 +21,7 @@ const ROW_KEYS: Record<string, string[]> = { german_notes: NOTE_KEYS, nns: NNS_K
 function keyboardHints(name: string): InputHTMLAttributes<HTMLInputElement> {
   if (!isTouch()) return {};
   const done = { enterKeyHint: "done" as const };
-  if (name === "title" || name === "artist") return { ...done, autoCapitalize: "words" };
+  if (name === "title" || name === "artist" || name === "kicker") return { ...done, autoCapitalize: "words" };
   if (name === "key" || name === "source_key") return { ...done, autoCorrect: "off", spellCheck: false };
   if (name === "tempo" || name === "capo") return { ...done, inputMode: "numeric" };
   return done;
@@ -122,7 +122,10 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
   const number = (name: string, label: string, fallback: number, min: number, max: number, group?: string) =>
     row(name, label, group, <NumberField stepper label={label} min={min} max={max} value={Number(value(name, fallback)) || fallback}
       onCommit={next => set(name, next)} />);
-  const chordInput = (name: string, label: string, group?: string) =>
+  const toggle = (name: string, label: string, fallback: boolean, group?: string) =>
+    row(name, label, group, <Switch label={label} checked={Boolean(value(name, fallback))}
+      onChange={checked => editor.setOption(name, checked)} />);
+  const textOption = (name: string, label: string, group?: string) =>
     row(name, label, group, <input {...keyboardHints(name)} onKeyDown={doneOnEnter} aria-label={label} value={text(name, "")}
       onChange={e => editor.setOption(name, e.target.value)} />);
   const colour = (name: string, label: string, fallback: string, group?: string) =>
@@ -155,11 +158,10 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
 
   const sections: SettingsSection[] = [
     { id: "essentials", label: "Essentials", rows: [
-      meta("title", "Song"), meta("artist", "Song"), meta("key", "Song"),
+      meta("title", "Song"), meta("artist", "Song"), meta("kicker", "Song"), meta("key", "Song"),
       meta("capo", "Song"), meta("start", "Song"), meta("tempo", "Song"), meta("time", "Song"), meta("feel", "Song"),
       meta("duration", "Song"), meta("map", "Song"),
-      row("info_line", "Info line", "Song",
-        <Switch label="Info line" checked={Boolean(value("info_line", false))} onChange={checked => editor.setOption("info_line", checked)} />),
+      toggle("info_line", "Info line", false, "Song"),
       number("transpose", "Transpose (semitones)", 0, -48, 48, "Fit"),
       number("bars_per_row", "Bars per row", 4, 1, 16, "Fit"),
       select("bar_numbers", "Bar numbers", [["off", "Off"], ["row", "Continuous"], ["section", "Per section"]], "off", "Fit"),
@@ -169,32 +171,33 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
         control: LAYOUT_KEYS.every(inChart)
           ? <button type="button" className="button" onClick={removeLayout}>Remove from chart</button>
           : <button type="button" className="button" onClick={saveLayout}>Save in chart</button> },
-      row("keep_sections", "Keep sections together", "Fit",
-        <Switch label="Keep sections together" checked={Boolean(value("keep_sections", false))} onChange={checked => editor.setOption("keep_sections", checked)} />),
-      row("fill_page", "Fill the page", "Fit",
-        <Switch label="Fill the page" checked={Boolean(value("fill_page", false))} onChange={checked => editor.setOption("fill_page", checked)} />),
+      toggle("keep_sections", "Keep sections together", false, "Fit"),
+      toggle("fill_page", "Fill the page", false, "Fit"),
+      toggle("one_page", "One page", false, "Fit"),
     ] },
     { id: "page", label: "Page", rows: [
       select("paper", "Paper size", [["a4", "A4"], ["letter", "Letter"], ["legal", "Legal"]], "a4", "Paper"),
       segmented("orientation", "Orientation", [["portrait", "Portrait"], ["landscape", "Landscape"]], "portrait", "Paper"),
       segmented("align", "Alignment", [["left", "Left"], ["center", "Center"], ["right", "Right"]], "left", "Paper"),
-      row("turn_cues", "Page turn cues", "Paper",
-        <Switch label="Page turn cues" checked={Boolean(value("turn_cues", false))} onChange={checked => editor.setOption("turn_cues", checked)} />),
+      toggle("turn_cues", "Page turn cues", false, "Paper"),
+      toggle("footer", "Footer", true, "Footer"),
+      select("page_numbers", "Page numbers", [["1", "Number only"], ["1/3", "Page X of Y"], ["off", "Off"]], "1/3", "Footer"),
+      textOption("footer_url", "Footer URL", "Footer"),
+      number("offset_left", "Left grid offset (pt)", 0, 0, 500, "Grid"),
+      number("offset_right", "Right grid offset (pt)", 0, 0, 500, "Grid"),
       colour("canvas_color", "Canvas color", "#ffffff", "Colour"),
       colour("font_color", "Ink color", "#000000", "Colour"),
-      row("rehearsal_letters", "Rehearsal letters", "Sections",
-        <Switch label="Rehearsal letters" checked={Boolean(value("rehearsal_letters", false))} onChange={checked => editor.setOption("rehearsal_letters", checked)} />),
+      segmented("section_style", "Section style", [["regular", "Regular"], ["bold", "Bold"], ["italic", "Italic"]], "regular", "Sections"),
+      toggle("rehearsal_letters", "Rehearsal letters", false, "Sections"),
       meta("url", "Credits"), meta("date", "Credits"),
       meta("copyright", "Credits"), meta("ccli", "Credits"),
-      row("show_copyright", "Always print copyright", "Credits",
-        <Switch label="Always print copyright" checked={Boolean(value("show_copyright", false))} onChange={checked => editor.setOption("show_copyright", checked)} />),
+      toggle("show_copyright", "Always print copyright", false, "Credits"),
     ] },
     { id: "transpose", label: "Transpose", rows: [
-      chordInput("key", "Target key"),
-      chordInput("source_key", "Source key"),
+      textOption("key", "Target key"),
+      textOption("source_key", "Source key"),
       segmented("spelling", "Spelling", [["auto", "Auto"], ["sharps", "Sharps"], ["flats", "Flats"]], "auto"),
-      row("capo_shapes", "Capo shapes", undefined,
-        <Switch label="Capo shapes" checked={Boolean(value("capo_shapes", false))} onChange={checked => editor.setOption("capo_shapes", checked)} />),
+      toggle("capo_shapes", "Capo shapes", false),
     ] },
     { id: "notation", label: "Chord notation", rows: [
       segmented("simplify", "Simplify chords", [["", "Off"], ["triads", "Triads"], ["sevenths", "Sevenths"]], ""),
@@ -202,20 +205,22 @@ export function SheetOptions({ open, onClose }: { open: boolean; onClose: () => 
       segmented("minor_style", "Minor", [["m", "Am"], ["dash", "A−"], ["mi", "Ami"], ["min", "Amin"]], "m"),
       segmented("dim_style", "Diminished", [["dim", "Bdim"], ["circle", "B°"]], "dim"),
       segmented("hdim_style", "Half-diminished", [["m7b5", "Bm7♭5"], ["circle", "Bø7"]], "m7b5"),
-      row("chord_legend", "Chords in this song", undefined,
-        <Switch label="Chords in this song" checked={Boolean(value("chord_legend", false))} onChange={checked => editor.setOption("chord_legend", checked)} />),
+      toggle("chord_legend", "Chords in this song", false),
       select("diagram_dict", "Diagram instrument", instruments, "guitar"),
-      row("color_chords", "Color per chord", undefined,
-        <Switch label="Color per chord" checked={Boolean(value("color_chords", false))} onChange={checked => editor.setOption("color_chords", checked)} />),
-      { ...row("nns", "Nashville numbers", undefined,
-        <Switch label="Nashville numbers" checked={Boolean(value("nns", false))} onChange={checked => editor.setOption("nns", checked)} />),
-        onReset: () => editor.resetChartOverrides(NNS_KEYS) },
-      ...(value("nns", false) ? [segmented("nns_numerals", "Number style", [["arabic", "1 4 5"], ["roman", "I IV V"]], "arabic")] : []),
+      toggle("show_diagrams", "Show diagrams", true),
+      toggle("color_palette", "Colour palette", true),
+      toggle("color_chords", "Color per chord", false),
+      { ...toggle("nns", "Nashville numbers", false), onReset: () => editor.resetChartOverrides(NNS_KEYS) },
+      ...(value("nns", false) ? [
+        segmented("nns_numerals", "Number style", [["arabic", "1 4 5"], ["roman", "I IV V"]], "arabic"),
+        segmented("nns_minor", "Minor marker", [["m", "6m"], ["dash", "6-"], ["lower", "vi"]], "m"),
+      ] : []),
       germanNotes(),
     ] },
     { id: "fonts", label: "Fonts", rows: [
       select("chord_font", "Chords", chordFonts, "chordsheet-font"),
       select("text_font", "Other text", textFonts, "PatrickHand"),
+      number("lyrics_font_size", "Lyrics font size (0 = auto)", 0, 0, 72),
     ] },
   ];
 

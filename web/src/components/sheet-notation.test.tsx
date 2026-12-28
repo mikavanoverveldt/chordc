@@ -43,23 +43,36 @@ it("selects neither German choice when a config file sets only one of the two", 
   expect(german("Off").checked || german("On").checked).toBe(false);
 });
 
-it("offers the number style only with Nashville numbers on", () => {
+it("offers the number styles only with Nashville numbers on", () => {
   open();
   expect(screen.queryByRole("radiogroup", { name: "Number style" })).toBeNull();
+  expect(screen.queryByRole("radiogroup", { name: "Minor marker" })).toBeNull();
 });
 
 it("clears the hidden number style when Nashville numbers is reset", () => {
-  const { resetChartOverrides } = open({ nns: false, nns_numerals: "roman" });
+  const { resetChartOverrides } = open({ nns: false, nns_numerals: "roman", nns_minor: "dash" });
   fireEvent.click(screen.getByRole("button", { name: "Reset section" }));
-  expect(resetChartOverrides).toHaveBeenLastCalledWith(["nns", "nns_numerals"]);
+  expect(resetChartOverrides).toHaveBeenLastCalledWith(["nns", "nns_numerals", "nns_minor"]);
   fireEvent.click(screen.getByRole("button", { name: "Reset Nashville numbers" }));
-  expect(resetChartOverrides).toHaveBeenLastCalledWith(["nns", "nns_numerals"]);
+  expect(resetChartOverrides).toHaveBeenLastCalledWith(["nns", "nns_numerals", "nns_minor"]);
 });
 
-it("changes the number style and the diagram instrument", () => {
+it("changes the number style, minor marker and diagram instrument", () => {
   const { setOption } = open({ nns: true });
   fireEvent.click(screen.getByRole("radio", { name: "I IV V" }));
   expect(setOption).toHaveBeenCalledWith("nns_numerals", "roman");
+  fireEvent.click(screen.getByRole("radio", { name: "6-" }));
+  expect(setOption).toHaveBeenCalledWith("nns_minor", "dash");
   fireEvent.change(screen.getByRole("combobox", { name: "Diagram instrument" }), { target: { value: "bass5" } });
   expect(setOption).toHaveBeenCalledWith("diagram_dict", "bass5");
+});
+
+it("toggles chord diagrams and colour markers", () => {
+  const { setOption } = open();
+  const diagrams = screen.getByRole("checkbox", { name: "Show diagrams" });
+  expect((diagrams as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(diagrams);
+  expect(setOption).toHaveBeenCalledWith("show_diagrams", false);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Colour palette" }));
+  expect(setOption).toHaveBeenCalledWith("color_palette", false);
 });

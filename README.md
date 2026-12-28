@@ -490,10 +490,12 @@ transposition and capo (with capo shapes the written chord already sounds).
 sections with their bar counts (as `map: auto` gives them): type to filter, `Enter` jumps, `Alt+Up`/`Down`
 moves a whole section and `Ctrl+D` duplicates it.
 
-**Sheet options** in the top bar edits the chart's metadata (front matter)
-and its compile options: page, transposition, chord notation and fonts.
-**Save in chart** writes the layout into the front matter; while it is there,
-changing those options edits the chart.
+**Sheet options** in the top bar edits the chart's metadata (front matter,
+including the kicker) and its compile options: page (footer, page numbers,
+grid offsets), transposition, chord notation (including the Nashville minor
+marker and colour palette), one-page fitting and fonts (including the lyrics
+size). **Save in chart** writes the layout into the front matter; while it is
+there, changing those options edits the chart.
 Source line numbers start after the metadata block; **Settings → Layout →
 Hide metadata** hides that block from the source entirely.
 `Ctrl+,` opens **Settings** (System, Light or Dark theme, one of eight accent colours,

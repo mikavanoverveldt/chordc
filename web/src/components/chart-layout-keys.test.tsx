@@ -56,3 +56,12 @@ it("finds the chart's layout below a comment instead of adding a second block", 
   expect(saved.match(/^---$/gm)).toHaveLength(2);
   expect(saved).not.toContain("paper: a4");
 });
+
+it("edits the section title style in the chart when the chart carries a layout", () => {
+  const { applySource, setOption } = open("---\nsection_style: bold\n---\nC G");
+  fireEvent.click(screen.getByRole("tab", { name: "Page" }));
+  expect((screen.getByRole("radio", { name: "Bold" }) as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByRole("radio", { name: "Italic" }));
+  expect(applySource.mock.calls[0][0]).toBe("---\nsection_style: italic\n---\nC G");
+  expect(setOption).not.toHaveBeenCalled();
+});

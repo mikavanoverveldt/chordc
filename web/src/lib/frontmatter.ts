@@ -207,6 +207,7 @@ export const setFrontMatter = applyFrontMatter;
 export const FRONT_MATTER_FIELDS = [
   { key: "title", label: "Title", type: "text" },
   { key: "artist", label: "Artist", type: "text" },
+  { key: "kicker", label: "Kicker", type: "text", placeholder: "Small line above the title" },
   { key: "key", label: "Key", type: "text", placeholder: "C, Bb, F#m" },
   { key: "capo", label: "Capo", type: "number", min: 0, max: 24 },
   { key: "start", label: "Starting note", type: "text", placeholder: "E4" },
