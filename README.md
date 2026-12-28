@@ -519,6 +519,17 @@ and requires a per-process session token for writes. Options: `--host`,
 The built bundle is committed under `chordc/web/static/`, so a pip install needs
 no Node. Run `npm run build` in `web/` after changing front-end code.
 
+## forScore
+
+chordc writes the title, artist (forScore's "Composer") and sounding key into
+each PDF, so forScore can fill them in on import. In forScore's **Advanced
+options**, turn on **Automatic fetching for new files**, and turn off renaming
+the PDF when its title changes so the file keeps its own name. Optionally rename
+the "Composer" label to "Artist" in the metadata panel.
+
+forScore splits artists on commas, and a PDF with several songs has only one
+title, artist and key.
+
 ## Google Drive
 
 In the desktop app or `chordc serve`, charts can live in Google Drive instead of
@@ -618,7 +629,7 @@ For the shared CLI/editor pipeline, pass optional `RenderOptions` to
     options = RenderOptions(transpose=2, one_page=True)
     lay, result = compile_source(text, Settings(), options)
 
-A front-matter `capo: N` adds `Capo N` to the footer and PDF keywords. Pass
+A front-matter `capo: N` adds `Capo N` to the footer. Pass
 `--capo-shapes` when the written chords are sounding chords: they are then
 transposed down by N so the printed symbols are the shapes to finger with the
 capo in place (the declared key stays the sounding key).
